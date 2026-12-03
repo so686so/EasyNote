@@ -1,9 +1,12 @@
 // SPEC-015: the find / replace / go-to-line box at the top right of the editor.
+// SPEC-036: its emphasis button narrows the search to **strong** and *emphasis* text.
+import { ensureSyntaxTree, syntaxTree, syntaxTreeAvailable } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { ScrollMarkSource } from "../editor/scrollMarks";
 import { showProtectedNotice } from "../shell/protectedNotice";
 import type { Toaster } from "../toast/toast";
+import { emphasisSpans } from "./emphasisSpans";
 import { findHighlight, refreshFind } from "./findHighlight";
 import {
   countLabel,
@@ -68,13 +71,21 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
   let view: EditorView | undefined;
   let mode: Mode = "closed";
   let caseSensitive = false;
+  let emphasisOnly = false;
+  let parseTimer = 0;
   let expanded = false;
   let dom: ReturnType<typeof build> | undefined;
   let countScheduled = false;
 
+  const emphasisIn = (from: number, to: number) =>
+    view ? emphasisSpans(syntaxTree(view.state), from, to) : [];
+
   const query = (): FindQuery | null => {
-    if (mode !== "find" || !dom?.find.value) return null;
-    return { text: dom.find.value, caseSensitive };
+    if (mode !== "find" || !dom) return null;
+    const text = dom.find.value;
+    // SPEC-036: with the emphasis button on, an empty text looks for every emphasis.
+    if (!text && !emphasisOnly) return null;
+    return { text, caseSensitive, emphasis: emphasisOnly ? emphasisIn : undefined };
   };
 
   const scheduleCount = () => {
@@ -96,12 +107,35 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
     });
   };
 
-  const extension = findHighlight({ query, onChange: scheduleCount });
+  /**
+   * SPEC-036 3.5: the editor parses only a little past the visible part on its own. While
+   * emphasis is searched the rest is parsed in short slices so that typing is not held up.
+   */
+  const parseAhead = () => {
+    if (parseTimer || !view || !emphasisOnly || mode !== "find") return;
+    if (syntaxTreeAvailable(view.state, view.state.doc.length)) return;
+    parseTimer = window.setTimeout(() => {
+      parseTimer = 0;
+      if (!view || !emphasisOnly || mode !== "find") return;
+      // The finished tree reaches the editor state with the next transaction.
+      if (ensureSyntaxTree(view.state, view.state.doc.length, 20)) refresh();
+      else parseAhead();
+    }, 0);
+  };
 
-  const refresh = () => {
+  const extension = findHighlight({
+    query,
+    onChange: () => {
+      scheduleCount();
+      parseAhead();
+    },
+  });
+
+  function refresh() {
     view?.dispatch({ effects: refreshFind.of(null) });
     scheduleCount();
-  };
+    parseAhead();
+  }
 
   const select = (span: Span) => {
     view!.dispatch({
@@ -124,9 +158,6 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
     if (match) select(match);
   };
 
-  const sameText = (a: string, b: string) =>
-    caseSensitive ? a === b : a.toLowerCase() === b.toLowerCase();
-
   /** SPEC-031: a locked tab is searched but never changed. */
   const refuseIfProtected = () => {
     if (!view?.state.readOnly) return false;
@@ -136,9 +167,11 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
 
   const replaceOne = () => {
     const q = query();
-    if (!view || !dom || !q || refuseIfProtected()) return;
+    // SPEC-036: without a text there is nothing to replace, only emphasis to walk through.
+    if (!view || !dom || !q?.text || refuseIfProtected()) return;
     const { from, to } = view.state.selection.main;
-    if (from !== to && sameText(view.state.sliceDoc(from, to), q.text)) {
+    const [hit] = findMatches(view.state.doc, q, from, to, 1);
+    if (from !== to && hit?.from === from && hit.to === to) {
       const insert = dom.replace.value;
       view.dispatch({
         changes: { from, to, insert },
@@ -151,7 +184,7 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
 
   const replaceAll = () => {
     const q = query();
-    if (!view || !dom || !q || refuseIfProtected()) return;
+    if (!view || !dom || !q?.text || refuseIfProtected()) return;
     const matches = findMatches(view.state.doc, q);
     if (!matches.length) {
       toaster.show("바꿀 곳이 없습니다");
@@ -210,6 +243,11 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
       textContent: "Aa",
       title: "대소문자 구분",
     });
+    const emphasisButton = el("button", "find-button find-emphasis-button", {
+      type: "button",
+      textContent: "B",
+      title: "굵게·기울임만 찾기",
+    });
     const prevButton = el("button", "find-button", {
       type: "button",
       textContent: "↑",
@@ -229,7 +267,7 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
     // The count sits inside the right end of the input, so no room is kept free for it.
     const field = el("div", "find-field");
     field.append(find, count);
-    findRow.append(expand, field, caseButton, prevButton, nextButton, closeButton);
+    findRow.append(expand, field, caseButton, emphasisButton, prevButton, nextButton, closeButton);
 
     const replace = el("input", "find-input", {
       type: "text",
@@ -268,6 +306,11 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
     caseButton.addEventListener("click", () => {
       caseSensitive = !caseSensitive;
       caseButton.classList.toggle("find-button-on", caseSensitive);
+      onFindInput();
+    });
+    emphasisButton.addEventListener("click", () => {
+      emphasisOnly = !emphasisOnly;
+      emphasisButton.classList.toggle("find-button-on", emphasisOnly);
       onFindInput();
     });
     prevButton.addEventListener("click", () => step(false));

@@ -8,7 +8,10 @@ import { highlightModeNotice, nextHighlightMode } from "./editor/highlightMode";
 import { matchGlobalShortcut } from "./editor/keymap";
 import { protectGuard } from "./editor/protect";
 import { scrollMarks, selectionMarkSources } from "./editor/scrollMarks";
+import { smartPaste } from "./editor/smartPaste";
 import { trimTrailingSpace } from "./editor/trailingSpace";
+import { linkFieldsActive } from "./editor/linkFields";
+import { acceptSuggestion, currentSuggestion, suggestionCount } from "./editor/wordSuggest";
 import { createSession, type Session } from "./session/session";
 import {
   defaultSessionState,
@@ -25,7 +28,12 @@ import { charCount, formatCursor } from "./statusbar/cursorText";
 import { createStatusBar } from "./statusbar/statusbar";
 import { TAB_COUNT } from "./tabs/tabNames";
 import { createFindPanel } from "./find/findPanel";
+import { createRepairPanel } from "./repair/repairPanel";
 import { createLocationNav, type LocationNav } from "./history/locationNav";
+import type { Palette } from "./palette/palette";
+import { createPreviewController, type PreviewController } from "./preview/controller";
+import { toggleTaskAt } from "./preview/taskToggle";
+import { createPreviewButton } from "./shell/previewButton";
 import { createTabs, type Tabs } from "./tabs/tabs";
 import { createToaster } from "./toast/toast";
 
@@ -85,6 +93,10 @@ async function start() {
   let tabs: Tabs | undefined;
   let session: Session | undefined;
   let locations: LocationNav | undefined;
+  // SPEC-005: the palette (Ctrl+/). Its code is loaded on the first use.
+  let palette: Palette | undefined;
+  // SPEC-001: the preview window (Ctrl+').
+  let preview: PreviewController | undefined;
 
   const renderWrap = (enabled: boolean) => {
     wrapButton.textContent = enabled ? "줄바꿈 켬" : "줄바꿈 끔";
@@ -92,11 +104,16 @@ async function start() {
 
   const editorHost = document.getElementById("editor")!;
   const finder = createFindPanel(editorHost, toaster);
+  // SPEC-003: the status bar button that repairs text read with the wrong encoding.
+  const repair = createRepairPanel(() => editor.view, toaster);
 
   const editor = createEditor({
     parent: editorHost,
     extensions: [
       finder.extension,
+      repair.extension,
+      // SPEC-027: a pasted spreadsheet table becomes a markdown table, a URL over a selection a link.
+      smartPaste(() => toaster.show("표로 바꿔 붙여넣었습니다 (Ctrl+Z: 원래대로)", { key: "smartPaste" })),
       scrollMarks([...selectionMarkSources(finder.isSearching), finder.marks]),
       // SPEC-031 3.3: say why nothing happened on a locked tab.
       protectGuard((kind) => showProtectedNotice(toaster, kind)),
@@ -104,6 +121,7 @@ async function start() {
     lineWrap: restored.settings.lineWrap,
     fontSize: restored.settings.fontSize,
     highlightMode: restored.settings.highlightMode,
+    suggestLanguages: restored.settings.wordSuggest,
     onUpdate: (update) => {
       if (!tabs) return;
       locations?.onUpdate(update);
@@ -111,6 +129,7 @@ async function start() {
       if (update.docChanged) {
         tabs.refreshActivePreview();
         session?.markTabDirty(tabs.activeId() + 1);
+        preview?.textChanged();
       }
       // The cursor position is part of the saved state.
       if (update.docChanged || update.selectionSet) session?.markStateDirty();
@@ -135,7 +154,12 @@ async function start() {
     editor.view.focus();
   });
   modeButton.set(editor.highlightMode());
-  editorHost.append(modeButton.element, lockButton.element);
+  // SPEC-001 3.6: preview button to the left of that.
+  const previewButton = createPreviewButton(() => {
+    preview?.toggle();
+    editor.view.focus();
+  });
+  editorHost.append(previewButton.element, modeButton.element, lockButton.element);
 
   tabs = createTabs({
     bar: document.getElementById("tabs")!,
@@ -150,17 +174,26 @@ async function start() {
     initialActive: restored.activeTab - 1,
     initialOrder: restored.order.map((id) => id - 1),
     onSwitch: (from) => {
+      palette?.close();
       renderCursor(editor.view.state);
       // SPEC-015 3.1: an open find box searches the tab that is now shown.
       finder.refresh();
+      repair.close();
       locations?.onSwitch();
       lockButton.set(editor.isProtected());
+      preview?.refresh();
       // SPEC-014 3.2: the tab being left is saved right away.
       void session?.flushTab(from + 1);
       session?.markStateDirty();
     },
-    onRename: () => session?.markStateDirty(),
-    onReorder: () => session?.markStateDirty(),
+    onRename: () => {
+      session?.markStateDirty();
+      preview?.refresh();
+    },
+    onReorder: () => {
+      session?.markStateDirty();
+      preview?.refresh();
+    },
   });
   const activeTabs = tabs;
   lockButton.set(activeTabs.isActiveProtected());
@@ -182,6 +215,51 @@ async function start() {
       apply();
     }
   };
+
+  const togglePalette = () => {
+    if (palette?.isOpen()) {
+      palette.close();
+      return;
+    }
+    if (editor.view.state.readOnly) {
+      showProtectedNotice(toaster);
+      return;
+    }
+    const open = async () => {
+      palette ??= (await import("./palette/palette")).createPalette(editorHost, editor.view);
+      if (!editor.view.state.readOnly) palette.toggle();
+    };
+    // An unfinished 한글 composition is committed first (dropping focus does that).
+    if (editor.view.composing) {
+      editor.view.contentDOM.blur();
+      setTimeout(() => void open(), 0);
+    } else {
+      void open();
+    }
+  };
+
+  if (inTauri) {
+    preview = createPreviewController({
+      view: editor.view,
+      width: restored.settings.preview.width,
+      side: restored.settings.preview.side,
+      tab: () => ({ id: activeTabs.activeId(), name: activeTabs.activeName() }),
+      fontSize: () => editor.fontSize(),
+      onChange: () => {
+        previewButton.set(preview?.isOpen() ?? false);
+        session?.markStateDirty();
+      },
+      // SPEC-001 3.6: a checkbox pressed in the preview flips its line here.
+      onCheck: (line) => {
+        if (editor.view.state.readOnly) {
+          showProtectedNotice(toaster);
+          return;
+        }
+        const spec = toggleTaskAt(editor.view.state, line);
+        if (spec) editor.view.dispatch(spec);
+      },
+    });
+  }
 
   // SPEC-033: Alt+Left / Alt+Right through the places the cursor has been.
   locations = createLocationNav({
@@ -234,6 +312,10 @@ async function start() {
       fontSize: editor.fontSize(),
       alwaysOnTop,
       highlightMode: editor.highlightMode(),
+      wordSuggest: editor.suggestLanguages(),
+      preview: preview
+        ? { open: preview.isOpen(), width: preview.width(), side: preview.side() }
+        : { ...restored.settings.preview },
     },
   });
 
@@ -302,18 +384,38 @@ async function start() {
         finder.isOpen() &&
         !finder.hasFocus() &&
         editor.view.hasFocus &&
-        editor.view.state.selection.ranges.length < 2
+        editor.view.state.selection.ranges.length < 2 &&
+        // SPEC-017 3.4: a suggested word is turned down first.
+        !currentSuggestion(editor.view.state) &&
+        // SPEC-005 3.5: and the Tab stops of a link end first.
+        !linkFieldsActive(editor.view.state)
       ) {
         e.preventDefault();
         e.stopPropagation();
         finder.close();
         return;
       }
+      // SPEC-017 3.3: while candidates are shown, Ctrl+Tab does not switch tabs: Ctrl is
+      // being used to go through them, and the Tab that follows means "take this one".
+      if (e.key === "Tab" && e.ctrlKey && editor.view.hasFocus && suggestionCount(editor.view.state).of > 1) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.shiftKey) acceptSuggestion(editor.view);
+        return;
+      }
       const shortcut = matchGlobalShortcut(e);
       if (!shortcut) return;
       e.preventDefault();
       e.stopPropagation();
+      // SPEC-005 3.4: any other window shortcut closes the palette and then does its work.
+      if (shortcut.type !== "palette") palette?.close();
       switch (shortcut.type) {
+        case "palette":
+          togglePalette();
+          break;
+        case "preview":
+          preview?.toggle();
+          break;
         case "nextTab":
           activeTabs.step(1, true);
           break;
@@ -374,7 +476,10 @@ async function start() {
           // SPEC-019: at either end of the range further presses do nothing.
           const size =
             shortcut.change === "reset" ? DEFAULT_FONT_SIZE : editor.fontSize() + shortcut.change;
-          if (editor.setFontSize(size)) activeSession?.markStateDirty();
+          if (editor.setFontSize(size)) {
+            activeSession?.markStateDirty();
+            preview?.refresh();
+          }
           toaster.show(fontSizeLabel(editor.fontSize()), { key: "fontSize" });
           break;
         }
@@ -383,6 +488,7 @@ async function start() {
     { capture: true },
   );
 
+  statusBar.addItem("right", repair.button);
   statusBar.addItem("right", cursorItem);
   statusBar.addItem("right", wrapButton);
   renderCursor(editor.view.state);
@@ -408,6 +514,7 @@ async function start() {
       const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000));
       const saved = await Promise.race([activeSession.flushAll(), timeout]);
       if (saved || window.confirm("저장하지 못한 내용이 있습니다. 그래도 닫을까요?")) {
+        await preview?.shutdown();
         await appWindow.destroy();
       }
     });
@@ -422,6 +529,9 @@ async function start() {
       await appWindow.show();
       await appWindow.setFocus();
       editor.view.focus();
+      // SPEC-001 3.1: open again when it was open the last time. After the main window, so
+      // the start is not held up.
+      if (restored.settings.preview.open) preview?.toggle();
     });
   });
 }

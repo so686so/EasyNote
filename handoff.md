@@ -1,6 +1,6 @@
 # 작업 인계 (handoff)
 
-다른 PC(재택)에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-03 저녁 기준이다. 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
+다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-04 재택 PC에서 작업을 마치고 푸시한 시점 기준이고, 다음 작업은 회사 PC에서 이어 간다. 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
 
 ## 1. 받은 뒤 준비할 환경
 
@@ -21,7 +21,7 @@
 ```powershell
 git pull
 npm install                 # node_modules는 저장소에 없다
-npm test                    # 단위 테스트 178개가 통과해야 한다
+npm test                    # 단위 테스트 349개가 통과해야 한다
 npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸린다
 ```
 
@@ -48,53 +48,116 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - 빌드 직후 첫 실행은 창 표시가 1.5~2.5초로 느리다. 두 번째부터 0.8~1.0초다. OS나 백신이 새 실행 파일을 처음 검사하는 시간으로 추정한다 (확인하지 못했다). 성능 측정은 첫 실행을 빼고 한다.
 - 회사 PC에서는 새로 빌드한 실행 파일을 처음 띄울 때 백신(AhnLab V3)의 "클라우드 자동 분석" 알림이 화면 오른쪽 아래에 떴고, 자동 클릭 한 번이 그 알림 위에 떨어진 일이 있다. 그래서 확인 스크립트는 시험 창을 화면 왼쪽 위로 옮긴다 (`Park`).
 - 웹뷰 기본 단축키 차단(F5 등)은 배포 빌드에만 적용된다.
+- 새 PC의 첫 `npm run tauri build`는 설치 파일 도구(NSIS)를 내려받아 푸는 단계에서 `액세스가 거부되었습니다 (os error 5)`로 한 번 실패할 수 있다 (재택 PC, 2026-12-03). 그대로 다시 돌리면 통과한다. 백신이 방금 풀린 파일을 검사하는 동안 잠긴 것으로 추정한다 (확인하지 못했다).
+- 도구를 막 설치한 PC에서는 VS Code를 다시 켜기 전까지 터미널이 `node`, `cargo`를 못 찾는다. `$env:PATH = "$env:USERPROFILE\.cargo\bin;C:\Program Files\nodejs;$env:PATH"`를 앞에 붙인다.
+
+- 재택 PC에서는 Git Bash에서 `npm test`, `npm run tauri build`를 돌리면 모든 테스트 파일과 번들이 실패한다 (원인은 확인하지 못했다). PowerShell에서 돌린다.
+- 재택 PC에는 NVIDIA 오버레이가 있어 `Alt+Z`(자동 줄바꿈)를 스크립트로 보내면 오버레이가 열린다. 확인 스크립트에서는 하단 바의 줄바꿈 표시를 클릭해서 바꾼다. 사용자가 직접 누를 때도 겹칠 수 있다 (사용자에게 알렸다).
 
 ### 자동 확인 스크립트 (PowerShell 5.1)
 
 - 키 입력은 `SendKeys`로 보낸다. 창이 맨 앞이 아니면 그 입력을 건너뛰고 `SKIPPED`를 출력한다. 마우스 클릭도 드물게 빗나간다. 결과가 이상하면 코드를 의심하기 전에 한 번 더 돌린다.
 - `SendKeys`로는 탭 문자를 넣을 수 없다 (`Tab` 키는 공백 4칸이 된다). 한글 조합도 재현하지 못한다. 한글 입력이 걸린 수용 기준은 사용자가 직접 확인한다.
 - 본문 배경이 반투명(불투명도 90%)이라 캡처에 뒤 창이 비친다. README용 캡처는 검은 창을 뒤에 깔고 찍는다 (`Show-Backdrop`).
+- 큰 문서로 시험할 때는 빈 줄로 문단을 나눈다. 빈 줄이 없으면 전체가 마크다운 한 문단이 되고, 문단은 글자마다 통째로 다시 분석돼 1 MB에서는 입력이 눈에 띄게 늦게 보인다 (SPEC-036 3.5). 기능 탓으로 오해하기 쉽다.
+- 찾기 창의 버튼처럼 작은 것을 누를 때는 누름과 뗌 사이에 60ms쯤 둔다. 사이가 없으면 클릭이 가끔 먹지 않았다 (`tools/verify/find-emphasis.ps1`의 `Click-At`).
+- `SendKeys`로 보낸 키는 웹뷰에 글쇠 코드(`event.code`) 없이 올 수 있다. 글쇠 코드로 알아보는 단축키는 `keybd_event`에 스캔 코드를 넣어 보낸다 (`tools/verify/preview.ps1`의 `Ctrl-Key`).
 - 캡처는 임시 폴더에 저장하고 저장소에는 README용만 `docs/images/`에 둔다.
 
 ### PowerShell로 파일을 고칠 때
 
 - PowerShell 5.1의 `Get-Content` / `Set-Content`는 한글 파일을 깨뜨릴 수 있다. `[IO.File]::ReadAllText` / `WriteAllText`에 BOM 없는 UTF-8을 지정해서 쓴다.
+- Claude Code의 편집 도구와 셸 명령에 역슬래시 u 이스케이프(줄 구분자 U+2028 등)를 적으면 실제 문자로 바뀌어 파일에 들어갈 수 있다. 정규식 안에 들어가면 빌드가 깨진다. 스크립트에서 역슬래시를 문자 코드(92)로 만들어 붙이고, 결과를 `cat -A`로 확인한다.
 - 큰따옴표 문자열 안의 백틱은 PowerShell의 이스케이프 문자다. 마크다운 백틱이 든 글은 작은따옴표 문자열로 쓰거나 편집 도구를 쓴다.
 - `2>$null`을 붙이면 `npm run tauri build`의 출력이 통째로 사라진다. `cmd /c "npm run tauri build 2>&1"`로 받는다.
 
 ### 코드에서 알아 둘 것
 
 - 마크다운 분석은 `@lezer/markdown`을 직접 감싸 쓴다 ([src/editor/markdownLanguage.ts](src/editor/markdownLanguage.ts)). `@codemirror/lang-markdown`은 HTML·CSS·JS 문법과 자동 완성 패키지를 끌어와 번들이 커지므로 쓰지 않는다.
-- 글자 줄 바로 아래의 `---`, `===`가 윗줄을 제목으로 만드는 규칙(Setext 제목)은 일부러 뺐다. 미리보기(SPEC-001)도 같은 규칙으로 맞춰야 한다.
+- 글자 줄 바로 아래의 `---`, `===`가 윗줄을 제목으로 만드는 규칙(Setext 제목)은 본문의 강조에서 일부러 뺐다. 미리보기(SPEC-001)만은 표준대로 윗줄을 제목으로 그린다 (사용자 결정, 2026-12-04).
 - [src/editor/inlineFormat.ts](src/editor/inlineFormat.ts)(인라인 형식의 기호를 숨기고 적용된 모습으로 보여 주는 표시, REQ-61)는 **어디에도 연결하지 않은 채 남겨 둔 코드**다. 커스텀 강조(SPEC-037)에 합칠 때 쓴다. 테스트는 있다.
 - 코드의 "locked"는 저장 파일을 읽지 못해 저장하지 않는 탭(SPEC-014)이고, 탭 잠금(SPEC-031)은 `protected`다. 서로 다른 개념이다.
 - 탭 잠금은 에디터의 읽기 전용 상태다. 문서를 바꾸는 기능을 새로 만들면 잠긴 탭에서 동작하지 않는지 확인한다. 에디터 엔진을 거치지 않고 문서를 바꾸는 코드는 직접 확인해야 한다 (찾기 창의 바꾸기가 그랬다).
 - 창 단위 단축키는 [src/editor/keymap.ts](src/editor/keymap.ts)의 `matchGlobalShortcut` 한곳에서만 선언한다.
+- 웹뷰 창이 둘이다 (LucidNote 창 `main`, 미리보기 창 `preview`). **창을 만드는 Tauri 명령은 `async`로 쓴다.** 동기 명령 안에서 창을 만들면 Windows에서 멈춘다. 새 명령을 만들면 미리보기 창이 불러도 되는지 본다 (세션 명령은 `main_only`로 막았다).
+- **웹뷰의 접근성 정보**: 창을 한 번 누르면 Windows가 접근성 정보를 묻기 시작하고, 그 뒤로는 웹뷰가 그리는 요소마다 정보를 만든다. 요소가 수십만 개인 페이지를 통째로 다시 그리면 앱 전체의 입력이 십수 초 멈춘다 (미리보기 1 MB에서 겪었다. `--disable-renderer-accessibility`로는 막히지 않았고 `aria-hidden`으로 막았다, SPEC-001 3.7). 큰 내용을 한꺼번에 그리는 화면을 만들면 "창을 누른 뒤"의 상태로 확인한다.
+- 웹뷰 안을 들여다볼 때는 환경 변수 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`을 주고 앱을 띄우면 배포 빌드에도 개발자 도구 프로토콜로 붙을 수 있다 (멈춤의 원인을 이 방법으로 찾았다).
 
 ## 3. 현재 상태
 
 ### 끝난 것 (Done)
 
-SPEC-000 앱 골격, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동. (026 형광펜과 035는 폐기)
+SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구문 강조, 008 테이블 정렬, 027 똑똑한 붙여넣기, 017 단어 자동 제안, 005 명령 팔레트, 006 팔레트 계산, 007 자모 역변환, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동, 036 강조 찾기. (026 형광펜과 035는 폐기)
 
-### 진행 중: SPEC-004 구문 강조 (In Progress)
+### 진행 중: SPEC-001 미리보기 (In Progress, 사용자 확인 대기)
 
-구현과 자동 확인은 끝났다. 강조 모드 버튼의 아이콘은 사용자가 확정했다 (2026-12-03). **사용자 확인을 기다리는 수용 기준이 남아 있어 `Done`으로 바꾸지 않았다.**
+[SPEC-001](docs/specs/SPEC-001-preview.md)을 사용자가 승인했고 (2026-12-04: 글자 줄 아래의 `---`, `===`는 표준대로 제목, 체크박스는 누를 수 있게, 나머지는 권고안) 구현과 자동 확인을 마쳤다. **사용자 확인을 기다린다** (재택 PC에서 써 보며 세 가지를 더 요청했고 모두 반영했다. "확인 완료"라는 말은 아직 없다). 여기까지 커밋하고 푸시했다 (2026-12-04).
 
-| 남은 확인 | 내용 |
-| --- | --- |
-| AC-9 | 강조된 글자 위에서 선택 배경과 줄 끝 공백 표시가 그대로 보이는지 |
-| AC-10 | 1 MB쯤 되는 문서에서 입력이 밀리지 않는지 |
-| AC-11 | 제목 줄이나 `**굵게**` 안에서 한글 조합이 끊기지 않는지 |
-| 미결 질문 7 | 기본 색(VS Code Dark+ 기준)이 마음에 드는지 |
+- 코드 (Rust): `src-tauri/src/preview.rs`(창 만들기·보이기·닫기·너비, 자리 계산 `place`), `main.rs`(LucidNote 창이 움직이면 `relayout`, 닫히면 미리보기도 닫기, `main_only`), `capabilities/preview.json`, `tauri.conf.json`(CSP `img-src`).
+- 코드 (웹): `preview.html`, `src/preview/`의 `page.ts`(미리보기 창의 페이지), `render.ts`(markdown-it 설정, 줄 번호, 체크박스, 이미지), `scrollMap.ts`, `messages.ts`(창 사이 이벤트), `controller.ts`(LucidNote 창 쪽), `editorScroll.ts`, `taskToggle.ts`, `previewSettings.ts`. `src/shell/previewButton.ts`, `keymap.ts`(`Ctrl+'`), `sessionState.ts`(`settings.preview`), `main.ts`, `vite.config.ts`(입구 둘).
+- 자동 확인: `tools/verify/preview.ps1` 모두 통과 (한글 입력, 창 따라다니기, 체크박스, 너비 끌기, 1 MB, 이미지, 링크, 다시 켜기 포함). 기존 시나리오(팔레트, 강조 모드, 표 정렬, 단어 제안) 실패 없음. 단위 테스트 349개, Rust 테스트 22개 통과.
+- 실측: 초기 번들 135.39 KB + 함께 쓰는 조각 1.75 KB, 미리보기 페이지 49.64 KB, 설치 파일 1.28 MiB. 창 표시 1.1~1.25초 (연 채로 시작해도 같다), 미리보기 열기 0.10~0.15초, 1 MB 0.3~0.4초. 메모리 닫힘 96~97 MB, 열림 130~134 MB.
+- 스펙에 더한 것 (사용자에게 알렸다): 15만 자 이상은 화면에 보이는 300줄을 먼저 그린 뒤 전체를 그린다. 2만 자 이상은 미리보기를 접근성 정보에서 뺀다 (이유는 2절 "코드에서 알아 둘 것"과 스펙 3.7). 세션 명령은 LucidNote 창만 부를 수 있다.
+- 사용자가 확인하다 요청한 것 (2026-12-04, 구현하고 자동 확인함): 웹 링크를 누르면 확인 창을 띄우고 허락하면 기본 브라우저로 연다 (`open_link`, Rust에서 `http(s)`인지 다시 확인하고 `ShellExecuteW`로 넘긴다. `src/preview/links.ts`), 띠에 닫기 버튼과 반대쪽으로 옮기기 버튼(고른 쪽은 `settings.preview.side`, Rust의 `set_preview_side`와 `place`의 `prefer`), 너비를 한 번 끈 뒤에는 다시 바뀌지 않던 버그 수정 (`page.ts`의 `sendWidth`. 사용자는 "모니터를 옮긴 뒤"라고 알렸지만 모니터와는 무관했다). `열기`는 브라우저를 띄우므로 시나리오에 넣지 않고 한 번 따로 확인했다.
+- 사용자가 봐야 하는 것: 스크롤이 서로 따라오는 느낌(떨림, 어긋남), LucidNote 창을 끌 때 미리보기가 따라오는 모습, 가장자리를 끌어 너비 바꾸기, GitHub 다크 모양, 1 MB에서 고친 것이 2~3초 뒤에 보이는 것.
+- 사용자가 확인하면: 스펙과 [docs/specs/README.md](docs/specs/README.md)를 `Done`으로, README의 "구현 예정"에 있는 미리보기를 구현된 기능으로 옮긴다.
 
-AC-12(색상 변수를 바꾸면 색이 바뀐다)는 코드 구조로만 확인했고 실행해 보지는 않았다.
+### 직전에 끝난 것: SPEC-005, 006, 007 명령 팔레트
+
+[SPEC-005](docs/specs/SPEC-005-command-palette.md)(팔레트), [SPEC-006](docs/specs/SPEC-006-palette-calc.md)(계산), [SPEC-007](docs/specs/SPEC-007-palette-jamo.md)(자모 역변환)을 구현하고 자동 확인을 마쳤으며, 사용자가 확인했다 (2026-12-04 "다음 진행해").
+
+- 경과 (모두 2026-12-04): SPEC-005를 권고안대로 승인받아 17종 항목으로 구현 → 사용자가 바꿨다: 화면 가운데 반투명 창, 항목은 표·링크·이미지·지금의 4종, `now`·`date`·`time`은 모두 `YYYY-MM-DD HH:mm:SS`, 링크·이미지는 `Tab`으로 `[]`와 `()` 사이 이동과 반투명 안내, `table 3 5`, 숫자나 `(`로 시작하면 계산, `ㅅ뮤ㅣㄷ`도 `table`, 명령을 더하기 쉬운 구조. SPEC-006과 007은 이 요청으로 **초안 승인 없이 바로 구현**했고 미결 질문은 권고안대로 넣었다 (스펙 7절. 사용자가 확인하며 바꿀 수 있다).
+- 코드: `src/palette/commands.ts`(명령 목록 `COMMANDS`, 입력 해석기 `READERS`, 찾기 `resolve`), `insert.ts`(표·링크·글 넣기), `calc.ts`, `jamo.ts`, `palette.ts`(창. 처음 `Ctrl+/`를 누를 때 읽는다). `src/editor/linkFields.ts`(링크의 `Tab` 이동), `src/editor/hintNote.ts`(커서 위 반투명 안내의 공통 모양), `keymap.ts`(`palette` 단축키, `Tab`·`Esc` 순서), `main.ts`(`togglePalette`).
+- **명령을 더하는 법**: 이름으로 찾는 명령은 `COMMANDS`에 객체 하나, 입력 전체를 읽는 종류(계산 같은 것)는 `READERS`에 함수 하나. 본문을 바꾸지 않는 앱 기능을 넣을 때는 `Entry`에 실행 함수를 더한다 (SPEC-005 6절).
+- 자동 확인: `tools/verify/palette.ps1` 모두 통과 (한글 조합 중 `Enter`, 한글 상태의 `table 2 1` 포함). 단위 테스트 321개 통과. 초기 번들 135.20 KB, 팔레트 조각 3.19 KB.
+- 사용자가 봐야 하는 것: 반투명 정도(글 위에 겹쳤을 때), 목록 끝에서 `↑`/`↓`가 도는 것, 링크의 `Tab` 이동 사용감과 `Esc`로 끝내기, 원래 있던 링크에서는 `Tab`이 평소대로인지.
+
+같은 날 사용자 요청으로 SPEC-008에 두 가지를 더했다 (함께 확인받았다).
+
+- **표 칸 안내** (3.7, `src/editor/tableHint.ts`, `tableKeys.ts`의 `tablePlaceAt`): 테이블 안의 커서 위에 `Tab 오른쪽 칸 · Enter 아래에 줄 추가` 같은 반투명 안내.
+- **머리 줄에서 열 늘리기** (3.8, `tableKeys.ts`의 `headerColumn`): 머리 줄의 칸 수가 입력으로 늘면 구분 줄도 같이 늘린다. 키 처리가 아니라 **변경에 덧붙이는 방식**(`transactionFilter`)이다. 처음에는 `|` 키만 가로챘는데, 마지막 `|` 뒤에 글자를 쳐도 칸이 늘고 한글 조합 중에는 키를 가로채면 안 되기 때문에 바꿨다.
+- 커서 위 안내(단어 제안, 표, 링크)는 에디터 영역 안에만 뜬다 (`tooltips({ tooltipSpace })`. 맨 윗줄에서는 아래에 뜬다). 안내의 CSS는 `.cm-tooltip.cm-hint-note`처럼 말풍선 요소 자체에 건다 (말풍선의 DOM이 곧 그 요소다. `:has()`로 걸면 먹지 않는다).
+- Claude Code에서 스크립트로 파일을 만들 때 역슬래시 두 개는 하나로 줄어든다. 테스트 글에 역슬래시가 필요하면 `String.fromCharCode(92)`로 만든다.
+
+### 직전에 끝난 것: SPEC-017 단어 자동 제안
+
+SPEC-004, 036, 002, 003, 008, 027, 017은 사용자가 확인해 `Done`이 됐다 (2026-12-03~04, 재택 PC). 실행해 보지 않고 코드로만 확인한 것: SPEC-004 AC-12(색상 변수를 바꾸면 색이 바뀐다), SPEC-036 AC-10의 "다시 실행하면 버튼이 꺼져 있다", SPEC-003 AC-12의 "하단 바가 주황색일 때의 버튼".
+
+SPEC-002를 확인하다 기존 문제 하나를 찾아 고쳤다: 약 4,700줄 아래의 본문 글자가 보이지 않던 것 (SPEC-020의 자르기 영역 한도. SPEC-002 3.5에 기록).
+
+[SPEC-017](docs/specs/SPEC-017-word-suggestion.md)은 사용자가 승인했고(2026-12-03, 모두 권고안) 구현과 자동 확인을 마쳤으며, 사용자가 확인했다 (2026-12-04).
+
+- 코드: `src/editor/wordSuggest.ts`, `src/editor/keymap.ts`(`Tab`, `Esc`), `src/editor/editor.ts`, `src/main.ts`(찾기 창 `Esc`가 비켜 주기), `src/theme.css`.
+- 자동 확인: `tools/verify/word-suggestion.ps1` (한글을 켠 설정), `tools/verify/word-suggestion-default.ps1` (기본 설정) 모두 통과. 단위 테스트 282개 통과. 초기 번들 133.84 KB.
+- 사용자 요청으로 승인 뒤에 바꾼 것 (2026-12-03, 스펙과 REQ-24에 반영): 대소문자를 구분하지 않고 찾되 친 글자는 그대로 둔다. 후보가 2개 이상이면 `1/3 · Ctrl 다음` 안내를 띄우고 `Ctrl`만 눌렀다 떼면 다음 후보로 돈다. 안내는 반투명하고 `Tab 완성 · Esc 취소`도 알려 준다. 후보가 하나일 때도 `Tab 완성 · Esc 취소` 안내는 뜬다 (2026-12-04). 제안은 한글과 영어를 따로 켜고 끈다: 기본은 영어만, 값은 `session.json`의 `settings.wordSuggest`, 화면은 SPEC-025에서 만들고 `editor.setSuggestLanguages()`를 부르면 된다 (2026-12-04 사용자 요청, 스펙 3.6). 한글 확인 시나리오는 이 값을 켠 `session.json`을 미리 써 두고 돈다. 후보가 여럿인 동안의 `Ctrl+Tab`은 탭을 바꾸지 않고 후보를 받아들인다 (`main.ts`의 창 단위 키 처리).
+- 한글 조합 중에는 에디터가 키 이벤트를 확장에 넘기지 않고, 키 이름도 `Process`로 온다. 조합 중에도 들어야 하는 키는 본문 요소에서 직접 듣고 글쇠 코드로 알아본다. 스크립트로 그런 키를 보낼 때는 `keybd_event`에 스캔 코드를 넣어야 한다 (`Ctrl`은 0x1D).
+- 걱정했던 한글 조합 중의 표시는 문제없이 됐다. 물러나는 방법은 쓰지 않았다.
+- **한글 입력을 스크립트로 확인할 수 있다**: 한/영 키(`keybd_event`로 VK 0x15)를 누른 뒤 `Send-Keys`로 자판 글쇠(`vmfh` = 프로)를 보내면 실제 입력기를 거친다 (`word-suggestion.ps1`의 `Toggle-Hangul`). 앱은 영문 상태로 시작한다. SPEC-008 AC-14처럼 "자동으로 확인할 수 없다"고 했던 한글 조합 항목도 앞으로는 이 방법으로 확인한다.
+
+앞 스펙들에서 남겨 둘 것:
+
+- REQ-46(HTML → 마크다운)은 하지 않기로 했다 (요구 사항 목록에 반영).
+- 에디터의 갱신 구독자(`updateListener`) 안에서 곧바로 `dispatch`하면 뒤에 등록된 구독자(하단 바의 줄·열 표시 등)가 옛 상태로 덮어쓴다. 뒤따르는 편집은 `queueMicrotask`로 미룬다.
+- 확인 스크립트가 "window could not be brought to the front"로 중단되면 그대로 다시 돌린다 (두 번 겪었고 다시 돌리면 됐다).
+
+- 표 변환은 SPEC-008의 `formatTable`(`src/editor/tableFormat.ts`)을 쓴다.
+
+SPEC-003에서 남겨 둘 것:
+
+- Node의 `euc-kr` 디코더는 흔히 쓰는 2,350자만 안다 (웹뷰는 CP949 전체). `똠`, `뷁` 같은 글자는 단위 테스트가 아니라 앱 시나리오(`tools/verify/mojibake-repair.ps1`)로 확인한다.
+- PowerShell은 둥근 따옴표(`“ ”`)를 문자열 따옴표로 읽는다. 시나리오에 이 글자가 필요하면 `[char]0x201C`로 만든다.
+- 깨질 때 보이지 않는 제어 문자가 섞이는 글자(`인`, `“`)의 깨진 모습은 문서에 적을 수 없다 (적으면 그 문자가 빠진다). 테스트 자료는 코드에서 만들어 쓴다.
+
+### 사용자 결정 (2026-12-03, 재택)
+
+- `Alt+Z`(자동 줄바꿈)는 그대로 둔다. 재택 PC에서 NVIDIA 오버레이 단축키와 겹치지만 바꾸지 않는다.
+- 커밋 작성자는 `so686so`다 (메일은 GitHub noreply 주소. 이 PC는 git 작성자가 비어 있으므로 커밋할 때 이 저장소에만 설정한다).
 
 ### 다음 순서
 
-1. 사용자가 위 항목을 확인하면 SPEC-004를 `Done`으로 바꾼다 (스펙 상태, AC 체크, 스펙 목록, 작성 순서).
-2. **SPEC-036** (찾기 창의 굵게·기울임 찾기 버튼, REQ-62) 초안을 쓴다. 정할 것은 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)의 "에디터 안 서식 표시와 강조 찾기" 메모에 있다.
-3. 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 002 → 003 → 008 → 027 → 017 → 005 → 006 → 007 → 001 → 032 → 022 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
+1. 회사 PC에서 받은 뒤 `npm install`, `npm test`(349개), `npm run tauri build`가 되는지 먼저 본다. 회사 PC는 모니터 구성과 배율이 재택 PC와 다를 수 있으니 `tools/verify/preview.ps1`을 한 번 돌려 본다 (재택 PC는 1920x1080 두 대, 배율 100%에서만 확인했다. 배율이 다른 모니터 사이를 옮기는 경우는 확인하지 못했다).
+2. 사용자가 SPEC-001을 확인하면 `Done`으로 바꾸고 README의 "구현 예정"에 있는 미리보기를 구현된 기능으로 옮긴다.
+3. 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 032 → 022 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
 
 ### 나중으로 미뤄 둔 요구
 
@@ -108,7 +171,7 @@ AC-12(색상 변수를 바꾸면 색이 바뀐다)는 코드 구조로만 확인
 
 ### 실측 (2026-12-03, 회사 PC 배포 빌드)
 
-설치 파일 1.21 MiB, 초기 번들 124.59 KB(gzip), 창 표시 0.8~1.0초, 단위 테스트 178개 통과. 예산은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
+설치 파일 1.21 MiB, 초기 번들 124.59 KB(gzip), 창 표시 0.8~1.0초, 단위 테스트 178개 통과. SPEC-002 뒤(재택 PC): 번들 125.21 KB, 창 표시 1.15~1.41초, 단위 테스트 196개 통과. 창 표시는 PC가 달라 바로 견줄 수 없다. 예산은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
 
 ## 4. 사용자와 일하는 방식
 
@@ -129,8 +192,8 @@ AC-12(색상 변수를 바꾸면 색이 바뀐다)는 코드 구조로만 확인
 | 1 | [CLAUDE.md](CLAUDE.md) | 최우선 원칙, SDD 절차, 명령, UI/UX와 코드 규칙 |
 | 2 | 이 문서 | 현재 상태와 주의 사항 |
 | 3 | [docs/specs/README.md](docs/specs/README.md) | 스펙 목록과 상태, 스펙 간 충돌 지점, 작성 순서 |
-| 4 | [docs/specs/SPEC-004-syntax-highlight.md](docs/specs/SPEC-004-syntax-highlight.md) | 진행 중인 스펙. 남은 확인과 검증 기록 |
+| 4 | [docs/specs/SPEC-001-preview.md](docs/specs/SPEC-001-preview.md) | 진행 중인 스펙 (구현 끝, 사용자 확인 대기) |
 | 5 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 요구 사항 원문과 메모, 하지 않는 것 |
 | 6 | [docs/DECISIONS.md](docs/DECISIONS.md) | 왜 그렇게 정했는지 |
 | 7 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 기술 스택, 성능 예산과 실측 |
-| 필요할 때 | [tools/verify/](tools/verify/) | 배포 빌드 자동 확인 도우미 (`run.ps1`, `lib.ps1`, 예시 `highlight-modes.ps1`) |
+| 필요할 때 | [tools/verify/](tools/verify/) | 배포 빌드 자동 확인 도우미 (`run.ps1`, `lib.ps1`, 예시 `highlight-modes.ps1`, `find-emphasis.ps1`, `paste-line-breaks.ps1`, `mojibake-repair.ps1`, `table-align.ps1`, `smart-paste.ps1`, `word-suggestion.ps1`, `word-suggestion-default.ps1`, `palette.ps1`, `preview.ps1`) |

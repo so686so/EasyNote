@@ -68,6 +68,13 @@ describe("parseSessionState", () => {
     expect(parseSessionState({}).settings.highlightMode).toBe("markdown");
   });
 
+  it("reads the word suggestion languages; missing means English only (SPEC-017 3.6)", () => {
+    const read = (settings: unknown) => parseSessionState({ settings }).settings.wordSuggest;
+    expect(read({})).toEqual({ english: true, hangul: false });
+    expect(read({ wordSuggest: { english: false, hangul: true } })).toEqual({ english: false, hangul: true });
+    expect(read({ wordSuggest: "on" })).toEqual({ english: true, hangul: false });
+  });
+
   it("reads the font size", () => {
     expect(parseSessionState({ settings: { fontSize: 18 } }).settings.fontSize).toBe(18);
     expect(parseSessionState({ settings: { fontSize: "big" } }).settings.fontSize).toBe(14);

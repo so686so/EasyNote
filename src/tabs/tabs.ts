@@ -75,6 +75,8 @@ export interface TabsOptions {
 export interface Tabs {
   /** Id of the tab shown in the editor. */
   activeId(): number;
+  /** Name shown on the active tab. */
+  activeName(): string;
   /** Shows the tab at a position in the bar (Ctrl+1..5). */
   selectAt(position: number): void;
   /** Shows the tab with this id (SPEC-033). */
@@ -442,6 +444,7 @@ export function createTabs(options: TabsOptions): Tabs {
 
   return {
     activeId: () => active,
+    activeName: () => displayName(tabs[active]) || defaultName(positionOf(active)),
     selectAt: (position) => {
       if (position >= 0 && position < TAB_COUNT) select(order[position]);
     },

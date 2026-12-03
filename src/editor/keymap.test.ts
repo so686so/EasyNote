@@ -85,6 +85,19 @@ describe("matchGlobalShortcut", () => {
     expect(matchGlobalShortcut(press("F", "KeyF", { ctrlKey: true, shiftKey: true }))).toBeNull();
   });
 
+  it("maps Ctrl+' to the preview, also in 한글 input mode (SPEC-001)", () => {
+    expect(matchGlobalShortcut(press("'", "Quote", { ctrlKey: true }))).toEqual({ type: "preview" });
+    expect(matchGlobalShortcut(press("Process", "Quote", { ctrlKey: true }))).toEqual({ type: "preview" });
+    expect(matchGlobalShortcut(press("'", "Quote", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("'", "Quote"))).toBeNull();
+  });
+  it("maps Ctrl+/ to the palette, also in 한글 input mode (SPEC-005)", () => {
+    expect(matchGlobalShortcut(press("/", "Slash", { ctrlKey: true }))).toEqual({ type: "palette" });
+    expect(matchGlobalShortcut(press("Process", "Slash", { ctrlKey: true }))).toEqual({ type: "palette" });
+    expect(matchGlobalShortcut(press("/", "Slash"))).toBeNull();
+    expect(matchGlobalShortcut(press("?", "Slash", { ctrlKey: true, shiftKey: true }))).toBeNull();
+  });
+
   it("maps F2 to rename", () => {
     expect(matchGlobalShortcut(press("F2", "F2"))).toEqual({ type: "renameTab" });
   });

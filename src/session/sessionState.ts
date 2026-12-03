@@ -6,6 +6,12 @@ import {
   type HighlightMode,
   parseHighlightMode,
 } from "../editor/highlightMode";
+import {
+  DEFAULT_SUGGEST_LANGUAGES,
+  parseSuggestLanguages,
+  type SuggestLanguages,
+} from "../editor/suggestLanguages";
+import { DEFAULT_PREVIEW_WIDTH, parsePreviewSettings, type PreviewSettings } from "../preview/previewSettings";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
 
@@ -32,6 +38,10 @@ export interface Settings {
   alwaysOnTop: boolean;
   /** How the text is dressed up (SPEC-004 3.2). */
   highlightMode: HighlightMode;
+  /** Languages that get word suggestions (SPEC-017 3.6). */
+  wordSuggest: SuggestLanguages;
+  /** The preview window: open or not, and its width (SPEC-001). */
+  preview: PreviewSettings;
 }
 
 export interface SessionState {
@@ -58,6 +68,8 @@ export function defaultSessionState(): SessionState {
     })),
     settings: { lineWrap: true, fontSize: DEFAULT_FONT_SIZE, alwaysOnTop: false,
       highlightMode: DEFAULT_HIGHLIGHT_MODE,
+      wordSuggest: { ...DEFAULT_SUGGEST_LANGUAGES },
+      preview: { open: false, width: DEFAULT_PREVIEW_WIDTH, side: "left" },
     },
   };
 }
@@ -102,6 +114,8 @@ export function parseSessionState(raw: unknown): SessionState {
       raw.settings.highlightMode,
       raw.settings.highlight,
     );
+    state.settings.wordSuggest = parseSuggestLanguages(raw.settings.wordSuggest);
+    state.settings.preview = parsePreviewSettings(raw.settings.preview);
   }
   return state;
 }

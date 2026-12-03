@@ -1,12 +1,13 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod preview;
 mod session;
 mod window_state;
 
 use std::path::PathBuf;
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};
 
 /// SPEC-014 3.3: `%APPDATA%\com.lucidnote.app\session`
 fn session_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -16,18 +17,31 @@ fn session_dir(app: &AppHandle) -> Result<PathBuf, String> {
         .map_err(|e| e.to_string())
 }
 
+/// The notes belong to the main window. The preview window (SPEC-001) only shows text and
+/// must not be able to read or write the saved files.
+fn main_only(window: &WebviewWindow) -> Result<(), String> {
+    if window.label() == "main" {
+        Ok(())
+    } else {
+        Err("not allowed from this window".into())
+    }
+}
+
 #[tauri::command]
-fn load_session(app: AppHandle) -> Result<session::SessionData, String> {
+fn load_session(app: AppHandle, window: WebviewWindow) -> Result<session::SessionData, String> {
+    main_only(&window)?;
     Ok(session::load(&session_dir(&app)?))
 }
 
 #[tauri::command]
-fn save_tab(app: AppHandle, id: usize, content: String) -> Result<(), String> {
+fn save_tab(app: AppHandle, window: WebviewWindow, id: usize, content: String) -> Result<(), String> {
+    main_only(&window)?;
     session::save_tab(&session_dir(&app)?, id, &content)
 }
 
 #[tauri::command]
-fn save_state(app: AppHandle, state: serde_json::Value) -> Result<(), String> {
+fn save_state(app: AppHandle, window: WebviewWindow, state: serde_json::Value) -> Result<(), String> {
+    main_only(&window)?;
     session::save_state(&session_dir(&app)?, &state)
 }
 
@@ -37,7 +51,7 @@ fn save_state(app: AppHandle, state: serde_json::Value) -> Result<(), String> {
 /// Editing keys (copy, paste, undo, select all) are not affected.
 /// Dev builds keep the shortcuts so reload and devtools stay usable.
 #[cfg(all(windows, not(debug_assertions)))]
-fn disable_browser_shortcuts(window: &tauri::WebviewWindow) {
+pub(crate) fn disable_browser_shortcuts(window: &tauri::WebviewWindow) {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
     use windows_core::Interface;
 
@@ -66,6 +80,7 @@ fn main() {
             }
         }))
         .manage(window_state::Tracker::default())
+        .manage(preview::Preview::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(dir) = session_dir(app.handle()) {
@@ -77,12 +92,45 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let Ok(dir) = session_dir(window.app_handle()) {
+            let app = window.app_handle();
+            if window.label() == preview::LABEL {
+                // SPEC-001: tell the main window when the preview went away by itself (Alt+F4).
+                if matches!(event, WindowEvent::Destroyed) {
+                    let _ = tauri::Emitter::emit_to(app, "main", "preview-closed", ());
+                }
+                return;
+            }
+            if window.label() != "main" {
+                return;
+            }
+            if let Ok(dir) = session_dir(app) {
                 let tracker = window.state::<window_state::Tracker>();
                 window_state::on_event(window, event, &tracker, &dir);
             }
+            match event {
+                // SPEC-001 3.2: the preview follows the main window.
+                WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                    preview::relayout(app);
+                }
+                WindowEvent::Destroyed => {
+                    if let Some(preview) = app.get_webview_window(preview::LABEL) {
+                        let _ = preview.destroy();
+                    }
+                }
+                _ => {}
+            }
         })
-        .invoke_handler(tauri::generate_handler![load_session, save_tab, save_state])
+        .invoke_handler(tauri::generate_handler![
+            load_session,
+            save_tab,
+            save_state,
+            preview::open_preview,
+            preview::show_preview,
+            preview::close_preview,
+            preview::set_preview_width,
+            preview::set_preview_side,
+            preview::open_link
+        ])
         .run(tauri::generate_context!())
         .expect("error while running LucidNote");
 }

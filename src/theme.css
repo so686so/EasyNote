@@ -1,4 +1,4 @@
-/* Single dark theme (SPEC-000 3.6). Every screen uses these variables only. */
+﻿/* Single dark theme (SPEC-000 3.6). Every screen uses these variables only. */
 :root {
   --bg-editor: #1e1e1e;
   /* SPEC-020: the text area lets the windows behind show through a little. */
@@ -243,7 +243,8 @@ body {
 /* SPEC-031 3.1: lock button floating over the bottom right of the text, clear of both
    scroll bars */
 .lock-button,
-.mode-button {
+.mode-button,
+.preview-button {
   position: absolute;
   bottom: 16px;
   right: 16px;
@@ -270,7 +271,8 @@ body {
   height: 14px;
 }
 .lock-button:hover,
-.mode-button:hover {
+.mode-button:hover,
+.preview-button:hover {
   opacity: 1;
 }
 /* SPEC-004 3.2: highlight mode button, same square, left of the lock button. */
@@ -295,6 +297,15 @@ body {
 .mode-button[data-mode]:hover {
   opacity: 1;
 }
+/* SPEC-001 3.6: preview button, left of the highlight mode button. */
+.preview-button {
+  right: 80px;
+}
+.preview-button svg {
+  width: 16px;
+  height: 16px;
+}
+.preview-button.preview-on,
 .lock-button.lock-on {
   opacity: 1;
   border-color: var(--accent);
@@ -405,6 +416,17 @@ body {
   border-color: var(--accent);
   background: rgb(0 122 204 / 30%);
 }
+/* SPEC-036: the emphasis button is a bold italic B. */
+/* SPEC-017: suggested rest of a word. Not part of the text. */
+.cm-word-suggestion {
+  color: var(--fg-muted);
+  opacity: 0.7;
+}
+
+.find-emphasis-button {
+  font-weight: 700;
+  font-style: italic;
+}
 .find-icon-button {
   display: flex;
   align-items: center;
@@ -458,6 +480,103 @@ body {
 /* Warnings: the edge is drawn in the warning colour. */
 .toast-warn {
   border-left-color: var(--warning-edge);
+}
+
+/* SPEC-003: preview of the repair, just above the right end of the status bar. */
+.repair-panel {
+  position: fixed;
+  right: 12px;
+  bottom: calc(var(--statusbar-height) + 8px);
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(80%, 560px);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 50%);
+  color: var(--fg-text);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--motion-slide) ease,
+    transform var(--motion-slide) ease;
+}
+.repair-panel.repair-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+.repair-title {
+  font-weight: 700;
+}
+.repair-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+}
+.repair-row {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+.repair-broken {
+  overflow: hidden;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+}
+.repair-arrow {
+  flex: 0 0 auto;
+  color: var(--fg-muted);
+}
+.repair-fixed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.repair-more,
+.repair-lost {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.repair-lost {
+  color: var(--warning-edge);
+}
+.repair-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+.repair-button {
+  min-width: 64px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--fg-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.repair-button:hover {
+  background: rgb(255 255 255 / 10%);
+}
+.repair-button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.repair-apply {
+  border-color: var(--accent);
+  background: rgb(0 122 204 / 30%);
+}
+.repair-apply:hover {
+  background: rgb(0 122 204 / 45%);
 }
 
 /* OS setting "animation effects off": change at once. */
@@ -515,4 +634,108 @@ button.statusbar-item:hover {
 button.statusbar-item:focus-visible {
   outline: 1px solid var(--fg-on-accent);
   outline-offset: -1px;
+}
+
+/* SPEC-017 3.3, SPEC-008 3.7, SPEC-005 3.5: the note above the cursor (suggested word,
+   table cell, link).
+   Translucent: the line under it shows through. */
+.cm-editor .cm-tooltip.cm-word-suggestion-count,
+.cm-editor .cm-tooltip.cm-hint-note {
+  border: 1px solid rgb(60 60 60 / 50%);
+  border-radius: 3px;
+  background: rgb(55 55 61 / 72%);
+  color: rgb(204 204 204 / 92%);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* SPEC-005: the palette, a translucent box over the middle of the text. Its top edge stays
+   where it is while the list under the input grows and shrinks. */
+.palette {
+  position: absolute;
+  top: calc(50% - 96px);
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: 60%;
+  min-width: min(320px, 100%);
+  max-width: min(480px, 100%);
+  border: 1px solid rgb(90 90 90 / 60%);
+  border-radius: 8px;
+  background: rgb(37 37 38 / 78%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
+  font-size: 12px;
+  overflow: hidden;
+  /* Closed: not shown. It rises a little as it appears and goes away at once. */
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+}
+.palette.palette-open {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .palette.palette-open {
+    transition: none;
+  }
+}
+.palette-input {
+  margin: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  outline: none;
+  background: rgb(30 30 30 / 70%);
+  color: var(--fg-text);
+  font: inherit;
+  font-size: 13px;
+}
+.palette-input:focus {
+  border-color: var(--accent);
+}
+.palette-list {
+  /* Eight lines. */
+  max-height: 208px;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+.palette-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 26px;
+  padding: 0 10px;
+  line-height: 26px;
+  color: var(--fg-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.palette-item.palette-active {
+  background: var(--bg-selection);
+}
+.palette-key {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+}
+.palette-preview {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+}
+.palette-empty {
+  padding: 6px 10px;
+  color: var(--fg-muted);
 }

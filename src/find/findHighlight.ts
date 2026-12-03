@@ -8,7 +8,8 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
-import { findMatches, type FindQuery } from "./findModel";
+import { syntaxTree } from "@codemirror/language";
+import { matchesTouching, type FindQuery } from "./findModel";
 
 /** Dispatch after the query changed or the find panel opened or closed. */
 export const refreshFind = StateEffect.define<null>();
@@ -26,13 +27,15 @@ export interface FindHighlightOptions {
 export function findHighlight(options: FindHighlightOptions): Extension {
   const build = (view: EditorView): DecorationSet => {
     const query = options.query();
-    if (!query?.text) return Decoration.none;
+    if (!query) return Decoration.none;
     const { from: selFrom, to: selTo } = view.state.selection.main;
     const builder = new RangeSetBuilder<Decoration>();
+    let drawnTo = 0;
     for (const range of view.visibleRanges) {
-      // Start a little earlier so a match that begins just above the viewport is found.
-      const from = Math.max(0, range.from - query.text.length);
-      for (const m of findMatches(view.state.doc, query, from, range.to)) {
+      for (const m of matchesTouching(view.state.doc, query, range.from, range.to)) {
+        // A long match can touch two visible ranges: draw it once.
+        if (m.from < drawnTo) continue;
+        drawnTo = m.to;
         builder.add(m.from, m.to, m.from === selFrom && m.to === selTo ? currentMark : matchMark);
       }
     }
@@ -47,10 +50,12 @@ export function findHighlight(options: FindHighlightOptions): Extension {
       }
       update(update: ViewUpdate) {
         const refreshed = update.transactions.some((tr) => tr.effects.some((e) => e.is(refreshFind)));
-        if (refreshed || update.docChanged || update.viewportChanged || update.selectionSet) {
+        // SPEC-036: emphasis matches come from the syntax tree, which can arrive later.
+        const parsed = syntaxTree(update.startState) !== syntaxTree(update.state);
+        if (refreshed || parsed || update.docChanged || update.viewportChanged || update.selectionSet) {
           this.decorations = build(update.view);
         }
-        if (update.docChanged || update.selectionSet) options.onChange();
+        if (parsed || update.docChanged || update.selectionSet) options.onChange();
       }
     },
     { decorations: (plugin) => plugin.decorations },

@@ -9,6 +9,7 @@ import {
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
+  tooltips,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -16,9 +17,15 @@ import { colorSwatches } from "./colorSwatch";
 import { clampFontSize, DEFAULT_FONT_SIZE } from "./fontSize";
 import { DEFAULT_HIGHLIGHT_MODE, type HighlightMode } from "./highlightMode";
 import { buildKeymap } from "./keymap";
+import { pasteLineBreaks } from "./lineBreaks";
 import { startLineSelect } from "./lineSelect";
 import { markdownHighlight, markdownLanguage } from "./markdownLanguage";
 import { typedWrap } from "./markdownWrap";
+import { DEFAULT_SUGGEST_LANGUAGES, type SuggestLanguages } from "./suggestLanguages";
+import { suggestLanguages, wordSuggestion } from "./wordSuggest";
+import { linkFields } from "./linkFields";
+import { tableHint } from "./tableHint";
+import { headerColumn } from "./tableKeys";
 import { trailingSpaceMarks } from "./trailingSpace";
 
 const editorTheme = EditorView.theme(
@@ -40,12 +47,10 @@ const editorTheme = EditorView.theme(
     // sideways is cut off at the gutter edge instead of showing through the line numbers.
     ".cm-content": {
       caretColor: "var(--cursor)",
-      clipPath:
-        "polygon(var(--clip-content, 0px) -99999px, 99999px -99999px, 99999px 99999px, var(--clip-content, 0px) 99999px)",
+      clipPath: clipLeftOf("--clip-content"),
     },
     ".cm-layer": {
-      clipPath:
-        "polygon(var(--clip-layer, 0px) -99999px, 99999px -99999px, 99999px 99999px, var(--clip-layer, 0px) 99999px)",
+      clipPath: clipLeftOf("--clip-layer"),
     },
     ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--cursor)" },
     ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
@@ -119,6 +124,17 @@ const editorTheme = EditorView.theme(
 );
 
 /** Keeps the clip edges (see the theme) in step with sideways scrolling and gutter width. */
+/**
+ * A clip that only cuts off what is left of the given offset. The other three sides are
+ * far outside any document: with the earlier 99999px, the text of a long document was cut
+ * off below that height (about line 4,700) and the lines there looked empty.
+ */
+function clipLeftOf(variable: string): string {
+  const far = "30000000px"; // just under the largest length the browser lays out
+  const left = `var(${variable}, 0px)`;
+  return `polygon(${left} -${far}, ${far} -${far}, ${far} ${far}, ${left} ${far})`;
+}
+
 const gutterClip = ViewPlugin.fromClass(
   class {
     private readonly onScroll: () => void;
@@ -157,6 +173,8 @@ export interface EditorOptions {
   lineWrap?: boolean;
   /** Initial highlight mode (default markdown, SPEC-004 3.2). */
   highlightMode?: HighlightMode;
+  /** Languages that get word suggestions (default English only, SPEC-017 3.6). */
+  suggestLanguages?: SuggestLanguages;
   /** Initial font size in px (default 14). */
   fontSize?: number;
   /** Extensions owned by other modules (for example the find highlight, SPEC-015). */
@@ -179,7 +197,10 @@ export interface Editor {
   /** How the text of all tabs is dressed up (SPEC-004 3.2). */
   highlightMode(): HighlightMode;
   setHighlightMode(mode: HighlightMode): void;
-  /** Applies the app-wide settings (line wrap, highlighting) to the state in the view. */
+  /** Which languages get word suggestions in all tabs (SPEC-017 3.6). */
+  suggestLanguages(): SuggestLanguages;
+  setSuggestLanguages(languages: SuggestLanguages): void;
+  /** Applies the app-wide settings (line wrap, highlighting, suggestions) to the state in the view. */
   syncSettings(): void;
 }
 
@@ -199,6 +220,10 @@ export function createEditor(options: EditorOptions): Editor {
     return [];
   };
 
+  // SPEC-017 3.6: one value for all tabs, like the highlight mode.
+  const suggest = new Compartment();
+  let suggestOn = { ...(options.suggestLanguages ?? DEFAULT_SUGGEST_LANGUAGES) };
+
   const syncLineWrap = () => {
     view.dispatch({ effects: lineWrap.reconfigure(wrapExtension()) });
   };
@@ -207,6 +232,7 @@ export function createEditor(options: EditorOptions): Editor {
       effects: [
         lineWrap.reconfigure(wrapExtension()),
         highlight.reconfigure(highlightExtension()),
+        suggest.reconfigure(suggestLanguages.of(suggestOn)),
       ],
     });
   };
@@ -238,6 +264,20 @@ export function createEditor(options: EditorOptions): Editor {
     highlightSelectionMatches(),
     // SPEC-029 3.2: a symbol typed over a selection wraps it.
     typedWrap,
+    // SPEC-002: pasted and dropped text gets one kind of line break.
+    pasteLineBreaks,
+    // SPEC-017: the rest of a word already in the tab, faint, behind the cursor.
+    wordSuggestion,
+    suggest.of(suggestLanguages.of(suggestOn)),
+    // Notes above the cursor stay inside the editor: on the first line they go below the
+    // cursor instead of over the tab bar.
+    tooltips({ tooltipSpace: (view) => view.dom.getBoundingClientRect() }),
+    // SPEC-008 3.7: what Tab, Enter and | do in the table cell the cursor is in.
+    tableHint,
+    // SPEC-008 3.8: a | typed into the header adds a column.
+    headerColumn,
+    // SPEC-005 3.5: Tab stops in a link put in by the palette.
+    linkFields,
     // SPEC-030: line-end blanks that Ctrl+S would remove are marked red.
     trailingSpaceMarks,
     EditorState.tabSize.of(4),
@@ -308,6 +348,11 @@ export function createEditor(options: EditorOptions): Editor {
     highlightMode: () => highlightMode,
     setHighlightMode(mode) {
       highlightMode = mode;
+      syncSettings();
+    },
+    suggestLanguages: () => suggestOn,
+    setSuggestLanguages(languages) {
+      suggestOn = { ...languages };
       syncSettings();
     },
     syncSettings,

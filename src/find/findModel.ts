@@ -1,4 +1,5 @@
 // SPEC-015: search logic without any UI. Plain text only (no regular expressions).
+// SPEC-036 adds searching only inside emphasised text.
 import { SearchCursor } from "@codemirror/search";
 import type { Text } from "@codemirror/state";
 
@@ -7,10 +8,22 @@ export interface Span {
   to: number;
 }
 
+/** An emphasised span (SPEC-036): the whole of it, and the part between its marks. */
+export interface EmphasisSpan extends Span {
+  innerFrom: number;
+  innerTo: number;
+}
+
 /** What is being searched for. Shared by all tabs. */
 export interface FindQuery {
   text: string;
   caseSensitive: boolean;
+  /**
+   * SPEC-036: set while only emphasised text is searched. Returns the emphasised spans
+   * touching a range, in document order and not overlapping. With an empty `text` the
+   * spans themselves are the matches; otherwise only text inside their content matches.
+   */
+  emphasis?: (from: number, to: number) => readonly EmphasisSpan[];
 }
 
 /** Counting stops here; the label then shows `999+`. */
@@ -31,12 +44,33 @@ export function findMatches(
   limit = Infinity,
 ): Span[] {
   const found: Span[] = [];
-  if (!query.text) return found;
+  const spans = query.emphasis?.(from, to);
+  if (!query.text) {
+    for (const s of spans ?? []) {
+      if (found.length >= limit) break;
+      if (s.from >= from && s.to <= to) found.push({ from: s.from, to: s.to });
+    }
+    return found;
+  }
   const c = cursor(doc, query, from, to);
+  let i = 0;
   for (c.next(); !c.done && found.length < limit; c.next()) {
-    found.push({ from: c.value.from, to: c.value.to });
+    const { from: mFrom, to: mTo } = c.value;
+    if (spans) {
+      // Both lists are in document order: spans that end before this match are done with.
+      while (i < spans.length && spans[i].innerTo < mTo) i++;
+      if (i === spans.length) break;
+      if (spans[i].innerFrom > mFrom) continue;
+    }
+    found.push({ from: mFrom, to: mTo });
   }
   return found;
+}
+
+/** Matches that touch `from`..`to`, for drawing: one that starts just above is included. */
+export function matchesTouching(doc: Text, query: FindQuery, from: number, to: number): Span[] {
+  if (!query.text) return (query.emphasis?.(from, to) ?? []).map((s) => ({ from: s.from, to: s.to }));
+  return findMatches(doc, query, Math.max(0, from - query.text.length), to);
 }
 
 /** First match starting at or after `from`; continues from the top of the document. */

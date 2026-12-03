@@ -18,6 +18,9 @@ import { toggleCheckbox } from "./checkbox";
 import { continueListCommand } from "./listContinue";
 import { BOLD, CODE, ITALIC, wrapCommand } from "./markdownWrap";
 import { selectNextMatch } from "./selectNext";
+import { endLinkFields, nextLinkField, previousLinkField } from "./linkFields";
+import { acceptSuggestion, rejectSuggestion } from "./wordSuggest";
+import { nextTableCell, previousTableCell, tableEnterCommand } from "./tableKeys";
 
 /** Commands that live outside the editor module and are wired in at startup. */
 export interface KeymapActions {
@@ -77,8 +80,12 @@ export function buildKeymap(actions: KeymapActions): readonly KeyBinding[] {
     // the keyboard focus out of the text.
     {
       key: "Tab",
-      run: (view) => view.state.readOnly || insertIndent(view),
-      shift: (view) => view.state.readOnly || indentLess(view),
+      // SPEC-017: Tab takes a suggested word. SPEC-005 3.5: in a link put in by the palette
+      // it goes to the address. SPEC-008: inside a table it moves to the next cell. Elsewhere
+      // it indents.
+      run: (view) =>
+        view.state.readOnly || acceptSuggestion(view) || nextLinkField(view) || nextTableCell(view) || insertIndent(view),
+      shift: (view) => view.state.readOnly || previousLinkField(view) || previousTableCell(view) || indentLess(view),
     },
     { key: "Alt-z", run: actions.toggleLineWrap },
     // SPEC-009 3.1 (copy and cut of the current line without a selection, and pasting
@@ -89,6 +96,10 @@ export function buildKeymap(actions: KeymapActions): readonly KeyBinding[] {
     // SPEC-010: add the next occurrence of the selection; Esc goes back to one selection.
     // (Ctrl+U, undo the last added selection, comes with the history keymap below.)
     { key: "Mod-d", run: selectNextMatch, preventDefault: true },
+    // SPEC-017: Esc first turns a suggested word down.
+    { key: "Escape", run: rejectSuggestion },
+    // SPEC-005 3.5: then the Tab stops of a link end.
+    { key: "Escape", run: endLinkFields },
     { key: "Escape", run: keepMainSelection },
     // SPEC-029 3.1: bold, italic, inline code (wrap, or unwrap when already wrapped)
     { key: "Mod-b", run: wrapCommand(BOLD), preventDefault: true },
@@ -98,6 +109,9 @@ export function buildKeymap(actions: KeymapActions): readonly KeyBinding[] {
     { key: "Alt-c", run: toggleCheckbox, preventDefault: true },
     // SPEC-016: Enter continues a list. Other lines, and Shift+Enter, fall through to the
     // ordinary line break of the standard keymap.
+    // SPEC-008 3.3: in a table Enter adds a row (tables inside lists are not handled, so
+    // the two never apply to the same line).
+    { key: "Enter", run: tableEnterCommand },
     { key: "Enter", run: continueListCommand },
     // Undo/redo: Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z
     ...historyKeymap,
@@ -125,7 +139,9 @@ export type GlobalShortcut =
   | { type: "findPrev" }
   | { type: "toggleLock" }
   | { type: "locationBack" }
-  | { type: "locationForward" };
+  | { type: "locationForward" }
+  | { type: "palette" }
+  | { type: "preview" };
 
 export interface ShortcutKey {
   key: string;
@@ -171,6 +187,10 @@ export function matchGlobalShortcut(e: ShortcutKey): GlobalShortcut | null {
     if (e.code === "Digit0" || e.code === "Numpad0" || (!e.code && e.key === "0")) {
       return { type: "fontSize", change: "reset" };
     }
+    // SPEC-005 3.4: the palette. The physical key, so that it works in 한글 input mode too.
+    if (e.code === "Slash" || e.code === "NumpadDivide" || (!e.code && e.key === "/")) return { type: "palette" };
+    // SPEC-001 3.6: the preview window. The key right of `;`.
+    if (e.code === "Quote" || (!e.code && e.key === "'")) return { type: "preview" };
     // SPEC-015 3.4
     if (e.code === "KeyF" || (!e.code && e.key.toLowerCase() === "f")) return { type: "find" };
     if (e.code === "KeyH" || (!e.code && e.key.toLowerCase() === "h")) return { type: "replace" };
