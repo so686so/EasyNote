@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { defaultSessionState, parseSessionState } from "./sessionState";
+
+describe("parseSessionState", () => {
+  it("returns defaults for missing or damaged data", () => {
+    expect(parseSessionState(null)).toEqual(defaultSessionState());
+    expect(parseSessionState("garbage")).toEqual(defaultSessionState());
+    expect(parseSessionState([])).toEqual(defaultSessionState());
+    expect(parseSessionState({ tabs: "no", settings: 3, activeTab: "x" })).toEqual(
+      defaultSessionState(),
+    );
+  });
+
+  it("reads valid values", () => {
+    const state = parseSessionState({
+      version: 1,
+      activeTab: 3,
+      tabs: [
+        { id: 1, name: "업무", cursor: 12, scrollLine: 40 },
+        { id: 3, name: null, cursor: 5, scrollLine: 2 },
+      ],
+      settings: { lineWrap: false },
+    });
+    expect(state.activeTab).toBe(3);
+    expect(state.tabs[0]).toEqual({ id: 1, name: "업무", cursor: 12, scrollLine: 40, protected: false });
+    expect(state.tabs[2]).toEqual({ id: 3, name: null, cursor: 5, scrollLine: 2, protected: false });
+    expect(state.tabs[1]).toEqual({ id: 2, name: null, cursor: 0, scrollLine: 1, protected: false });
+    expect(state.settings.lineWrap).toBe(false);
+  });
+
+  it("reads the tab lock; anything but true means unlocked (SPEC-031)", () => {
+    const state = parseSessionState({
+      tabs: [
+        { id: 1, protected: true },
+        { id: 2, protected: "yes" },
+        { id: 3 },
+      ],
+    });
+    expect(state.tabs.map((t) => t.protected)).toEqual([true, false, false, false, false]);
+  });
+
+  it("ignores unknown fields, unknown tabs and invalid values", () => {
+    const state = parseSessionState({
+      activeTab: 9,
+      future: { anything: true },
+      tabs: [
+        { id: 7, name: "없는 탭" },
+        { id: 2, name: "   ", cursor: -4, scrollLine: 0, extra: 1 },
+        "broken",
+      ],
+      settings: { lineWrap: "yes", fontSize: 180, theme: "light" },
+    });
+    expect(state).toEqual(defaultSessionState());
+  });
+
+  it("reads always on top; anything but true means off", () => {
+    expect(parseSessionState({ settings: { alwaysOnTop: true } }).settings.alwaysOnTop).toBe(true);
+    expect(parseSessionState({ settings: { alwaysOnTop: "yes" } }).settings.alwaysOnTop).toBe(false);
+    expect(parseSessionState({ settings: {} }).settings.alwaysOnTop).toBe(false);
+  });
+
+  it("reads the highlight mode; missing means markdown (SPEC-004)", () => {
+    const mode = (settings: unknown) => parseSessionState({ settings }).settings.highlightMode;
+    expect(mode({ highlightMode: "custom" })).toBe("custom");
+    expect(mode({ highlightMode: "nope" })).toBe("markdown");
+    expect(mode({})).toBe("markdown");
+    expect(mode({ highlight: false })).toBe("off");
+    expect(parseSessionState({}).settings.highlightMode).toBe("markdown");
+  });
+
+  it("reads the font size", () => {
+    expect(parseSessionState({ settings: { fontSize: 18 } }).settings.fontSize).toBe(18);
+    expect(parseSessionState({ settings: { fontSize: "big" } }).settings.fontSize).toBe(14);
+  });
+
+  it("reads a valid tab order and rejects a damaged one", () => {
+    expect(parseSessionState({ order: [2, 3, 1, 4, 5] }).order).toEqual([2, 3, 1, 4, 5]);
+    expect(parseSessionState({ order: [2, 2, 1, 4, 5] }).order).toEqual([1, 2, 3, 4, 5]);
+    expect(parseSessionState({ order: [1, 2, 3, 4] }).order).toEqual([1, 2, 3, 4, 5]);
+    expect(parseSessionState({ order: [0, 1, 2, 3, 4] }).order).toEqual([1, 2, 3, 4, 5]);
+    expect(parseSessionState({ order: "21345" }).order).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("limits a stored name to 20 characters", () => {
+    const state = parseSessionState({ tabs: [{ id: 1, name: "가".repeat(30) }] });
+    expect(state.tabs[0].name).toBe("가".repeat(20));
+  });
+});

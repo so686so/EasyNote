@@ -1,0 +1,107 @@
+// SPEC-014: shape of session.json and tolerant parsing. Unknown fields are ignored and
+// missing or invalid fields fall back to defaults, so later specs can add settings.
+import { DEFAULT_FONT_SIZE, parseFontSize } from "../editor/fontSize";
+import {
+  DEFAULT_HIGHLIGHT_MODE,
+  type HighlightMode,
+  parseHighlightMode,
+} from "../editor/highlightMode";
+import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
+import { isValidOrder } from "../tabs/tabOrder";
+
+export const SESSION_VERSION = 1;
+
+export interface TabState {
+  /** Fixed tab number 1..5; also the file name `tab-<id>.md`. */
+  id: number;
+  /** Name set by the user, or null to show the content preview. */
+  name: string | null;
+  /** Cursor offset in the document. */
+  cursor: number;
+  /** First visible line (1-based). */
+  scrollLine: number;
+  /** Tab lock (SPEC-031): the content cannot be changed. Not the "locked" file status. */
+  protected: boolean;
+}
+
+export interface Settings {
+  lineWrap: boolean;
+  /** Editor font size in px (SPEC-019). */
+  fontSize: number;
+  /** Keep the window above other windows (SPEC-020). */
+  alwaysOnTop: boolean;
+  /** How the text is dressed up (SPEC-004 3.2). */
+  highlightMode: HighlightMode;
+}
+
+export interface SessionState {
+  version: number;
+  /** Id of the selected tab. */
+  activeTab: number;
+  /** Tab ids from left to right (SPEC-018). */
+  order: number[];
+  tabs: TabState[];
+  settings: Settings;
+}
+
+export function defaultSessionState(): SessionState {
+  return {
+    version: SESSION_VERSION,
+    activeTab: 1,
+    order: Array.from({ length: TAB_COUNT }, (_, i) => i + 1),
+    tabs: Array.from({ length: TAB_COUNT }, (_, i) => ({
+      id: i + 1,
+      name: null,
+      cursor: 0,
+      scrollLine: 1,
+      protected: false,
+    })),
+    settings: { lineWrap: true, fontSize: DEFAULT_FONT_SIZE, alwaysOnTop: false,
+      highlightMode: DEFAULT_HIGHLIGHT_MODE,
+    },
+  };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const nonNegativeInt = (value: unknown, fallback: number): number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+
+export function parseSessionState(raw: unknown): SessionState {
+  const state = defaultSessionState();
+  if (!isRecord(raw)) return state;
+
+  if (Array.isArray(raw.tabs)) {
+    for (const item of raw.tabs) {
+      if (!isRecord(item)) continue;
+      const tab = state.tabs.find((t) => t.id === item.id);
+      if (!tab) continue;
+      if (typeof item.name === "string" && item.name.trim()) {
+        tab.name = [...item.name.trim()].slice(0, MAX_NAME_LENGTH).join("");
+      }
+      tab.cursor = nonNegativeInt(item.cursor, 0);
+      tab.scrollLine = Math.max(1, nonNegativeInt(item.scrollLine, 1));
+      tab.protected = item.protected === true;
+    }
+  }
+
+  if (state.tabs.some((t) => t.id === raw.activeTab)) state.activeTab = raw.activeTab as number;
+
+  // A damaged order (missing or repeated ids) falls back to 1..5; tab contents are unaffected.
+  if (Array.isArray(raw.order)) {
+    const zeroBased = raw.order.map((id) => (typeof id === "number" ? id - 1 : NaN));
+    if (isValidOrder(zeroBased, TAB_COUNT)) state.order = raw.order as number[];
+  }
+
+  if (isRecord(raw.settings)) {
+    if (typeof raw.settings.lineWrap === "boolean") state.settings.lineWrap = raw.settings.lineWrap;
+    state.settings.fontSize = parseFontSize(raw.settings.fontSize);
+    state.settings.alwaysOnTop = raw.settings.alwaysOnTop === true;
+    state.settings.highlightMode = parseHighlightMode(
+      raw.settings.highlightMode,
+      raw.settings.highlight,
+    );
+  }
+  return state;
+}

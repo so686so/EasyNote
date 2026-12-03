@@ -1,0 +1,188 @@
+// The only place where shortcuts are declared (CLAUDE.md rule).
+// Each entry must match a shortcut written in a spec.
+import {
+  copyLineDown,
+  copyLineUp,
+  historyKeymap,
+  indentLess,
+  indentMore,
+  insertBlankLine,
+  moveLineDown,
+  moveLineUp,
+  standardKeymap,
+} from "@codemirror/commands";
+import { EditorSelection } from "@codemirror/state";
+import { indentUnit } from "@codemirror/language";
+import type { Command, KeyBinding } from "@codemirror/view";
+import { toggleCheckbox } from "./checkbox";
+import { continueListCommand } from "./listContinue";
+import { BOLD, CODE, ITALIC, wrapCommand } from "./markdownWrap";
+import { selectNextMatch } from "./selectNext";
+
+/** Commands that live outside the editor module and are wired in at startup. */
+export interface KeymapActions {
+  toggleLineWrap: Command;
+}
+
+/** SPEC-000 3.3: Tab inserts one indent unit; with a selection it indents the selected lines. */
+const insertIndent: Command = (view) => {
+  const { state } = view;
+  if (state.readOnly) return false;
+  if (state.selection.ranges.some((r) => !r.empty)) return indentMore(view);
+  view.dispatch(
+    state.update(state.replaceSelection(state.facet(indentUnit)), {
+      scrollIntoView: true,
+      userEvent: "input",
+    }),
+  );
+  return true;
+};
+
+/** SPEC-009 3.1: opens an empty line above the current one, with the same indentation. */
+export const insertBlankLineAbove: Command = (view) => {
+  const { state } = view;
+  if (state.readOnly) return false;
+  view.dispatch(
+    state.update(
+      state.changeByRange((range) => {
+        const line = state.doc.lineAt(range.head);
+        const indent = /^[ \t]*/.exec(line.text)![0];
+        return {
+          changes: { from: line.from, insert: indent + state.lineBreak },
+          range: EditorSelection.cursor(line.from + indent.length),
+        };
+      }),
+      { scrollIntoView: true, userEvent: "input" },
+    ),
+  );
+  return true;
+};
+
+/**
+ * SPEC-010 3.2: with several selections, Esc keeps only the main one (the last one added).
+ * With a single selection it does nothing, so other Esc handlers can take the key.
+ */
+export const keepMainSelection: Command = (view) => {
+  const { selection } = view.state;
+  if (selection.ranges.length < 2) return false;
+  view.dispatch({ selection: EditorSelection.create([selection.main]), scrollIntoView: true });
+  return true;
+};
+
+/** Shortcuts that work while the editor has focus. */
+export function buildKeymap(actions: KeymapActions): readonly KeyBinding[] {
+  return [
+    // SPEC-000 3.4
+    // On a locked tab (SPEC-031) the key is swallowed: left to the browser it would move
+    // the keyboard focus out of the text.
+    {
+      key: "Tab",
+      run: (view) => view.state.readOnly || insertIndent(view),
+      shift: (view) => view.state.readOnly || indentLess(view),
+    },
+    { key: "Alt-z", run: actions.toggleLineWrap },
+    // SPEC-009 3.1 (copy and cut of the current line without a selection, and pasting
+    // it back as a whole line, are built into the editor)
+    { key: "Mod-Enter", run: insertBlankLine, shift: insertBlankLineAbove },
+    { key: "Alt-ArrowUp", run: moveLineUp, shift: copyLineUp },
+    { key: "Alt-ArrowDown", run: moveLineDown, shift: copyLineDown },
+    // SPEC-010: add the next occurrence of the selection; Esc goes back to one selection.
+    // (Ctrl+U, undo the last added selection, comes with the history keymap below.)
+    { key: "Mod-d", run: selectNextMatch, preventDefault: true },
+    { key: "Escape", run: keepMainSelection },
+    // SPEC-029 3.1: bold, italic, inline code (wrap, or unwrap when already wrapped)
+    { key: "Mod-b", run: wrapCommand(BOLD), preventDefault: true },
+    { key: "Mod-i", run: wrapCommand(ITALIC), preventDefault: true },
+    { key: "Mod-`", run: wrapCommand(CODE), preventDefault: true },
+    // SPEC-029 3.3: checkbox on the current line(s)
+    { key: "Alt-c", run: toggleCheckbox, preventDefault: true },
+    // SPEC-016: Enter continues a list. Other lines, and Shift+Enter, fall through to the
+    // ordinary line break of the standard keymap.
+    { key: "Enter", run: continueListCommand },
+    // Undo/redo: Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z
+    ...historyKeymap,
+    // Cursor movement, selection, Enter, Backspace/Delete, Ctrl+A, Ctrl+Home/End
+    ...standardKeymap,
+  ];
+}
+
+// --- Window-level shortcuts ---
+// These must also work when focus is outside the editor (for example in a tab name input),
+// so they are matched on the window instead of in the editor keymap.
+
+export type GlobalShortcut =
+  | { type: "nextTab" }
+  | { type: "prevTab" }
+  | { type: "selectTab"; index: number }
+  | { type: "renameTab" }
+  | { type: "saveNow" }
+  | { type: "fontSize"; change: 1 | -1 | "reset" }
+  | { type: "toggleOnTop" }
+  | { type: "find" }
+  | { type: "replace" }
+  | { type: "gotoLine" }
+  | { type: "findNext" }
+  | { type: "findPrev" }
+  | { type: "toggleLock" }
+  | { type: "locationBack" }
+  | { type: "locationForward" };
+
+export interface ShortcutKey {
+  key: string;
+  code: string;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+export function matchGlobalShortcut(e: ShortcutKey): GlobalShortcut | null {
+  if (e.altKey) {
+    // SPEC-033 3.2: back / forward through the places the cursor has been.
+    if (!e.ctrlKey && !e.shiftKey) {
+      if (e.key === "ArrowLeft") return { type: "locationBack" };
+      if (e.key === "ArrowRight") return { type: "locationForward" };
+    }
+    return null;
+  }
+
+  // SPEC-011 3.5
+  if (e.key === "F2" && !e.ctrlKey && !e.shiftKey) return { type: "renameTab" };
+  // SPEC-015 3.4
+  if (e.key === "F3" && !e.ctrlKey) return { type: e.shiftKey ? "findPrev" : "findNext" };
+
+  if (!e.ctrlKey) return null;
+
+  // SPEC-011 3.4
+  if (e.key === "Tab") return { type: e.shiftKey ? "prevTab" : "nextTab" };
+
+  // SPEC-020 3.1
+  if (e.shiftKey && (e.code === "KeyT" || (!e.code && e.key.toLowerCase() === "t"))) {
+    return { type: "toggleOnTop" };
+  }
+
+  // SPEC-019 3.2: Ctrl++ (the `=` key, with or without Shift) and the number pad.
+  if (e.code === "Equal" || e.code === "NumpadAdd" || (!e.code && (e.key === "+" || e.key === "="))) {
+    return { type: "fontSize", change: 1 };
+  }
+  if (!e.shiftKey) {
+    if (e.code === "Minus" || e.code === "NumpadSubtract" || (!e.code && e.key === "-")) {
+      return { type: "fontSize", change: -1 };
+    }
+    if (e.code === "Digit0" || e.code === "Numpad0" || (!e.code && e.key === "0")) {
+      return { type: "fontSize", change: "reset" };
+    }
+    // SPEC-015 3.4
+    if (e.code === "KeyF" || (!e.code && e.key.toLowerCase() === "f")) return { type: "find" };
+    if (e.code === "KeyH" || (!e.code && e.key.toLowerCase() === "h")) return { type: "replace" };
+    // SPEC-031 3.4
+    if (e.code === "KeyL" || (!e.code && e.key.toLowerCase() === "l")) return { type: "toggleLock" };
+    if (e.code === "KeyG" || (!e.code && e.key.toLowerCase() === "g")) return { type: "gotoLine" };
+    // SPEC-014 3.2: save the current tab now.
+    if (e.code === "KeyS" || (!e.code && e.key.toLowerCase() === "s")) return { type: "saveNow" };
+    // `code` is the physical key, so it works on any layout. Input injected by other
+    // programs can arrive without a `code`, so `key` is the fallback.
+    const digit = /^Digit([1-5])$/.exec(e.code) ?? /^([1-5])$/.exec(e.key);
+    if (digit) return { type: "selectTab", index: Number(digit[1]) - 1 };
+  }
+  return null;
+}
