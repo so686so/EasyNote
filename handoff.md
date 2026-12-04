@@ -1,6 +1,6 @@
 # 작업 인계 (handoff)
 
-다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-04 재택 PC에서 푸시한 것을 회사 PC에서 이어받아 작업 중인 시점 기준이다 (회사 PC의 변경은 아직 커밋하지 않았다). 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
+다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-04 저녁 회사 PC에서 SPEC-046까지 끝내고 전부 푸시한 시점 기준이다 (작업 폴더에 남은 변경 없음. 같은 날 새로 받은 사본에서 `npm install`, `npm test`, `npm run build`가 되는 것을 확인했다). 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
 
 ## 1. 받은 뒤 준비할 환경
 
@@ -21,12 +21,14 @@
 ```powershell
 git pull
 npm install                 # node_modules는 저장소에 없다
-npm test                    # 단위 테스트 349개가 통과해야 한다 (Rust는 src-tauri에서 cargo test, 24개)
+npm test                    # 단위 테스트 460개가 통과해야 한다 (Rust는 src-tauri에서 cargo test, 33개)
 npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸린다
 ```
 
 - 새 터미널에서 `cargo`를 못 찾으면 `%USERPROFILE%\.cargo\bin`을 PATH에 넣는다. 한 번만 쓰려면 `$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"`.
 - 개발 실행은 `npm run tauri dev`, 나머지 명령은 [CLAUDE.md](CLAUDE.md)의 표에 있다.
+- **받은 뒤에는 꼭 다시 빌드한다.** `tools/verify`의 시나리오는 `src-tauri/target/release/lucidnote.exe`를 쓰는데, 이 파일은 저장소에 없어서 그 PC에 남아 있는 것은 옛 버전이다 (옛 빌드로 돌리면 새 기능 검사가 전부 실패한다).
+- Claude에게 이어서 시킬 때는 "handoff.md를 읽고 이어서 진행해"라고 하면 된다. 일하는 규칙(제어권은 먼저 묻기, 선택지 상자로 묻기, 전체 테스트는 허락받기)은 [CLAUDE.md](CLAUDE.md)에 있어 따로 말하지 않아도 된다.
 
 ### PC마다 따로인 것 (저장소로 넘어오지 않는다)
 
@@ -131,7 +133,7 @@ SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구�
 | 크기 | 설치 파일 1.35 MiB, 초기 JS 149.91 KB(gzip), CSS 4.48 KB |
 
 - 첫 실행에서는 preview 6건과 radial-bar 7건이 실패했다. 둘 다 시나리오 쪽 문제였다 (preview는 옛 키 `Ctrl+Shift+T`와 옛 버튼 자리를 썼고, radial-bar는 가운데 설명 상자가 도넛 색을 가렸고 같은 좌표로 돌려놓은 마우스가 "움직이지 않음"으로 처리됐다). 앱 코드는 고치지 않고 시나리오만 고쳐 두 개를 다시 돌려 통과했다.
-- 5만 줄(1.2 MB) 문서를 연 채로는 메모리가 177~259 MB까지 는다. 예산(150 MB)은 빈 탭 대기 기준이다.
+- 5만 줄(1.2 MB) 문서를 연 채로는 메모리가 164~288 MB까지 는다 (첫 실행과 다시 돌린 실행을 합친 범위. 다시 돌린 쪽만 보면 177~259 MB). 예산(150 MB)은 빈 탭 대기 기준이다.
 - **자동으로 확인하지 않은 것**: 즉석 도움말의 화면 모습 (사용자가 직접 확인), 다시 링크에서 파일이 없어졌거나 탭이 잠긴 경우 (단위 테스트만), 애니메이션 끄기 설정 (코드 확인만).
 - 실행이 끝날 때마다 사용자 메모 폴더가 14개 파일로 되돌아왔고 `session.user-keep`은 남지 않았다.
 
@@ -217,6 +219,8 @@ SPEC-003에서 남겨 둘 것:
 - 커밋 작성자는 `so686so`다 (메일은 GitHub noreply 주소. 이 PC는 git 작성자가 비어 있으므로 커밋할 때 이 저장소에만 설정한다).
 
 ### 다음 순서
+
+**재택 PC에서 이어갈 때 (2026-12-04 밤 이후)**: `git pull` → `npm install` → `npm test`(460) → `npm run tauri build`. 그다음 할 일은 아래 9번(SPEC-039 초안)이다. 재택 PC에서만 겪은 것은 2절에 있다: Git Bash가 아니라 PowerShell에서 돌린다, NVIDIA 오버레이가 `Alt+Z`와 겹친다, 첫 빌드가 NSIS 단계에서 한 번 실패할 수 있다. 오늘 만든 시나리오(mode-hints, radial-bar, file-link, line-marks, search-all-tabs, readme-shots)는 **재택 PC에서 돌려 본 적이 없다**: 배율과 모니터 색 보정이 달라 좌표나 색 판정이 어긋날 수 있으니, 실패하면 앱보다 시나리오를 먼저 의심한다.
 
 1. (끝남, 2026-12-04) 회사 PC에서 `npm install`, `npm test`, `npm run tauri build`가 되고 `tools/verify/preview.ps1`이 모두 통과하는 것을 확인했다 (주 모니터 125%, 둘째 모니터 100%. 배율이 다른 모니터 사이를 옮기는 경우 포함).
 2. (끝남, 2026-12-04) SPEC-001 `Done`. README의 미리보기를 구현된 기능으로 옮겼다. SPEC-032도 `Done`. SPEC-022를 구현했다: 사용자가 확인하면 `Done`으로 바꾸고 README의 "구현 예정"에서 옮긴 뒤 다음 스펙(SPEC-024 구역 접기) 초안을 쓴다.
