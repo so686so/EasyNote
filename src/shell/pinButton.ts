@@ -13,7 +13,7 @@ export function createPinButton(onToggle: () => void): PinButton {
   const element = document.createElement("button");
   element.type = "button";
   element.className = "pin-button";
-  element.title = "항상 맨 위 (Ctrl+Shift+T)";
+  element.title = "항상 맨 위 (Ctrl+P)";
   element.setAttribute("aria-label", "항상 맨 위");
   element.setAttribute("aria-pressed", "false");
   element.tabIndex = -1;

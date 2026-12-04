@@ -20,6 +20,11 @@ export interface LocationNav {
   /** Call after another tab was put on screen. */
   onSwitch(): void;
   go(direction: 1 | -1): void;
+  /**
+   * Runs a move made of several steps (another tab, then a place there). Only where it ends
+   * is recorded, so one step back returns to where it started (SPEC-032 3.4).
+   */
+  during(move: () => void): void;
 }
 
 export function createLocationNav(options: LocationNavOptions): LocationNav {
@@ -101,6 +106,15 @@ export function createLocationNav(options: LocationNavOptions): LocationNav {
       if (update.docChanged || update.selectionSet) record();
     },
     onSwitch: record,
+    during(move) {
+      navigating = true;
+      try {
+        move();
+      } finally {
+        navigating = false;
+      }
+      record();
+    },
     go(direction) {
       // An unfinished 한글 composition is committed first (dropping focus does that).
       if (view.composing) {

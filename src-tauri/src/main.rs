@@ -1,13 +1,15 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod link;
 mod preview;
 mod session;
 mod window_state;
 
 use std::path::PathBuf;
 
-use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
+use tauri_plugin_dialog::DialogExt;
 
 /// SPEC-014 3.3: `%APPDATA%\com.lucidnote.app\session`
 fn session_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -28,9 +30,84 @@ fn main_only(window: &WebviewWindow) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn load_session(app: AppHandle, window: WebviewWindow) -> Result<session::SessionData, String> {
+fn load_session(
+    app: AppHandle,
+    window: WebviewWindow,
+    links: State<link::Links>,
+) -> Result<session::SessionData, String> {
     main_only(&window)?;
-    Ok(session::load(&session_dir(&app)?))
+    let data = session::load(&session_dir(&app)?);
+    // SPEC-038: files that were linked when the app closed may be read again.
+    links.allow_from_session(data.state.as_ref());
+    Ok(data)
+}
+
+/// SPEC-038 3.1: the file dialog of the system. The file picked may be read and written.
+#[tauri::command]
+async fn pick_file_open(
+    app: AppHandle,
+    window: WebviewWindow,
+    links: State<'_, link::Links>,
+) -> Result<Option<String>, String> {
+    main_only(&window)?;
+    let picked = app.dialog().file().set_parent(&window).blocking_pick_file();
+    let path = picked.and_then(|file| file.into_path().ok());
+    if let Some(path) = &path {
+        links.allow(path);
+    }
+    Ok(path.map(|p| p.to_string_lossy().into_owned()))
+}
+
+/// SPEC-038 3.3: "save as". Starts in the folder of the file linked now.
+#[tauri::command]
+async fn pick_file_save(
+    app: AppHandle,
+    window: WebviewWindow,
+    links: State<'_, link::Links>,
+    current: Option<String>,
+) -> Result<Option<String>, String> {
+    main_only(&window)?;
+    let mut dialog = app.dialog().file().set_parent(&window);
+    if let Some(current) = current.as_deref().map(std::path::Path::new) {
+        if let Some(dir) = current.parent().filter(|dir| !dir.as_os_str().is_empty()) {
+            dialog = dialog.set_directory(dir);
+        }
+        if let Some(name) = current.file_name() {
+            dialog = dialog.set_file_name(name.to_string_lossy());
+        }
+    }
+    let path = dialog.blocking_save_file().and_then(|file| file.into_path().ok());
+    if let Some(path) = &path {
+        links.allow(path);
+    }
+    Ok(path.map(|p| p.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+async fn read_linked(window: WebviewWindow, links: State<'_, link::Links>, path: String) -> Result<link::FileText, String> {
+    main_only(&window)?;
+    link::read(&links.check(&path)?)
+}
+
+#[tauri::command]
+async fn write_linked(
+    window: WebviewWindow,
+    links: State<'_, link::Links>,
+    path: String,
+    text: String,
+    eol: link::Eol,
+    bom: bool,
+    encoding: link::Encoding,
+) -> Result<link::Stamp, String> {
+    main_only(&window)?;
+    link::write(&links.check(&path)?, &text, eol, bom, encoding)
+}
+
+/// The stamp of a linked file now, or null when the file is gone.
+#[tauri::command]
+async fn stat_linked(window: WebviewWindow, links: State<'_, link::Links>, path: String) -> Result<Option<link::Stamp>, String> {
+    main_only(&window)?;
+    Ok(link::stamp(&links.check(&path)?).ok())
 }
 
 #[tauri::command]
@@ -80,7 +157,9 @@ fn main() {
             }
         }))
         .manage(window_state::Tracker::default())
+        .plugin(tauri_plugin_dialog::init())
         .manage(preview::Preview::default())
+        .manage(link::Links::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(dir) = session_dir(app.handle()) {
@@ -124,11 +203,17 @@ fn main() {
             load_session,
             save_tab,
             save_state,
+            pick_file_open,
+            pick_file_save,
+            read_linked,
+            write_linked,
+            stat_linked,
             preview::open_preview,
             preview::show_preview,
             preview::close_preview,
             preview::set_preview_width,
-            preview::set_preview_side,
+            preview::flip_preview,
+            preview::toggle_preview_wide,
             preview::open_link
         ])
         .run(tauri::generate_context!())

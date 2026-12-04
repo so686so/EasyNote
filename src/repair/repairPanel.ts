@@ -13,6 +13,10 @@ export interface RepairPanel {
   extension: Extension;
   /** Call after the editor switched to another tab. */
   close(): void;
+  /** The same as pressing the button (SPEC-043: Alt+R). */
+  toggle(): void;
+  /** True while the preview of a repair is shown. */
+  isOpen(): boolean;
 }
 
 /** Places listed in the preview; the rest is only counted. */
@@ -41,7 +45,7 @@ export function createRepairPanel(getView: () => EditorView, toaster: Toaster): 
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "문자 복구";
-  button.title = "깨진 문자 복구 — 선택한 글 또는 현재 탭";
+  button.setAttribute("aria-label", "깨진 문자 복구 (Alt+R)");
 
   let panel: HTMLElement | undefined;
   let pending: Repair[] = [];
@@ -171,7 +175,7 @@ export function createRepairPanel(getView: () => EditorView, toaster: Toaster): 
     }
   };
 
-  button.addEventListener("click", () => {
+  const toggle = () => {
     const view = getView();
     if (panel) {
       close();
@@ -185,10 +189,13 @@ export function createRepairPanel(getView: () => EditorView, toaster: Toaster): 
     } else {
       void run();
     }
-  });
+  };
+  button.addEventListener("click", toggle);
 
   return {
     button,
+    toggle,
+    isOpen: () => !!panel,
     // The places were found in the text as it was: any change makes them stale.
     extension: EditorView.updateListener.of((update) => {
       if (update.docChanged || update.selectionSet) close();

@@ -46,7 +46,8 @@ export interface WidthMessage {
 /** Rust → main: the preview window is gone. Rust → preview: the side it is on. */
 export const CLOSED_EVENT = "preview-closed";
 export const SIDE_EVENT = "preview-side";
-export type Side = "left" | "right" | "over";
+/** Where the window is: beside the main window, or over it at the left or right screen edge. */
+export type Side = "left" | "right" | "over" | "over-right";
 
 /** After one side moved the other, scroll events are not sent back for this long. */
 export const QUIET_MS = 150;

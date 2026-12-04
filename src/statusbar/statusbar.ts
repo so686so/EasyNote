@@ -8,6 +8,7 @@ export interface StatusBar {
    * Pass null to return to normal.
    */
   setError(message: string | null, detail?: string): void;
+
 }
 
 export function createStatusBar(root: HTMLElement): StatusBar {
@@ -29,6 +30,7 @@ export function createStatusBar(root: HTMLElement): StatusBar {
       element.classList.add("statusbar-item");
       sides[side].append(element);
     },
+
     setError(text, detail) {
       root.classList.toggle("statusbar-error", text !== null);
       message.textContent = text ?? "";

@@ -250,6 +250,20 @@ document.getElementById("close")!.addEventListener("click", () => toMain(TOGGLE_
 // SPEC-001 3.6: to the other side of the main window. The main window keeps the choice.
 document.getElementById("flip")!.addEventListener("click", () => toMain(FLIP_EVENT));
 
+// SPEC-001 3.2: wide, over the main window too, until pressed again or closed.
+const wideButton = document.getElementById("wide")!;
+const wideIcon = document.getElementById("wide-icon")!;
+wideButton.addEventListener("click", () => {
+  invoke<boolean>("toggle_preview_wide")
+    .then((wide) => {
+      document.body.classList.toggle("wide", wide);
+      wideButton.title = wide ? "원래 크기로" : "넓게 보기";
+      wideButton.setAttribute("aria-pressed", String(wide));
+      wideIcon.setAttribute("d", wide ? "M10 2l-8 8M7.5 10H2V4.5" : "M2 10l8-8M4.5 2H10v5.5");
+    })
+    .catch((error) => console.error("toggle_preview_wide failed", error));
+});
+
 // A link never takes the page somewhere else (SPEC-001 3.3); a checkbox changes the line in
 // the editor (3.6).
 const onPress = (event: MouseEvent) => {
@@ -334,7 +348,10 @@ grip.addEventListener("pointerdown", (event) => {
 grip.addEventListener("pointermove", (event) => {
   if (!drag) return;
   const moved = event.screenX - drag.startX;
-  wanted = Math.max(0, Math.round(drag.startWidth + (side === "left" ? -moved : moved)));
+  // The handle is on the left edge when the window is left of the main window, and when it
+  // lies over it at the right edge of the screen.
+  const handleLeft = side === "left" || side === "over-right";
+  wanted = Math.max(0, Math.round(drag.startWidth + (handleLeft ? -moved : moved)));
   void sendWidth();
 });
 const endDrag = async () => {

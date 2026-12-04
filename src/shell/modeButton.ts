@@ -1,4 +1,4 @@
-// SPEC-004 3.2: the square highlight mode button, left of the lock button.
+// SPEC-004 3.2: the square highlight mode button, above the lock button.
 import { HIGHLIGHT_MODE_LABELS, type HighlightMode } from "../editor/highlightMode";
 
 export interface ModeButton {
@@ -34,7 +34,6 @@ export function createModeButton(onCycle: () => void): ModeButton {
   const set = (mode: HighlightMode) => {
     element.innerHTML = ICONS[mode];
     element.dataset.mode = mode;
-    element.title = HIGHLIGHT_MODE_LABELS[mode];
     element.setAttribute("aria-label", HIGHLIGHT_MODE_LABELS[mode]);
   };
   set("markdown");

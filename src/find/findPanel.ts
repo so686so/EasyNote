@@ -28,8 +28,6 @@ export interface FindPanel {
   isSearching(): boolean;
   attach(view: EditorView): void;
   openFind(): void;
-  /** Opens the box with the replace row shown (Ctrl+H). */
-  openReplace(): void;
   openGoto(): void;
   close(): void;
   next(): void;
@@ -217,7 +215,7 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
     if (!dom) return;
     dom.root.classList.toggle("find-expanded", expanded);
     dom.expand.textContent = expanded ? "⌄" : "›";
-    dom.expand.title = expanded ? "바꾸기 접기 (Alt+↑)" : "바꾸기 펼치기 (Ctrl+H)";
+    dom.expand.title = expanded ? "바꾸기 접기 (Alt+↑)" : "바꾸기 펼치기 (Alt+↓)";
     dom.replaceRow.inert = !expanded;
   };
 
@@ -372,20 +370,6 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
     onFindInput();
   }
 
-  /** SPEC-015 3.2: Ctrl+H. Opens the box with the replace row shown. */
-  function openReplace() {
-    if (!view) return;
-    if (mode === "find") {
-      // Already searching: go on to the text to replace with.
-      setExpanded(true);
-      dom!.replace.focus();
-      dom!.replace.select();
-      return;
-    }
-    expanded = true;
-    openFind();
-  }
-
   function openGoto() {
     if (!view) return;
     show("goto");
@@ -420,7 +404,6 @@ export function createFindPanel(host: HTMLElement, toaster: Toaster): FindPanel 
       view = v;
     },
     openFind,
-    openReplace,
     openGoto,
     close,
     next: () => step(true),

@@ -4,9 +4,12 @@
 // Two numberings are used:
 //   id       - fixed 0-based tab number. Never changes; the session file `tab-<id+1>.md`.
 //   position - where the tab currently sits in the bar. Changes when tabs are reordered.
-import type { EditorState, StateEffect } from "@codemirror/state";
+import type { EditorState, StateEffect, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Editor } from "../editor/editor";
+import { savedLines, withSavedLines } from "../editor/lineMarks";
+import { type FileStamp, fileName, type SavedLink } from "../link/linkFile";
+import { CHAIN_ICON } from "../shell/linkButton";
 import {
   defaultName,
   MAX_NAME_LENGTH,
@@ -25,7 +28,21 @@ import {
   shiftFor,
 } from "./tabOrder";
 
+/** A tab linked to a file (SPEC-038). */
+export interface TabLink extends SavedLink {
+  /** The file as it was when it was last read or written; null if that is not known. */
+  stamp: FileStamp | null;
+  /** The text that is in the file: the tab has unsaved changes when its text differs. */
+  saved: Text;
+}
+
 interface Tab {
+  link: TabLink | null;
+  /** The memo a file took the place of when the tab was linked (SPEC-038 3.8); kept in
+   * memory only, until the link ends or moves to another file. */
+  memo: { state: EditorState; customName: string | null } | null;
+  /** Shown state of the chain icon, kept to notice when it flips. */
+  unsaved: boolean;
   state: EditorState;
   scroll: StateEffect<unknown> | null;
   /** First visible line when the tab was last left (for the session file). */
@@ -45,6 +62,11 @@ export interface TabInit {
   scrollLine: number;
   /** Tab lock (SPEC-031). */
   protected?: boolean;
+  /** Marked and pinned lines, 1-based (SPEC-022). */
+  marks?: number[];
+  pins?: number[];
+  /** The linked file; `content` is then the text read from it (SPEC-038). */
+  link?: (SavedLink & { stamp: FileStamp | null }) | null;
 }
 
 /** Per-tab state worth remembering between runs. Content is read with `content()`. */
@@ -53,6 +75,9 @@ export interface TabSnapshot {
   cursor: number;
   scrollLine: number;
   protected: boolean;
+  marks: number[];
+  pins: number[];
+  link: SavedLink | null;
 }
 
 export interface TabsOptions {
@@ -70,6 +95,10 @@ export interface TabsOptions {
   onRename?: () => void;
   /** Called when the tab order changes. */
   onReorder?: () => void;
+  /** The X of a linked tab was pressed (SPEC-038 3.4). */
+  onUnlink?: (id: number) => void;
+  /** A tab was linked or unlinked, or its saved / unsaved state flipped. */
+  onLinkChange?: () => void;
 }
 
 export interface Tabs {
@@ -93,10 +122,45 @@ export interface Tabs {
   /** Recomputes the active tab's content preview. Call when its document changes. */
   refreshActivePreview(): void;
   content(id: number): string;
+  /** The text of a tab, without copying it (SPEC-032). */
+  doc(id: number): Text;
+  /** Name shown on the tab with this id. */
+  name(id: number): string;
   /** Indexed by id. */
   snapshot(): TabSnapshot[];
   /** Tab ids from left to right. */
   order(): number[];
+  /** The file a tab is linked to (SPEC-038), or null. */
+  link(id: number): TabLink | null;
+  /** True when a linked tab differs from its file. */
+  isUnsaved(id: number): boolean;
+  /**
+   * Replaces the whole text of a tab; its undo history, marks and pins start anew.
+   * `link`: an object links the tab (or renews the link after a reload), null unlinks it.
+   */
+  setContent(
+    id: number,
+    text: string,
+    change: {
+      link: (SavedLink & { stamp: FileStamp | null }) | null;
+      cursor?: number;
+      clearName?: boolean;
+      /** The text being replaced is a memo: keep it so that `restoreMemo` can bring it back. */
+      keepMemo?: boolean;
+    },
+  ): void;
+  /** The file now holds `doc` (after a save, also to another path). */
+  /** `utf8`: the file was written as UTF-8 without a byte order mark from now on (it was CP949). */
+  markSaved(id: number, doc: Text, stamp: FileStamp | null, path?: string, utf8?: boolean): void;
+  /**
+   * Links a tab to a file that holds `saved` (its text was just written there), or with null
+   * drops the link. The text, the undo history and the marks of the tab stay as they are.
+   */
+  setLink(id: number, link: (SavedLink & { stamp: FileStamp | null }) | null, saved?: Text): void;
+  /** True while the memo that was there before the tab was linked can be brought back. */
+  hasMemo(id: number): boolean;
+  /** Drops the link and puts that memo back, with its undo history, marks and name. */
+  restoreMemo(id: number): void;
 }
 
 const LOCK_ICON =
@@ -145,8 +209,12 @@ export function createTabs(options: TabsOptions): Tabs {
 
   const tabs: Tab[] = Array.from({ length: TAB_COUNT }, (_, id) => {
     const init = options.initial?.[id];
-    const state = editor.createState(init?.content ?? "", init?.cursor ?? 0, init?.protected ?? false);
+    const state = withSavedLines(
+      editor.createState(init?.content ?? "", init?.cursor ?? 0, init?.protected ?? false),
+      init,
+    );
     const scrollLine = init?.scrollLine ?? 1;
+    const link: TabLink | null = init?.link ? { ...init.link, saved: state.doc } : null;
 
     const button = document.createElement("div");
     button.className = "tab";
@@ -157,7 +225,26 @@ export function createTabs(options: TabsOptions): Tabs {
     const lock = document.createElement("span");
     lock.className = "tab-lock";
     lock.innerHTML = LOCK_ICON;
-    button.append(lock, label);
+    // SPEC-038 3.2: a chain in front of the name and an X behind it, on a linked tab only.
+    const chain = document.createElement("span");
+    chain.className = "tab-chain";
+    chain.innerHTML = CHAIN_ICON;
+    const unlink = document.createElement("span");
+    unlink.className = "tab-unlink";
+    unlink.setAttribute("role", "button");
+    unlink.setAttribute("aria-label", "링크 해제");
+    unlink.title = "링크 해제";
+    unlink.innerHTML =
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+    // Its press is not a press on the tab: no select, no rename, no drag.
+    for (const type of ["dblclick", "pointerdown"] as const) {
+      unlink.addEventListener(type, (e) => e.stopPropagation());
+    }
+    unlink.addEventListener("click", (e) => {
+      e.stopPropagation();
+      options.onUnlink?.(id);
+    });
+    button.append(chain, lock, label, unlink);
 
     button.addEventListener("click", () => {
       if (suppressClick) return;
@@ -174,6 +261,9 @@ export function createTabs(options: TabsOptions): Tabs {
     button.addEventListener("pointercancel", (e) => endDrag(e, true));
 
     return {
+      link,
+      memo: null,
+      unsaved: false,
       state,
       scroll: scrollToLine(state, scrollLine),
       scrollLine,
@@ -185,7 +275,13 @@ export function createTabs(options: TabsOptions): Tabs {
   });
 
   const positionOf = (id: number) => order.indexOf(id);
-  const displayName = (tab: Tab) => tab.customName ?? tab.preview;
+  // SPEC-038 3.2: a linked tab is named after its file unless the user named it.
+  const displayName = (tab: Tab) => tab.customName ?? (tab.link ? fileName(tab.link.path) : tab.preview);
+  const stateOf = (id: number) => (id === active ? view.state : tabs[id].state);
+  const isUnsaved = (id: number) => {
+    const { link } = tabs[id];
+    return link !== null && !stateOf(id).doc.eq(link.saved);
+  };
 
   const render = (id: number) => {
     const tab = tabs[id];
@@ -196,7 +292,11 @@ export function createTabs(options: TabsOptions): Tabs {
     tab.label.textContent = shown;
     // SPEC-031 3.2: a locked tab shows a lock in front of its name.
     const isProtected = (id === active ? view.state : tab.state).readOnly;
-    tab.button.title = `${shown} (Ctrl+${position + 1})${isProtected ? " (잠김)" : ""}`;
+    tab.unsaved = isUnsaved(id);
+    const file = tab.link ? `\n${tab.link.path}${tab.unsaved ? " (저장 안 된 내용 있음)" : ""}` : "";
+    tab.button.title = `${shown} (Ctrl+${position + 1})${isProtected ? " (잠김)" : ""}${file}`;
+    tab.button.classList.toggle("tab-linked", tab.link !== null);
+    tab.button.classList.toggle("tab-unsaved", tab.unsaved);
     tab.button.classList.toggle("tab-protected", isProtected);
     tab.button.classList.toggle("tab-active", id === active);
     tab.button.classList.toggle("tab-empty", !name);
@@ -462,19 +562,94 @@ export function createTabs(options: TabsOptions): Tabs {
     refreshActivePreview() {
       const tab = tabs[active];
       const preview = previewOf(view.state);
-      if (preview !== tab.preview) {
+      const flipped = isUnsaved(active) !== tab.unsaved;
+      if (preview !== tab.preview || flipped) {
         tab.preview = preview;
-        if (renaming?.id !== active) render(active);
+        // render() also takes the new saved / unsaved state.
+        if (renaming?.id !== active || flipped) render(active);
       }
+      if (flipped) options.onLinkChange?.();
     },
     content: (id) => (id === active ? view.state : tabs[id].state).doc.toString(),
+    doc: (id) => (id === active ? view.state : tabs[id].state).doc,
+    name: (id) => displayName(tabs[id]) || defaultName(positionOf(id)),
     snapshot: () =>
       tabs.map((tab, id) => ({
         customName: tab.customName,
         cursor: (id === active ? view.state : tab.state).selection.main.head,
         scrollLine: id === active ? topVisibleLine() : tab.scrollLine,
         protected: (id === active ? view.state : tab.state).readOnly,
+        ...savedLines(id === active ? view.state : tab.state),
+        link: tab.link && {
+          path: tab.link.path,
+          eol: tab.link.eol,
+          bom: tab.link.bom,
+          encoding: tab.link.encoding,
+        },
       })),
     order: () => [...order],
+    link: (id) => tabs[id].link,
+    isUnsaved,
+    setContent(id, text, change) {
+      const tab = tabs[id];
+      if (renaming?.id === id) finishRename(false, false);
+      const state = editor.createState(text, change.cursor ?? 0, stateOf(id).readOnly);
+      // The memo stays through a reload of the same file; any other change of the link ends it.
+      const sameFile = tab.link !== null && change.link !== null && tab.link.path === change.link.path;
+      tab.memo = change.keepMemo ? { state: stateOf(id), customName: tab.customName } : sameFile ? tab.memo : null;
+      tab.link = change.link ? { ...change.link, saved: state.doc } : null;
+      if (change.clearName) tab.customName = null;
+      tab.state = state;
+      tab.scroll = null;
+      tab.scrollLine = 1;
+      if (id === active) {
+        view.setState(state);
+        editor.syncSettings();
+      }
+      tab.preview = previewOf(state);
+      render(id);
+      options.onLinkChange?.();
+    },
+    markSaved(id, doc, stamp, path, utf8) {
+      const { link } = tabs[id];
+      if (!link) return;
+      if (utf8) {
+        link.encoding = "utf8";
+        link.bom = false;
+      }
+      link.saved = doc;
+      link.stamp = stamp;
+      if (path !== undefined) {
+        link.path = path;
+        tabs[id].memo = null;
+      }
+      render(id);
+      options.onLinkChange?.();
+    },
+    hasMemo: (id) => tabs[id].memo !== null,
+    restoreMemo(id) {
+      const tab = tabs[id];
+      if (!tab.memo) return;
+      if (renaming?.id === id) finishRename(false, false);
+      const { state, customName } = tab.memo;
+      tab.memo = null;
+      tab.link = null;
+      tab.customName = customName;
+      tab.state = state;
+      tab.scroll = null;
+      if (id === active) {
+        view.setState(state);
+        editor.syncSettings();
+      }
+      tab.preview = previewOf(state);
+      render(id);
+      options.onLinkChange?.();
+    },
+    setLink(id, link, saved) {
+      tabs[id].memo = null;
+      tabs[id].link = link ? { ...link, saved: saved ?? stateOf(id).doc } : null;
+      render(id);
+      options.onLinkChange?.();
+    },
   };
 }

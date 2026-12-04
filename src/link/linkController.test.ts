@@ -1,0 +1,610 @@
+import { Text } from "@codemirror/state";
+import { describe, expect, it } from "vitest";
+import type { Tabs, TabLink } from "../tabs/tabs";
+import { createLinkController, type LinkBackend } from "./linkController";
+import type { FileStamp, FileText, SavedLink } from "./linkFile";
+
+const text = (value: string) => Text.of(value.split("\n"));
+
+/** Five tabs and a disk, as far as the controller uses them. */
+function setup(answers: (number | null)[] = []) {
+  const docs = Array.from({ length: 5 }, () => text(""));
+  const linksOf: (TabLink | null)[] = [null, null, null, null, null];
+  const locked = new Set<number>();
+  const memos: (Text | null)[] = [null, null, null, null, null];
+  let active = 0;
+  const disk = new Map<string, { content: string; stamp: FileStamp }>();
+  let clock = 1;
+  const put = (path: string, content: string) => {
+    disk.set(path, { content, stamp: { modified: clock++, size: content.length } });
+  };
+  const log: string[] = [];
+  const asked: string[] = [];
+  const picks: (string | null)[] = [];
+
+  const tabs = {
+    activeId: () => active,
+    select: (id: number) => void (active = id),
+    order: () => [0, 1, 2, 3, 4],
+    doc: (id: number) => docs[id],
+    link: (id: number) => linksOf[id],
+    isUnsaved: (id: number) => linksOf[id] !== null && !docs[id].eq(linksOf[id]!.saved),
+    snapshot: () => docs.map(() => ({ cursor: 0, protected: false })),
+    setContent(id: number, value: string, change: { link: (SavedLink & { stamp: FileStamp | null }) | null; keepMemo?: boolean }) {
+      const sameFile = linksOf[id] !== null && change.link !== null && linksOf[id]!.path === change.link.path;
+      memos[id] = change.keepMemo ? docs[id] : sameFile ? memos[id] : null;
+      docs[id] = text(value);
+      linksOf[id] = change.link ? { ...change.link, saved: docs[id] } : null;
+    },
+    markSaved(id: number, doc: Text, stamp: FileStamp | null, path?: string, utf8?: boolean) {
+      const link = linksOf[id]!;
+      if (utf8) link.encoding = "utf8";
+      link.saved = doc;
+      link.stamp = stamp;
+      if (path !== undefined) {
+        link.path = path;
+        memos[id] = null;
+      }
+    },
+    hasMemo: (id: number) => memos[id] !== null,
+    restoreMemo(id: number) {
+      docs[id] = memos[id]!;
+      memos[id] = null;
+      linksOf[id] = null;
+    },
+    setLink(id: number, link: (SavedLink & { stamp: FileStamp | null }) | null, saved?: Text) {
+      memos[id] = null;
+      linksOf[id] = link ? { ...link, saved: saved ?? docs[id] } : null;
+    },
+  } as unknown as Tabs;
+
+  const backend: LinkBackend = {
+    pickOpen: async () => picks.shift() ?? null,
+    pickSave: async () => picks.shift() ?? null,
+    async read(path): Promise<FileText> {
+      const file = disk.get(path);
+      if (!file) throw new Error("not found");
+      if (file.content === "<binary>") throw new Error("not-text");
+      return { text: file.content, eol: "lf", bom: false, encoding: path.startsWith("K:") ? "cp949" : "utf8", stamp: file.stamp };
+    },
+    async write(link, value) {
+      if (link.path.startsWith("R:")) throw new Error("read only");
+      if (link.encoding === "cp949" && value.includes("😀")) throw new Error("not-cp949");
+      put(link.path, value);
+      return disk.get(link.path)!.stamp;
+    },
+    stat: async (path) => disk.get(path)?.stamp ?? null,
+  };
+
+  const controller = createLinkController({
+    tabs,
+    backend,
+    ask: async (about) => {
+      asked.push(about);
+      return answers.length ? answers.shift()! : null;
+    },
+    notify: (note, warn) => log.push(warn ? `! ${note}` : note),
+    blocked: (id) => {
+      if (locked.has(id)) log.push("locked");
+      return locked.has(id);
+    },
+    insert: (value) => {
+      docs[active] = text(docs[active].toString() + value);
+      log.push("inserted");
+    },
+    trim: () => 0,
+    clear: () => {
+      docs[active] = text("");
+      log.push("cleared");
+    },
+    stored: () => {},
+    changed: (id) => log.push(`changed ${id}`),
+    setError: (message) => log.push(`error ${message}`),
+  });
+  const type = (id: number, value: string) => void (docs[id] = text(value));
+  return { controller, tabs, disk, put, picks, log, asked, answers, locked, type, content: (id: number) => docs[id].toString() };
+}
+
+describe("opening a file (SPEC-038 3.1)", () => {
+  it("links an empty tab to the file picked", async () => {
+    const s = setup([0]);
+    s.put("C:\\a.md", "hello\nworld");
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    expect(s.content(0)).toBe("hello\nworld");
+    expect(s.tabs.link(0)?.path).toBe("C:\\a.md");
+    expect(s.tabs.isUnsaved(0)).toBe(false);
+    expect(s.log).toEqual(["changed 0", "링크됨: a.md"]);
+  });
+
+  it("takes only the text with the second choice", async () => {
+    const s = setup([1]);
+    s.put("C:\\a.md", "hello");
+    s.type(0, "memo ");
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    expect(s.content(0)).toBe("memo hello");
+    expect(s.tabs.link(0)).toBeNull();
+  });
+
+  it("asks before a memo is replaced, and keeps it when the answer is no", async () => {
+    const s = setup([0, 1]);
+    s.put("C:\\a.md", "file");
+    s.type(0, "my memo");
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    expect(s.asked[1]).toContain("메모는 사라집니다");
+    expect(s.content(0)).toBe("my memo");
+    expect(s.tabs.link(0)).toBeNull();
+    // The button: "link and open" of its four choices, then the question about the memo.
+    s.answers.push(1, 0);
+    s.picks.push("C:\\a.md");
+    await s.controller.pressButton();
+    expect(s.asked).toHaveLength(4);
+    expect(s.content(0)).toBe("file");
+  });
+
+  it("does nothing when the dialog is closed or the popup is closed", async () => {
+    const s = setup();
+    await s.controller.open();
+    s.put("C:\\a.md", "file");
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.log).toEqual([]);
+  });
+
+  it("tells why a file was not opened", async () => {
+    const s = setup();
+    s.put("C:\\p.png", "<binary>");
+    s.picks.push("C:\\p.png");
+    await s.controller.open();
+    expect(s.log).toEqual(["! 글로 읽을 수 없는 파일입니다 (UTF-8, UTF-16, CP949가 아닙니다)"]);
+    expect(s.asked).toEqual([]);
+  });
+
+  it("goes to the tab that already has the file instead of linking it twice", async () => {
+    const s = setup([0, 0]);
+    s.put("C:\\a.md", "file");
+    s.picks.push("C:\\a.md", "C:\\a.md");
+    await s.controller.open();
+    s.tabs.select(2);
+    await s.controller.open();
+    expect(s.tabs.activeId()).toBe(0);
+    expect(s.tabs.link(2)).toBeNull();
+    expect(s.log.at(-1)).toBe("이미 1번 탭에 링크된 파일입니다");
+  });
+
+  it("does nothing on a locked tab", async () => {
+    const s = setup([0]);
+    s.locked.add(0);
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    await s.controller.pressButton();
+    expect(s.log).toEqual(["locked", "locked"]);
+    expect(s.picks).toHaveLength(1);
+  });
+});
+
+async function linked(answers: (number | null)[] = []) {
+  const s = setup([0]);
+  s.put("C:\\a.md", "one");
+  s.picks.push("C:\\a.md");
+  await s.controller.open();
+  s.log.length = 0;
+  s.asked.length = 0;
+  s.answers.push(...answers);
+  return s;
+}
+
+describe("saving (SPEC-038 3.2)", () => {
+  it("writes the file only when asked to", async () => {
+    const s = await linked();
+    s.type(0, "one two");
+    expect(s.tabs.isUnsaved(0)).toBe(true);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one");
+    expect(await s.controller.save()).toBe(true);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one two");
+    expect(s.tabs.isUnsaved(0)).toBe(false);
+    expect(s.log).toEqual(["error null", "파일에 저장됨"]);
+  });
+
+  it("asks when the file was changed outside: overwrite, reload or leave", async () => {
+    const s = await linked([null, 0, 1]);
+    s.type(0, "mine");
+    s.put("C:\\a.md", "theirs");
+    expect(await s.controller.save()).toBe(false);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("theirs");
+    expect(await s.controller.save()).toBe(true);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("mine");
+    s.type(0, "mine again");
+    s.put("C:\\a.md", "theirs again");
+    expect(await s.controller.save()).toBe(true);
+    expect(s.content(0)).toBe("theirs again");
+    expect(s.tabs.isUnsaved(0)).toBe(false);
+  });
+
+  it("turns the tab of a file that was deleted outside into a memo with its text", async () => {
+    let s = await linked();
+    s.disk.delete("C:\\a.md");
+    s.type(0, "still here");
+    expect(await s.controller.save()).toBe(false);
+    expect(s.disk.has("C:\\a.md")).toBe(false);
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.content(0)).toBe("still here");
+    expect(s.log).toEqual(["changed 0", "! 파일이 없어져 메모로 바꿨습니다: a.md"]);
+
+    // When the window comes back, with or without changes of its own.
+    s = await linked();
+    s.disk.delete("C:\\a.md");
+    await s.controller.checkOutside();
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.content(0)).toBe("one");
+
+    // The X does not empty it, and closing the window waits.
+    s = await linked();
+    s.disk.delete("C:\\a.md");
+    expect(await s.controller.unlink(0)).toBe(true);
+    expect(s.content(0)).toBe("one");
+    s = await linked([0]);
+    s.type(0, "edited");
+    s.disk.delete("C:\\a.md");
+    expect(await s.controller.confirmClose()).toBe(false);
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.content(0)).toBe("edited");
+  });
+
+  it("reports a failed save and keeps the tab unsaved", async () => {
+    const s = setup([0]);
+    s.put("R:\\a.md", "one");
+    s.picks.push("R:\\a.md");
+    await s.controller.open();
+    s.type(0, "two");
+    expect(await s.controller.save()).toBe(false);
+    expect(s.tabs.isUnsaved(0)).toBe(true);
+    expect(s.log.at(-1)).toBe("error a.md: read only");
+  });
+
+  it("follows a file that changed outside while the tab has no changes of its own", async () => {
+    const s = await linked();
+    s.put("C:\\a.md", "changed outside");
+    await s.controller.checkOutside();
+    expect(s.content(0)).toBe("changed outside");
+    expect(s.log.at(-1)).toBe("파일이 바뀌어 다시 읽었습니다: a.md");
+    s.type(0, "mine");
+    s.put("C:\\a.md", "changed again");
+    await s.controller.checkOutside();
+    expect(s.content(0)).toBe("mine");
+  });
+});
+
+describe("a CP949 file (SPEC-038 3.7)", () => {
+  const korean = async (answers: (number | null)[]) => {
+    const s = setup([0, ...answers]);
+    s.put("K:\\k.txt", "한글");
+    s.picks.push("K:\\k.txt");
+    await s.controller.open();
+    return s;
+  };
+
+  it("says so when it is linked, and is saved as it is", async () => {
+    const s = await korean([]);
+    expect(s.log.at(-1)).toBe("링크됨: k.txt (CP949)");
+    s.type(0, "한글 메모");
+    expect(await s.controller.save()).toBe(true);
+    expect(s.tabs.link(0)?.encoding).toBe("cp949");
+    expect(s.asked).toHaveLength(1);
+  });
+
+  it("asks before a character it cannot hold turns the file into UTF-8", async () => {
+    const s = await korean([null, 1, 0]);
+    s.type(0, "한글 😀");
+    expect(await s.controller.save()).toBe(false);
+    expect(await s.controller.save()).toBe(false);
+    expect(s.disk.get("K:\\k.txt")?.content).toBe("한글");
+    expect(s.tabs.isUnsaved(0)).toBe(true);
+    expect(await s.controller.save()).toBe(true);
+    expect(s.disk.get("K:\\k.txt")?.content).toBe("한글 😀");
+    expect(s.tabs.link(0)?.encoding).toBe("utf8");
+    expect(s.tabs.isUnsaved(0)).toBe(false);
+  });
+});
+
+describe("unlinking and linking to another file (SPEC-038 3.3, 3.4)", () => {
+  it("unlinks a saved tab at once and empties it; the file stays", async () => {
+    const s = await linked();
+    expect(await s.controller.unlink(0)).toBe(true);
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.content(0)).toBe("");
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one");
+    expect(s.asked).toEqual([]);
+  });
+
+  it("asks about unsaved changes: save, discard or stay", async () => {
+    let s = await linked([null]);
+    s.type(0, "edited");
+    expect(await s.controller.unlink(0)).toBe(false);
+    expect(s.tabs.link(0)).not.toBeNull();
+    expect(s.content(0)).toBe("edited");
+
+    s = await linked([0]);
+    s.type(0, "edited");
+    expect(await s.controller.unlink(0)).toBe(true);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("edited");
+
+    s = await linked([1]);
+    s.type(0, "edited");
+    expect(await s.controller.unlink(0)).toBe(true);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one");
+    expect(s.content(0)).toBe("");
+  });
+
+  it("stays linked when 'save and unlink' cannot save", async () => {
+    const s = setup([0, 0]);
+    s.put("R:\\a.md", "one");
+    s.picks.push("R:\\a.md");
+    await s.controller.open();
+    s.type(0, "two");
+    expect(await s.controller.unlink(0)).toBe(false);
+    expect(s.content(0)).toBe("two");
+  });
+
+  it("links to another file with the button: saved there, the old file untouched", async () => {
+    const s = await linked([0]);
+    s.type(0, "newer");
+    s.picks.push("C:\\b.md");
+    await s.controller.pressButton();
+    expect(s.tabs.link(0)?.path).toBe("C:\\b.md");
+    expect(s.disk.get("C:\\b.md")?.content).toBe("newer");
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one");
+    expect(s.tabs.isUnsaved(0)).toBe(false);
+  });
+
+  it("unlinks with the second choice of the button", async () => {
+    const s = await linked([1]);
+    await s.controller.pressButton();
+    expect(s.tabs.link(0)).toBeNull();
+  });
+
+  it("opening another file in a linked tab asks about its unsaved changes first", async () => {
+    const s = await linked([0, null]);
+    s.put("C:\\b.md", "bee");
+    s.type(0, "edited");
+    s.picks.push("C:\\b.md");
+    await s.controller.open();
+    expect(s.tabs.link(0)?.path).toBe("C:\\a.md");
+    s.answers.push(0, 1);
+    s.picks.push("C:\\b.md");
+    await s.controller.open();
+    expect(s.tabs.link(0)?.path).toBe("C:\\b.md");
+    expect(s.content(0)).toBe("bee");
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one");
+  });
+});
+
+describe("the link button of a memo tab (SPEC-038 3.3)", () => {
+  it("offers four choices; the two that save need a memo", async () => {
+    const s = setup();
+    const offered: boolean[][] = [];
+    const controller = createLinkController({
+      tabs: s.tabs,
+      backend: { pickOpen: async () => null, pickSave: async () => null } as unknown as LinkBackend,
+      ask: async (_about, choices) => {
+        offered.push(choices.map((choice) => !choice.disabled));
+        return null;
+      },
+      notify: () => {},
+      blocked: () => false,
+      insert: () => {},
+      trim: () => 0,
+      clear: () => {},
+      stored: () => {},
+      changed: () => {},
+      setError: () => {},
+    });
+    await controller.pressButton();
+    s.type(0, "memo");
+    await controller.pressButton();
+    expect(offered).toEqual([
+      [true, true, false, false],
+      [true, true, true, true],
+    ]);
+  });
+
+  it("takes only the text of a file", async () => {
+    const s = setup([0]);
+    s.put("C:\\a.md", "hello");
+    s.picks.push("C:\\a.md");
+    await s.controller.pressButton();
+    expect(s.content(0)).toBe("hello");
+    expect(s.tabs.link(0)).toBeNull();
+  });
+
+  it("exports the memo and empties the tab, which stays a memo tab", async () => {
+    const s = setup([2]);
+    s.type(0, "my memo");
+    s.picks.push("C:\\out.md");
+    await s.controller.pressButton();
+    expect(s.disk.get("C:\\out.md")?.content).toBe("my memo");
+    expect(s.content(0)).toBe("");
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.log).toEqual(["error null", "cleared", "내보냄: out.md · 탭을 비웠습니다"]);
+  });
+
+  it("saves the memo to a file and links the tab to it, text unchanged", async () => {
+    const s = setup([3]);
+    s.type(0, "my memo");
+    s.picks.push("C:\\out.md");
+    await s.controller.pressButton();
+    expect(s.disk.get("C:\\out.md")?.content).toBe("my memo");
+    expect(s.content(0)).toBe("my memo");
+    expect(s.tabs.link(0)?.path).toBe("C:\\out.md");
+    expect(s.tabs.isUnsaved(0)).toBe(false);
+  });
+
+  it("keeps the memo when the file cannot be written or the dialog is closed", async () => {
+    const s = setup([2, 3, 2]);
+    s.type(0, "my memo");
+    s.picks.push("R:\\out.md", "R:\\out.md");
+    await s.controller.pressButton();
+    await s.controller.pressButton();
+    await s.controller.pressButton();
+    expect(s.content(0)).toBe("my memo");
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.log).toEqual(["error out.md: read only", "error out.md: read only"]);
+  });
+
+  it("does not write over a file that another tab is linked to", async () => {
+    const s = await linked([3]);
+    s.tabs.select(1);
+    s.type(1, "memo");
+    s.picks.push("c:\\A.md");
+    await s.controller.pressButton();
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one");
+    expect(s.tabs.link(1)).toBeNull();
+    expect(s.log).toEqual(["! 다른 탭에 링크된 파일입니다"]);
+  });
+});
+
+describe("back to the memo a file took the place of (SPEC-038 3.8)", () => {
+  const over = async (answers: (number | null)[]) => {
+    const s = setup([0, 0, ...answers]);
+    s.put("C:\\a.md", "file");
+    s.type(0, "my memo");
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    s.log.length = 0;
+    return s;
+  };
+
+  it("unlinks and brings the memo back; the file stays", async () => {
+    const s = await over([0]);
+    expect(await s.controller.backToMemo()).toBe(true);
+    expect(s.content(0)).toBe("my memo");
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.disk.get("C:\\a.md")?.content).toBe("file");
+    expect(s.log).toEqual(["changed 0", "링크를 풀고 메모로 돌아왔습니다"]);
+    // Only once.
+    expect(await s.controller.backToMemo()).toBe(false);
+  });
+
+  it("changes nothing with the other choice or Esc, and can be asked again", async () => {
+    const s = await over([1, null, 0]);
+    expect(await s.controller.backToMemo()).toBe(false);
+    expect(await s.controller.backToMemo()).toBe(false);
+    expect(s.content(0)).toBe("file");
+    expect(await s.controller.backToMemo()).toBe(true);
+  });
+
+  it("survives a save and a reload of the file, not a move to another file", async () => {
+    let s = await over([0]);
+    s.type(0, "file edited");
+    await s.controller.save();
+    s.put("C:\\a.md", "changed outside");
+    await s.controller.checkOutside();
+    expect(await s.controller.backToMemo()).toBe(true);
+    expect(s.content(0)).toBe("my memo");
+
+    s = await over([0]);
+    s.picks.push("C:\\b.md");
+    await s.controller.pressButton();
+    expect(s.tabs.link(0)?.path).toBe("C:\\b.md");
+    expect(await s.controller.backToMemo()).toBe(false);
+  });
+
+  it("is not offered for a tab that was empty, was unlinked, or is locked", async () => {
+    let s = await linked();
+    expect(await s.controller.backToMemo()).toBe(false);
+    s = await over([]);
+    await s.controller.unlink(0);
+    expect(await s.controller.backToMemo()).toBe(false);
+    s = await over([0]);
+    s.locked.add(0);
+    expect(await s.controller.backToMemo()).toBe(false);
+    expect(s.asked).toHaveLength(2);
+  });
+});
+
+describe("closing the window (SPEC-038 3.6)", () => {
+  it("closes without a question when nothing is unsaved", async () => {
+    const s = await linked();
+    expect(await s.controller.confirmClose()).toBe(true);
+    expect(s.asked).toEqual([]);
+  });
+
+  it("saves all, discards, or stays open", async () => {
+    let s = await linked([null]);
+    s.type(0, "edited");
+    expect(await s.controller.confirmClose()).toBe(false);
+
+    s = await linked([1]);
+    s.type(0, "edited");
+    expect(await s.controller.confirmClose()).toBe(true);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("one");
+
+    s = await linked([0]);
+    s.type(0, "edited");
+    expect(await s.controller.confirmClose()).toBe(true);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("edited");
+  });
+
+  it("stays open when a file changed outside would be overwritten", async () => {
+    const s = await linked([0]);
+    s.type(0, "edited");
+    s.put("C:\\a.md", "theirs");
+    expect(await s.controller.confirmClose()).toBe(false);
+    expect(s.disk.get("C:\\a.md")?.content).toBe("theirs");
+  });
+});
+
+describe("back to the file after an unlink (SPEC-038 3.9)", () => {
+  it("links the emptied tab to the same file again, read anew", async () => {
+    const s = await linked();
+    await s.controller.unlink(0);
+    expect(s.content(0)).toBe("");
+    expect(s.controller.canRelink()).toBe(true);
+    s.put("C:\\a.md", "newer on disk");
+    s.log.length = 0;
+    expect(await s.controller.relink()).toBe(true);
+    expect(s.tabs.link(0)?.path).toBe("C:\\a.md");
+    expect(s.content(0)).toBe("newer on disk");
+    expect(s.log).toEqual(["changed 0", "다시 링크됨: a.md"]);
+    // Only once.
+    expect(s.controller.canRelink()).toBe(false);
+    expect(await s.controller.relink()).toBe(false);
+  });
+
+  it("is not offered once something is in the tab, on another tab, or without an unlink", async () => {
+    let s = await linked();
+    expect(s.controller.canRelink()).toBe(false);
+    await s.controller.unlink(0);
+    s.type(0, "typed after");
+    expect(s.controller.canRelink()).toBe(false);
+    expect(await s.controller.relink()).toBe(false);
+    expect(s.content(0)).toBe("typed after");
+    s = await linked();
+    await s.controller.unlink(0);
+    s.tabs.select(1);
+    expect(s.controller.canRelink()).toBe(false);
+  });
+
+  it("says so when the file is gone, and leaves the tab empty", async () => {
+    const s = await linked();
+    await s.controller.unlink(0);
+    s.disk.delete("C:\\a.md");
+    s.log.length = 0;
+    expect(await s.controller.relink()).toBe(false);
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.content(0)).toBe("");
+    expect(s.log).toHaveLength(1);
+    expect(s.log[0].startsWith("! ")).toBe(true);
+  });
+
+  it("does nothing on a locked tab", async () => {
+    const s = await linked();
+    await s.controller.unlink(0);
+    s.locked.add(0);
+    expect(await s.controller.relink()).toBe(false);
+    expect(s.tabs.link(0)).toBeNull();
+  });
+});

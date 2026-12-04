@@ -1,6 +1,7 @@
 // SPEC-014: shape of session.json and tolerant parsing. Unknown fields are ignored and
 // missing or invalid fields fall back to defaults, so later specs can add settings.
 import { DEFAULT_FONT_SIZE, parseFontSize } from "../editor/fontSize";
+import { parseSavedLines } from "../editor/lineMarks";
 import {
   DEFAULT_HIGHLIGHT_MODE,
   type HighlightMode,
@@ -12,6 +13,7 @@ import {
   type SuggestLanguages,
 } from "../editor/suggestLanguages";
 import { DEFAULT_PREVIEW_WIDTH, parsePreviewSettings, type PreviewSettings } from "../preview/previewSettings";
+import { parseSavedLink, type SavedLink } from "../link/linkFile";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
 
@@ -28,6 +30,11 @@ export interface TabState {
   scrollLine: number;
   /** Tab lock (SPEC-031): the content cannot be changed. Not the "locked" file status. */
   protected: boolean;
+  /** Marked and pinned lines, 1-based (SPEC-022). */
+  marks: number[];
+  pins: number[];
+  /** The file this tab is linked to (SPEC-038), or null for a plain memo tab. */
+  link: SavedLink | null;
 }
 
 export interface Settings {
@@ -65,11 +72,14 @@ export function defaultSessionState(): SessionState {
       cursor: 0,
       scrollLine: 1,
       protected: false,
+      marks: [],
+      pins: [],
+      link: null,
     })),
     settings: { lineWrap: true, fontSize: DEFAULT_FONT_SIZE, alwaysOnTop: false,
       highlightMode: DEFAULT_HIGHLIGHT_MODE,
       wordSuggest: { ...DEFAULT_SUGGEST_LANGUAGES },
-      preview: { open: false, width: DEFAULT_PREVIEW_WIDTH, side: "left" },
+      preview: { open: false, width: DEFAULT_PREVIEW_WIDTH, side: "left", pinned: false },
     },
   };
 }
@@ -95,6 +105,9 @@ export function parseSessionState(raw: unknown): SessionState {
       tab.cursor = nonNegativeInt(item.cursor, 0);
       tab.scrollLine = Math.max(1, nonNegativeInt(item.scrollLine, 1));
       tab.protected = item.protected === true;
+      tab.marks = parseSavedLines(item.marks, "marks");
+      tab.pins = parseSavedLines(item.pins, "pins");
+      tab.link = parseSavedLink(item.link);
     }
   }
 

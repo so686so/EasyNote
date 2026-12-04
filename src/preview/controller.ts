@@ -32,6 +32,8 @@ export interface PreviewOptions {
   view: EditorView;
   width: number;
   side: PreviewSide;
+  /** The side was chosen with the button (SPEC-001 3.2). */
+  pinned: boolean;
   /** Id and shown name of the tab in the editor. */
   tab: () => { id: number; name: string };
   fontSize: () => number;
@@ -44,8 +46,9 @@ export interface PreviewOptions {
 export interface PreviewController {
   isOpen(): boolean;
   width(): number;
-  /** The side the user chose (the window is elsewhere when there is no room). */
+  /** The preferred side, and whether the user chose it with the button. */
   side(): PreviewSide;
+  pinned(): boolean;
   toggle(): void;
   /** The text changed: the preview follows after a short pause. */
   textChanged(): void;
@@ -62,6 +65,7 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
   let ending = false;
   let width = options.width;
   let side = options.side;
+  let pinned = options.pinned;
   let timer: number | undefined;
   let quietUntil = 0;
   let listening: Promise<unknown> | undefined;
@@ -122,9 +126,14 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
       }),
       listen(FLIP_EVENT, () => {
         if (!open) return;
-        side = side === "left" ? "right" : "left";
-        invoke("set_preview_side", { side }).catch((error) => console.error("set_preview_side failed", error));
-        options.onChange();
+        // Rust knows where the window is now and moves it to the other side.
+        invoke<PreviewSide>("flip_preview")
+          .then((next) => {
+            side = next;
+            pinned = true;
+            options.onChange();
+          })
+          .catch((error) => console.error("flip_preview failed", error));
       }),
       listen<WidthMessage>(WIDTH_EVENT, (event) => {
         width = event.payload.width;
@@ -138,7 +147,7 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
     options.onChange();
     try {
       await listenOnce();
-      await invoke("open_preview", { width, side });
+      await invoke("open_preview", { width, side, pinned });
     } catch (error) {
       console.error("open_preview failed", error);
       setClosed();
@@ -164,6 +173,7 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
     isOpen: () => open,
     width: () => width,
     side: () => side,
+    pinned: () => pinned,
     toggle() {
       if (open) close();
       else void openWindow();

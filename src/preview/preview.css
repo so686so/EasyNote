@@ -54,6 +54,7 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#wide,
 #flip,
 #close {
   display: grid;
@@ -67,11 +68,13 @@ body {
   color: var(--fg-muted);
   cursor: pointer;
 }
+#wide:hover,
 #flip:hover,
 #close:hover {
   background: rgb(110 118 129 / 30%);
   color: var(--fg);
 }
+#wide path,
 #flip path,
 #close path {
   fill: none;
@@ -80,6 +83,7 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+#wide,
 #flip {
   margin-right: 2px;
 }
@@ -190,6 +194,10 @@ body[data-side="right"] #grip,
 body[data-side="over"] #grip {
   right: 0;
   left: auto;
+}
+/* SPEC-001 3.2: no width to change while the window is wide. */
+body.wide #grip {
+  display: none;
 }
 #grip:hover,
 body.resizing #grip {

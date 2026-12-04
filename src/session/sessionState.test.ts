@@ -17,14 +17,14 @@ describe("parseSessionState", () => {
       activeTab: 3,
       tabs: [
         { id: 1, name: "업무", cursor: 12, scrollLine: 40 },
-        { id: 3, name: null, cursor: 5, scrollLine: 2 },
+        { id: 3, name: null, cursor: 5, scrollLine: 2, marks: [7, 3, 3], pins: [2, "x"], link: { path: "C:\\n.md", eol: "crlf" } },
       ],
       settings: { lineWrap: false },
     });
     expect(state.activeTab).toBe(3);
-    expect(state.tabs[0]).toEqual({ id: 1, name: "업무", cursor: 12, scrollLine: 40, protected: false });
-    expect(state.tabs[2]).toEqual({ id: 3, name: null, cursor: 5, scrollLine: 2, protected: false });
-    expect(state.tabs[1]).toEqual({ id: 2, name: null, cursor: 0, scrollLine: 1, protected: false });
+    expect(state.tabs[0]).toEqual({ id: 1, name: "업무", cursor: 12, scrollLine: 40, protected: false, marks: [], pins: [], link: null });
+    expect(state.tabs[2]).toEqual({ id: 3, name: null, cursor: 5, scrollLine: 2, protected: false, marks: [3, 7], pins: [2], link: { path: "C:\\n.md", eol: "crlf", bom: false, encoding: "utf8" } });
+    expect(state.tabs[1]).toEqual({ id: 2, name: null, cursor: 0, scrollLine: 1, protected: false, marks: [], pins: [], link: null });
     expect(state.settings.lineWrap).toBe(false);
   });
 

@@ -1,16 +1,29 @@
 import "./theme.css";
 import type { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEditor } from "./editor/editor";
 import { DEFAULT_FONT_SIZE, fontSizeLabel } from "./editor/fontSize";
 import { highlightModeNotice, nextHighlightMode } from "./editor/highlightMode";
-import { matchGlobalShortcut } from "./editor/keymap";
+import { type HintGroup, matchGlobalShortcut, SHORTCUT_HINTS } from "./editor/keymap";
 import { protectGuard } from "./editor/protect";
 import { scrollMarks, selectionMarkSources } from "./editor/scrollMarks";
 import { smartPaste } from "./editor/smartPaste";
 import { trimTrailingSpace } from "./editor/trailingSpace";
 import { linkFieldsActive } from "./editor/linkFields";
+import {
+  clearPins,
+  cursorLinesAllIn,
+  isLineIn,
+  lineMarks,
+  lineMarksChanged,
+  lineMarkSource,
+  pinCount,
+  toggleLineNumbers,
+} from "./editor/lineMarks";
+import { pinBand } from "./editor/pinBand";
+import type { OptionPopup } from "./shell/optionPopup";
 import { acceptSuggestion, currentSuggestion, suggestionCount } from "./editor/wordSuggest";
 import { createSession, type Session } from "./session/session";
 import {
@@ -20,6 +33,21 @@ import {
   type SessionState,
 } from "./session/sessionState";
 import { blockWebviewDefaults } from "./shell/blockDefaults";
+import {
+  type Choice,
+  createLinkController,
+  type LinkBackend,
+  type LinkController,
+} from "./link/linkController";
+import type { FileStamp, FileText } from "./link/linkFile";
+import { createKeyHints, type Hint } from "./shell/keyHints";
+import { createRadialBar } from "./shell/radialBar";
+import { ALT_RING, CTRL_RING } from "./shell/radialGeometry";
+import { createHelpCard } from "./shell/helpCard";
+import { attachInstantHelp } from "./shell/instantHelp";
+import { HIGHLIGHT_MODE_LABELS } from "./editor/highlightMode";
+import { glideToEdge } from "./editor/scrollGlide";
+import { createLinkButton } from "./shell/linkButton";
 import { createLockButton } from "./shell/lockButton";
 import { createModeButton } from "./shell/modeButton";
 import { createPinButton } from "./shell/pinButton";
@@ -34,6 +62,7 @@ import type { Palette } from "./palette/palette";
 import { createPreviewController, type PreviewController } from "./preview/controller";
 import { toggleTaskAt } from "./preview/taskToggle";
 import { createPreviewButton } from "./shell/previewButton";
+import type { SearchSidebar } from "./search/sidebar";
 import { createTabs, type Tabs } from "./tabs/tabs";
 import { createToaster } from "./toast/toast";
 
@@ -70,11 +99,49 @@ async function start() {
   const statusBar = createStatusBar(document.getElementById("statusbar")!);
   const toaster = createToaster();
 
+  // SPEC-038: files linked to tabs. The dialogs and the disk are on the Rust side.
+  const linkBackend: LinkBackend = {
+    pickOpen: () => invoke<string | null>("pick_file_open"),
+    pickSave: (current) => invoke<string | null>("pick_file_save", { current }),
+    read: (path) => invoke<FileText>("read_linked", { path }),
+    write: (link, text) => invoke<FileStamp>("write_linked", { ...link, text }),
+    stat: (path) => invoke<FileStamp | null>("stat_linked", { path }),
+  };
+  // SPEC-038 3.6: a linked tab starts with what is in its file now. A file that is gone
+  // or cannot be read leaves a memo tab with the copy the session kept of it.
+  const linkedFiles = new Map<number, FileText>();
+  const lostLinks: string[] = [];
+  if (loaded) {
+    await Promise.all(
+      restored.tabs.map(async (tab, index) => {
+        if (!tab.link) return;
+        try {
+          linkedFiles.set(index, await linkBackend.read(tab.link.path));
+        } catch {
+          lostLinks.push(tab.link.path);
+          tab.link = null;
+        }
+      }),
+    );
+  }
+  for (const path of lostLinks) {
+    toaster.show(`링크된 파일을 찾을 수 없어 메모로 남겼습니다: ${path}`, {
+      warn: true,
+      ms: 8000,
+    });
+  }
+  // A failed save of a linked file and a failed save of the session share the status bar.
+  let linkError: string | null = null;
+  let sessionNote: { text: string | null; detail?: string } = { text: null };
+  const renderError = () => {
+    if (linkError !== null) statusBar.setError(`파일 저장 실패 — ${linkError}`, linkError);
+    else statusBar.setError(sessionNote.text, sessionNote.detail);
+  };
+
   const cursorItem = document.createElement("span");
   const wrapButton = document.createElement("button");
   wrapButton.type = "button";
-  wrapButton.title = "자동 줄바꿈 켜기/끄기 (Alt+Z)";
-
+  wrapButton.setAttribute("aria-label", "자동 줄바꿈 켜기/끄기 (Alt+Z)");
 
   const renderCursor = (state: EditorState) => {
     const head = state.selection.main.head;
@@ -97,6 +164,13 @@ async function start() {
   let palette: Palette | undefined;
   // SPEC-001: the preview window (Ctrl+').
   let preview: PreviewController | undefined;
+  // SPEC-032: the sidebar that searches all tabs (Ctrl+Shift+F). Loaded on the first use.
+  let sidebar: SearchSidebar | undefined;
+  // SPEC-022 3.3: the choice popup. Loaded on the first use.
+  let popup: OptionPopup | undefined;
+  // SPEC-038: linking tabs to files.
+  let links: LinkController | undefined;
+  let renderLink: () => void = () => {};
 
   const renderWrap = (enabled: boolean) => {
     wrapButton.textContent = enabled ? "줄바꿈 켬" : "줄바꿈 끔";
@@ -109,12 +183,36 @@ async function start() {
 
   const editor = createEditor({
     parent: editorHost,
+    // SPEC-038 3.8: Ctrl+Z past the start of a tab that was linked over a memo.
+    onUndoAtStart: () => {
+      if (!tabs || !links) return false;
+      if (tabs.hasMemo(tabs.activeId())) {
+        void links.backToMemo();
+        return true;
+      }
+      // SPEC-038 3.9: on a tab an unlink has just emptied, back to that file.
+      if (links.canRelink()) {
+        void links.relink();
+        return true;
+      }
+      return false;
+    },
     extensions: [
       finder.extension,
       repair.extension,
       // SPEC-027: a pasted spreadsheet table becomes a markdown table, a URL over a selection a link.
-      smartPaste(() => toaster.show("표로 바꿔 붙여넣었습니다 (Ctrl+Z: 원래대로)", { key: "smartPaste" })),
-      scrollMarks([...selectionMarkSources(finder.isSearching), finder.marks]),
+      smartPaste(() =>
+        toaster.show("표로 바꿔 붙여넣었습니다 (Ctrl+Z: 원래대로)", {
+          key: "smartPaste",
+        }),
+      ),
+      scrollMarks([...selectionMarkSources(finder.isSearching), finder.marks, lineMarkSource]),
+      // SPEC-022: marked and pinned lines, and the band of pinned lines scrolled past.
+      lineMarks({
+        notify: (text, key = "lineMarks") => toaster.show(text, { key }),
+        onMenu: (view, line) => void openLineMenu(view, line),
+      }),
+      pinBand,
       // SPEC-031 3.3: say why nothing happened on a locked tab.
       protectGuard((kind) => showProtectedNotice(toaster, kind)),
     ],
@@ -128,11 +226,13 @@ async function start() {
       if (update.docChanged || update.selectionSet) renderCursor(update.state);
       if (update.docChanged) {
         tabs.refreshActivePreview();
-        session?.markTabDirty(tabs.activeId() + 1);
+        // SPEC-038 3.2: a linked tab is not saved by itself, only with Ctrl+S.
+        if (!tabs.link(tabs.activeId())) session?.markTabDirty(tabs.activeId() + 1);
         preview?.textChanged();
+        sidebar?.refresh();
       }
-      // The cursor position is part of the saved state.
-      if (update.docChanged || update.selectionSet) session?.markStateDirty();
+      // The cursor position is part of the saved state, and so are marked and pinned lines.
+      if (update.docChanged || update.selectionSet || lineMarksChanged(update)) session?.markStateDirty();
     },
     onLineWrapChange: (enabled) => {
       renderWrap(enabled);
@@ -142,46 +242,139 @@ async function start() {
 
   finder.attach(editor.view);
 
-  // SPEC-031: lock button over the bottom right of the text.
+  // SPEC-022 3.3: the choices for a line whose number was right-clicked.
+  const ICON = (path: string) =>
+    `<path d="${path}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const openLineMenu = async (view: EditorView, line: number) => {
+    popup ??= (await import("./shell/optionPopup")).createOptionPopup(editorHost);
+    const marked = isLineIn(view.state, "marks", line);
+    const pinned = isLineIn(view.state, "pins", line);
+    const pins = pinCount(view.state);
+    popup.open({
+      about: `${line}번 줄`,
+      onClose: () => view.focus(),
+      options: [
+        {
+          icon: ICON("M4.5 2.5h7v11L8 11l-3.5 2.5z"),
+          label: marked ? "표시 해제" : "줄 표시",
+          description: marked
+            ? `${line}번 줄의 표시를 지웁니다 (Ctrl+H)`
+            : `${line}번 줄에 표시를 남깁니다 (Ctrl+H)`,
+          run: () => toggleLineNumbers(view, "marks", [line]),
+        },
+        {
+          icon: ICON("M6 2.5h4l-.5 4L12 9H4l2.5-2.5zM8 9v4.5"),
+          label: pinned ? "고정 해제" : "행 고정",
+          description: pinned
+            ? `${line}번 줄의 고정을 풉니다 (Ctrl+M)`
+            : `${line}번 줄을 스크롤해도 화면 위에 남깁니다 (Ctrl+M)`,
+          run: () => toggleLineNumbers(view, "pins", [line]),
+        },
+        {
+          icon: ICON("M6 2.5h4l-.5 4L12 9H4l2.5-2.5zM8 9v4.5M2.5 2.5l11 11"),
+          label: "모두 해제",
+          description: pins ? `이 탭에 고정된 ${pins}줄을 모두 풉니다` : "이 탭에 고정된 줄이 없습니다",
+          disabled: pins === 0,
+          run: () =>
+            toaster.show(`고정 ${clearPins(view)}줄을 풀었습니다`, {
+              key: "lineMarks",
+            }),
+        },
+      ],
+    });
+  };
+
+  // SPEC-038: choices in the popup, answered with the index picked (null: closed).
+  const ask = async (about: string, choices: Choice[]): Promise<number | null> => {
+    popup ??= (await import("./shell/optionPopup")).createOptionPopup(editorHost);
+    const shown = popup;
+    return new Promise((resolve) => {
+      let picked = false;
+      shown.open({
+        about,
+        onClose: () => {
+          editor.view.focus();
+          // A choice runs right after the popup closed; only then is it known to be none.
+          setTimeout(() => {
+            if (!picked) resolve(null);
+          }, 0);
+        },
+        options: choices.map((choice, index) => ({
+          ...choice,
+          run: () => {
+            picked = true;
+            resolve(index);
+          },
+        })),
+      });
+    });
+  };
+
+  // The four buttons over the bottom right of the text (SPEC-043 3.2). Top row: preview,
+  // highlight mode. Bottom row: link, lock.
+  // SPEC-038 3.3: link button, left of the lock button.
+  const linkButton = createLinkButton(() => void links?.pressButton());
+  // SPEC-031: lock button in the corner.
   const lockButton = createLockButton(() => toggleLock());
-  // SPEC-004 3.2: highlight mode button to its left; each press moves to the next mode.
-  const modeButton = createModeButton(() => {
+  // SPEC-004 3.2: highlight mode button above it; each press moves to the next mode.
+  const cycleMode = () => {
     const mode = nextHighlightMode(editor.highlightMode());
     editor.setHighlightMode(mode);
     modeButton.set(mode);
     toaster.show(highlightModeNotice(mode), { key: "highlightMode" });
     session?.markStateDirty();
     editor.view.focus();
-  });
+  };
+  const modeButton = createModeButton(cycleMode);
   modeButton.set(editor.highlightMode());
   // SPEC-001 3.6: preview button to the left of that.
   const previewButton = createPreviewButton(() => {
     preview?.toggle();
     editor.view.focus();
   });
-  editorHost.append(previewButton.element, modeButton.element, lockButton.element);
+  editorHost.append(previewButton.element, modeButton.element, linkButton.element, lockButton.element);
 
   tabs = createTabs({
     bar: document.getElementById("tabs")!,
     editor,
-    initial: restored.tabs.map((tab, index) => ({
-      content: loaded?.tabs[index]?.content ?? "",
-      customName: tab.name,
-      cursor: tab.cursor,
-      scrollLine: tab.scrollLine,
-      protected: tab.protected,
-    })),
+    initial: restored.tabs.map((tab, index) => {
+      const file = linkedFiles.get(index);
+      return {
+        content: file?.text ?? loaded?.tabs[index]?.content ?? "",
+        link:
+          tab.link && file
+            ? {
+                path: tab.link.path,
+                eol: file.eol,
+                bom: file.bom,
+                encoding: file.encoding,
+                stamp: file.stamp,
+              }
+            : null,
+        customName: tab.name,
+        cursor: tab.cursor,
+        scrollLine: tab.scrollLine,
+        protected: tab.protected,
+        marks: tab.marks,
+        pins: tab.pins,
+      };
+    }),
+    onUnlink: (id) => void links?.unlink(id),
+    onLinkChange: () => renderLink(),
     initialActive: restored.activeTab - 1,
     initialOrder: restored.order.map((id) => id - 1),
     onSwitch: (from) => {
       palette?.close();
+      popup?.close();
       renderCursor(editor.view.state);
       // SPEC-015 3.1: an open find box searches the tab that is now shown.
       finder.refresh();
       repair.close();
       locations?.onSwitch();
       lockButton.set(editor.isProtected());
+      renderLink();
       preview?.refresh();
+      sidebar?.activeChanged();
       // SPEC-014 3.2: the tab being left is saved right away.
       void session?.flushTab(from + 1);
       session?.markStateDirty();
@@ -189,14 +382,77 @@ async function start() {
     onRename: () => {
       session?.markStateDirty();
       preview?.refresh();
+      sidebar?.refresh();
     },
     onReorder: () => {
       session?.markStateDirty();
       preview?.refresh();
+      sidebar?.refresh();
     },
   });
   const activeTabs = tabs;
   lockButton.set(activeTabs.isActiveProtected());
+
+  renderLink = () => {
+    const id = activeTabs.activeId();
+    const linked = activeTabs.link(id) !== null;
+    // SPEC-042: the mode colour of the whole window follows the tab shown.
+    document.body.classList.toggle("mode-link", linked);
+    linkButton.set(!linked ? "off" : activeTabs.isUnsaved(id) ? "unsaved" : "saved");
+  };
+  renderLink();
+
+  links = createLinkController({
+    tabs: activeTabs,
+    backend: linkBackend,
+    ask,
+    notify: (text, warn = false) => toaster.show(text, { warn, key: "link", ms: warn ? 4000 : undefined }),
+    blocked: (id) => {
+      const locked = activeTabs.snapshot()[id].protected;
+      if (locked) showProtectedNotice(toaster);
+      return locked;
+    },
+    insert: (text) => {
+      const view = editor.view;
+      // Not a paste: the text is not turned into a table or a link (SPEC-027).
+      view.dispatch({
+        ...view.state.replaceSelection(text),
+        userEvent: "input.import",
+        scrollIntoView: true,
+      });
+      view.focus();
+    },
+    trim: () => trimTrailingSpace(editor.view),
+    clear: () => {
+      const view = editor.view;
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length },
+        userEvent: "delete.export",
+      });
+      view.focus();
+    },
+    stored: (id) => session?.markTabDirty(id + 1),
+    changed: (id) => {
+      // The cache file of a linked tab follows the text in its file, not what is typed.
+      session?.markTabDirty(id + 1);
+      session?.markStateDirty();
+      if (id === activeTabs.activeId()) {
+        renderCursor(editor.view.state);
+        finder.refresh();
+        repair.close();
+        lockButton.set(editor.isProtected());
+        editor.view.focus();
+      }
+      preview?.refresh();
+      sidebar?.refresh();
+      renderLink();
+    },
+    setError: (message) => {
+      linkError = message;
+      renderError();
+    },
+  });
+  const activeLinks = links;
 
   const toggleLock = () => {
     const apply = () => {
@@ -238,11 +494,56 @@ async function start() {
     }
   };
 
+  // SPEC-032 3.1: a result of the search goes to its tab and selects the text found.
+  const goToResult = (tab: number, from: number, to: number) => {
+    const view = editor.view;
+    const move = () => {
+      activeTabs.select(tab);
+      const length = view.state.doc.length;
+      const anchor = Math.min(from, length);
+      view.dispatch({
+        selection: { anchor, head: Math.min(to, length) },
+        effects: EditorView.scrollIntoView(anchor, { y: "center" }),
+        userEvent: "select",
+      });
+    };
+    const apply = () => {
+      // One entry in the location history: Alt+Left returns to where the jump started.
+      if (locations) locations.during(move);
+      else move();
+      view.focus();
+    };
+    // An unfinished 한글 composition is committed first (dropping focus does that).
+    if (editor.view.composing) {
+      editor.view.contentDOM.blur();
+      setTimeout(apply, 0);
+    } else {
+      apply();
+    }
+  };
+  let sidebarLoading: Promise<SearchSidebar> | undefined;
+  const toggleSearch = async () => {
+    sidebarLoading ??= import("./search/sidebar").then(({ createSearchSidebar }) =>
+      createSearchSidebar({
+        editorHost,
+        view: editor.view,
+        order: () => activeTabs.order(),
+        activeTab: () => activeTabs.activeId(),
+        name: (id) => activeTabs.name(id),
+        doc: (id) => activeTabs.doc(id),
+        go: goToResult,
+      }),
+    );
+    sidebar = await sidebarLoading;
+    sidebar.toggle();
+  };
+
   if (inTauri) {
     preview = createPreviewController({
       view: editor.view,
       width: restored.settings.preview.width,
       side: restored.settings.preview.side,
+      pinned: restored.settings.preview.pinned,
       tab: () => ({ id: activeTabs.activeId(), name: activeTabs.activeName() }),
       fontSize: () => editor.fontSize(),
       onChange: () => {
@@ -287,7 +588,9 @@ async function start() {
   };
   const toggleAlwaysOnTop = async () => {
     if (await applyAlwaysOnTop(!alwaysOnTop)) {
-      toaster.show(alwaysOnTop ? "항상 맨 위 켬" : "항상 맨 위 끔", { key: "onTop" });
+      toaster.show(alwaysOnTop ? "항상 맨 위 켬" : "항상 맨 위 끔", {
+        key: "onTop",
+      });
       session?.markStateDirty();
     } else {
       toaster.show("적용하지 못했습니다", { warn: true });
@@ -306,6 +609,9 @@ async function start() {
       cursor: tab.cursor,
       scrollLine: tab.scrollLine,
       protected: tab.protected,
+      marks: tab.marks,
+      pins: tab.pins,
+      link: tab.link,
     })),
     settings: {
       lineWrap: editor.isLineWrapEnabled(),
@@ -314,7 +620,12 @@ async function start() {
       highlightMode: editor.highlightMode(),
       wordSuggest: editor.suggestLanguages(),
       preview: preview
-        ? { open: preview.isOpen(), width: preview.width(), side: preview.side() }
+        ? {
+            open: preview.isOpen(),
+            width: preview.width(),
+            side: preview.side(),
+            pinned: preview.pinned(),
+          }
         : { ...restored.settings.preview },
     },
   });
@@ -333,17 +644,31 @@ async function start() {
       },
       tabIds,
       lockedTabIds,
-      getTabContent: (id) => activeTabs.content(id - 1),
+      // SPEC-038 3.2: for a linked tab the session folder keeps a copy of what is in the
+      // file, not what is typed. It is what the tab falls back to when the file is gone.
+      getTabContent: (id) => activeTabs.link(id - 1)?.saved.toString() ?? activeTabs.content(id - 1),
       getState: collectState,
       onFailureChange: (message) => {
-        if (message !== null) {
-          statusBar.setError("저장 실패 — 내용은 화면에 그대로 있습니다. 다시 시도하는 중", message);
-        } else {
-          statusBar.setError(lockedNote, loaded.dir);
-        }
+        sessionNote =
+          message !== null
+            ? {
+                text: "저장 실패 — 내용은 화면에 그대로 있습니다. 다시 시도하는 중",
+                detail: message,
+              }
+            : { text: lockedNote, detail: loaded.dir };
+        renderError();
       },
     });
-    if (lockedNote) statusBar.setError(lockedNote, loaded.dir);
+    if (lockedNote) {
+      sessionNote = { text: lockedNote, detail: loaded.dir };
+      renderError();
+    }
+    // A link that was dropped at the start is dropped from the session file too.
+    if (lostLinks.length) session.markStateDirty();
+    // A file that changed while the app was closed: its copy follows.
+    for (const [index, file] of linkedFiles) {
+      if (file.text !== loaded.tabs[index]?.content) session.markTabDirty(index + 1);
+    }
 
     const setAside = tabIds.filter((id) => {
       const status = loaded.tabs[id - 1]?.status;
@@ -409,12 +734,16 @@ async function start() {
       e.stopPropagation();
       // SPEC-005 3.4: any other window shortcut closes the palette and then does its work.
       if (shortcut.type !== "palette") palette?.close();
+      popup?.close();
       switch (shortcut.type) {
         case "palette":
           togglePalette();
           break;
         case "preview":
           preview?.toggle();
+          break;
+        case "searchTabs":
+          void toggleSearch();
           break;
         case "nextTab":
           activeTabs.step(1, true);
@@ -428,8 +757,16 @@ async function start() {
         case "renameTab":
           activeTabs.startRename();
           break;
+        case "openFile":
+          void activeLinks.open();
+          break;
         case "saveNow":
-          if (activeSession) {
+          if (activeTabs.link(activeTabs.activeId())) {
+            // SPEC-038 3.2: a linked tab is saved to its file.
+            void activeLinks.save();
+            activeSession?.markStateDirty();
+            void activeSession?.flushAll();
+          } else if (activeSession) {
             // SPEC-030 3.3: clean the line-end blanks of this tab first, then save. A tab
             // whose file could not be read is never saved, so it is not changed either.
             const unsaved = loaded?.tabs[activeTabs.activeId()]?.status === "locked";
@@ -446,9 +783,6 @@ async function start() {
           break;
         case "find":
           finder.openFind();
-          break;
-        case "replace":
-          finder.openReplace();
           break;
         case "gotoLine":
           finder.openGoto();
@@ -469,6 +803,15 @@ async function start() {
         case "toggleLock":
           toggleLock();
           break;
+        case "linkButton":
+          void activeLinks.pressButton();
+          break;
+        case "highlightMode":
+          cycleMode();
+          break;
+        case "repair":
+          repair.toggle();
+          break;
         case "toggleOnTop":
           void toggleAlwaysOnTop();
           break;
@@ -488,6 +831,289 @@ async function start() {
     { capture: true },
   );
 
+  // SPEC-043 3.3: the shortcut letters shown while Ctrl, Alt or Ctrl+Shift is held. Every
+  // place is measured when the hints come up, so tab order and window size need no care.
+  const hintsFor = (group: HintGroup): Hint[] => {
+    const view = editor.view;
+    const area = editorHost.getBoundingClientRect();
+    const locked = view.state.readOnly;
+    // On a button: over its middle.
+    const middle = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return {
+        x: (box.left + box.right) / 2,
+        y: (box.top + box.bottom) / 2,
+        place: "center" as const,
+      };
+    };
+    // Functions without a button: stacked in the top right of the text, flush with its edge
+    // (over the scroll bar).
+    let topRight = {
+      x: area.right - 2,
+      y: area.top + 4,
+      place: "corner" as const,
+    };
+    // Next to the cursor, when it is on the screen: right of it, or left of it near the edge.
+    const besideCursor = (chips: Hint["chips"], room: number): Hint[] => {
+      const at = view.coordsAtPos(view.state.selection.main.head);
+      const scroller = view.scrollDOM.getBoundingClientRect();
+      if (!at || at.top < scroller.top || at.bottom > scroller.bottom) return [];
+      const fits = at.right + 10 + room <= area.right - 16;
+      // The chips in the top right make way when the cursor is up there.
+      if (at.top < topRight.y + 40 && at.right + room > area.right - 150)
+        topRight = { ...topRight, y: at.bottom + 6 };
+      return [
+        {
+          chips,
+          x: fits ? at.right + 10 : at.left - 10,
+          y: (at.top + at.bottom) / 2,
+          place: fits ? "right" : "left",
+        },
+      ];
+    };
+
+    if (group === "ctrl") {
+      const keys = SHORTCUT_HINTS.ctrl;
+      const hints: Hint[] = [];
+      [...document.querySelectorAll("#tabs .tab")]
+        .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+        .slice(0, keys.tabs.length)
+        .forEach((tab, index) => {
+          const box = tab.getBoundingClientRect();
+          hints.push({
+            chips: [{ key: keys.tabs[index] }],
+            x: box.left + 4,
+            y: (box.top + box.bottom) / 2,
+            place: "right",
+          });
+        });
+      hints.push(
+        ...besideCursor(
+          [
+            {
+              key: keys.mark,
+              label: cursorLinesAllIn(view.state, "marks") ? "이 줄 하이라이트 해제" : "이 줄 하이라이트",
+            },
+            {
+              key: keys.pin,
+              label: cursorLinesAllIn(view.state, "pins") ? "행 고정 해제" : "행 고정",
+            },
+          ],
+          250,
+        ),
+        { chips: [{ key: keys.preview }], ...middle(previewButton.element) },
+        {
+          chips: [{ key: keys.link, dim: locked }],
+          ...middle(linkButton.element),
+        },
+        { chips: [{ key: keys.onTop }], ...middle(pinButton.element) },
+      );
+      hints.push({
+        chips: [
+          { key: keys.palette, label: "명령창", dim: locked },
+          { key: keys.open, label: "파일 가져오기", dim: locked },
+        ],
+        ...topRight,
+      });
+      return hints;
+    }
+    if (group === "alt") {
+      const keys = SHORTCUT_HINTS.alt;
+      return [
+        {
+          chips: [
+            { key: keys.wrap, label: "줄바꿈" },
+            { key: keys.repair, label: "문자 복구", dim: locked },
+          ],
+          ...topRight,
+        },
+        { chips: [{ key: keys.lock }], ...middle(lockButton.element) },
+        { chips: [{ key: keys.mode }], ...middle(modeButton.element) },
+      ];
+    }
+    // Ctrl+Alt: the jump between pinned lines, and the place kept for moving between the tabs
+    // of a split window (SPEC-012), which stays dim until that exists.
+    const keys = SHORTCUT_HINTS.ctrlAlt;
+    return besideCursor(
+      [
+        {
+          key: keys.pinJump,
+          label: "고정 줄 이동",
+          dim: pinCount(view.state) === 0,
+        },
+        { key: keys.paneTabs, label: "분할 탭 이동", dim: true },
+      ],
+      230,
+    );
+  };
+  // SPEC-044: the ring of actions around the mouse comes and goes with the Ctrl hints. The
+  // split slice has no action until SPEC-012.
+  const hintsBlocked = () =>
+    !!popup?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || activeTabs.isRenaming();
+  const helpCard = createHelpCard(editorHost);
+  createRadialBar({
+    host: editorHost,
+    card: helpCard,
+    blocked: hintsBlocked,
+    rings: {
+      // SPEC-046: the ring of Alt, the link above and the lock below.
+      alt: {
+        layout: ALT_RING,
+        key: "Alt",
+        actions: {
+          link: {
+            title: () => (linkButton.element.dataset.link === "off" ? "파일 링크" : "링크된 파일"),
+            detail: () =>
+              linkButton.element.dataset.link === "off"
+                ? ["탭을 파일과 연동하거나 파일의 글을 가져옵니다.", "할 일을 고르는 창이 뜹니다."]
+                : ["다른 파일로 저장하거나 링크를 풉니다.", "할 일을 고르는 창이 뜹니다."],
+            run: () => void activeLinks.pressButton(),
+          },
+          lock: {
+            title: () => (editor.view.state.readOnly ? "잠금 풀기" : "탭 잠금"),
+            detail: () =>
+              editor.view.state.readOnly
+                ? ["이 탭을 다시 고칠 수 있게 합니다."]
+                : ["잠긴 탭은 읽기, 찾기, 복사만 됩니다."],
+            run: () => toggleLock(),
+          },
+        },
+      },
+      ctrl: {
+        layout: CTRL_RING,
+        key: "Ctrl",
+        actions: {
+          top: {
+            title: () => "맨 위로",
+            detail: () => ["커서와 화면이 문서의 처음으로 갑니다.", "Alt+←로 떠난 자리에 돌아옵니다."],
+            run: () => {
+              glideToEdge(editor.view, "top");
+              toaster.show("맨 위로 이동했습니다", { key: "radial" });
+            },
+          },
+          bottom: {
+            title: () => "맨 아래로",
+            detail: () => ["커서와 화면이 문서의 끝으로 갑니다.", "Alt+←로 떠난 자리에 돌아옵니다."],
+            run: () => {
+              glideToEdge(editor.view, "bottom");
+              toaster.show("맨 아래로 이동했습니다", { key: "radial" });
+            },
+          },
+          preview: {
+            title: () => (preview?.isOpen() ? "미리보기 닫기" : "미리보기 열기"),
+            detail: () =>
+              preview?.isOpen()
+                ? ["마크다운 미리보기 창을 닫습니다."]
+                : ["마크다운 미리보기 창을 이 창 옆에 엽니다."],
+            run: () => {
+              const wasOpen = preview?.isOpen() ?? false;
+              preview?.toggle();
+              editor.view.focus();
+              toaster.show(wasOpen ? "미리보기를 닫았습니다" : "미리보기를 열었습니다", {
+                key: "radial",
+              });
+            },
+          },
+        },
+      },
+    },
+  });
+  createKeyHints({ hints: hintsFor, blocked: hintsBlocked });
+
+  // SPEC-045: the mouse resting on one of these buttons brings up what it does.
+  const press = (key: string) => [`클릭하거나 \`${key}\`를 누르면 실행합니다.`];
+  const lockedNote = () => (editor.view.state.readOnly ? ["잠긴 탭에서는 쓸 수 없습니다."] : []);
+  attachInstantHelp({
+    card: helpCard,
+    blocked: hintsBlocked,
+    targets: [
+      {
+        element: previewButton.element,
+        help: () =>
+          preview?.isOpen()
+            ? {
+                title: "미리보기 닫기",
+                lines: ["마크다운 미리보기 창을 닫습니다."],
+                how: press("Ctrl+'"),
+              }
+            : {
+                title: "미리보기 열기",
+                lines: ["마크다운 미리보기 창을 이 창 옆에 엽니다."],
+                how: press("Ctrl+'"),
+              },
+      },
+      {
+        element: modeButton.element,
+        help: () => ({
+          title: `구문 강조: ${HIGHLIGHT_MODE_LABELS[editor.highlightMode()]}`,
+          lines: ["누를 때마다 None → Markdown → Custom 순서로 바뀝니다."],
+          how: press("Alt+'"),
+        }),
+      },
+      {
+        element: linkButton.element,
+        help: () =>
+          linkButton.element.dataset.link === "off"
+            ? {
+                title: "파일 링크",
+                lines: [
+                  "탭을 파일 하나와 연동합니다.",
+                  "링크한 뒤에는 Ctrl+S로 그 파일에 저장합니다.",
+                  ...lockedNote(),
+                ],
+                how: press("Ctrl+L"),
+              }
+            : {
+                title: "링크된 파일",
+                lines: ["다른 파일로 링크하거나 링크를 풉니다.", ...lockedNote()],
+                how: press("Ctrl+L"),
+              },
+      },
+      {
+        element: lockButton.element,
+        help: () =>
+          editor.view.state.readOnly
+            ? {
+                title: "잠금 풀기",
+                lines: ["이 탭을 다시 고칠 수 있게 합니다."],
+                how: press("Alt+L"),
+              }
+            : {
+                title: "탭 잠금",
+                lines: ["잠긴 탭은 읽기, 찾기, 복사만 됩니다."],
+                how: press("Alt+L"),
+              },
+      },
+      {
+        element: repair.button,
+        help: () => ({
+          title: "깨진 문자 복구",
+          lines: [
+            "깨져 보이는 글자를 원래 글자로 되돌립니다.",
+            "적용하기 전에 결과를 미리 보여 줍니다.",
+            ...lockedNote(),
+          ],
+          how: press("Alt+R"),
+        }),
+      },
+      {
+        element: wrapButton,
+        help: () =>
+          editor.isLineWrapEnabled()
+            ? {
+                title: "자동 줄바꿈 끄기",
+                lines: ["긴 줄을 한 줄로 두고 옆으로 스크롤합니다."],
+                how: press("Alt+Z"),
+              }
+            : {
+                title: "자동 줄바꿈 켜기",
+                lines: ["긴 줄을 창 너비에서 접어 보여 줍니다."],
+                how: press("Alt+Z"),
+              },
+      },
+    ],
+  });
+
   statusBar.addItem("right", repair.button);
   statusBar.addItem("right", cursorItem);
   statusBar.addItem("right", wrapButton);
@@ -498,6 +1124,8 @@ async function start() {
   if (activeSession) {
     // SPEC-014 3.2: save when the window loses focus or is minimized.
     window.addEventListener("blur", () => void activeSession.flushAll());
+    // SPEC-038 3.7: back in front, linked tabs without changes follow their file.
+    window.addEventListener("focus", () => void activeLinks.checkOutside());
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) void activeSession.flushAll();
     });
@@ -510,6 +1138,8 @@ async function start() {
     // Finish saving before the window closes. Only a failed save asks for confirmation.
     await appWindow.onCloseRequested(async (event) => {
       event.preventDefault();
+      // SPEC-038 3.6: linked tabs with unsaved changes are asked about first.
+      if (!(await activeLinks.confirmClose())) return;
       activeSession.markStateDirty();
       const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000));
       const saved = await Promise.race([activeSession.flushAll(), timeout]);

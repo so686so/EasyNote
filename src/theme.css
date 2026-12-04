@@ -1,4 +1,4 @@
-﻿/* Single dark theme (SPEC-000 3.6). Every screen uses these variables only. */
+/* Single dark theme (SPEC-000 3.6). Every screen uses these variables only. */
 :root {
   --bg-editor: #1e1e1e;
   /* SPEC-020: the text area lets the windows behind show through a little. */
@@ -24,6 +24,15 @@
   --scrollmark-rest: rgb(70 190 190 / 45%);
   --scrollmark-picked: #2be0e0;
   --scrollmark-find: rgb(240 130 40 / 95%);
+  /* SPEC-022: a marked line (number cell, fainter over the text, tick) and the thin lines
+     around a pinned line. Yellow: apart from selection, same-text, find and line-end marks. */
+  --bg-line-mark-number: rgb(214 176 42 / 45%);
+  --fg-line-mark-number: #f1e3a4;
+  --bg-line-mark: rgb(214 176 42 / 13%);
+  --scrollmark-line: rgb(232 196 60 / 95%);
+  --pin-line: rgb(110 170 255 / 60%);
+  --pin-flash: rgb(110 170 255 / 45%);
+  --bg-pin-band: #2c2c2e;
   --fg-text: #d4d4d4;
   /* Markdown syntax colours (SPEC-004 3.1, VS Code Dark+). The settings window changes these. */
   --md-heading: #569cd6;
@@ -44,6 +53,14 @@
   /* Brighter orange for thin lines (toast edge) on the dark panel. */
   --warning-edge: #ff8c1a;
   --bg-tab-drag: #37373d;
+  /* SPEC-038: a tab linked to a file. The bar colour carries white text; the lighter one
+     is for icons and thin lines on the dark panel. */
+  --link: #2e7d32;
+  --link-edge: #5fbf68;
+  /* SPEC-042: the colour of the mode of the tab shown (memo: blue, linked: green). `--mode`
+     carries white text; `--mode-edge` is for icons and thin lines on the dark panel. */
+  --mode: var(--accent);
+  --mode-edge: #3794ff;
 
   /* Animation lengths (CLAUDE.md UI/UX rule). tabs.ts SLIDE_MS must match --motion-slide. */
   --motion-slide: 160ms;
@@ -58,6 +75,11 @@
   --tabbar-height: 31px;
 
   color-scheme: dark;
+}
+
+body.mode-link {
+  --mode: var(--link);
+  --mode-edge: var(--link-edge);
 }
 
 html,
@@ -76,12 +98,21 @@ body {
   height: 100%;
 }
 
+/* The row under the tab bar: the search sidebar (SPEC-032) and the text. */
+#body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
 #editor {
   position: relative;
   /* The find box slides in from behind the tab bar edge, so nothing may show above it. */
   overflow: hidden;
   background: var(--bg-editor-surface);
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -141,8 +172,8 @@ body {
   opacity: 1;
 }
 .pin-button.pin-on {
-  border-top-color: var(--accent);
-  color: var(--accent);
+  border-top-color: var(--mode-edge);
+  color: var(--mode-edge);
   opacity: 1;
 }
 .pin-button.pin-on svg {
@@ -192,7 +223,7 @@ body {
 }
 .tab-active {
   background: var(--bg-editor);
-  border-top-color: var(--accent);
+  border-top-color: var(--mode-edge);
   color: var(--fg-text);
 }
 .tab-label {
@@ -223,6 +254,45 @@ body {
   margin-right: 5px;
   opacity: 0.8;
 }
+/* SPEC-038 3.2: a linked tab. A chain in front of the name (mode colour: saved, orange:
+   unsaved changes) and an X behind it. */
+.tab-chain,
+.tab-unlink {
+  flex: 0 0 auto;
+  display: none;
+  align-items: center;
+}
+.tab-chain svg,
+.tab-unlink svg {
+  width: 12px;
+  height: 12px;
+}
+.tab-linked .tab-chain {
+  display: flex;
+  margin-right: 5px;
+  color: var(--mode-edge);
+  transition: color var(--motion-slide) ease;
+}
+.tab-linked.tab-unsaved .tab-chain {
+  color: var(--warning-edge);
+}
+.tab-linked .tab-unlink {
+  display: flex;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 3px;
+  opacity: 0.55;
+  transition:
+    opacity var(--motion-fade) ease,
+    background-color var(--motion-fade) ease;
+}
+.tab-linked .tab-label {
+  margin-right: 4px;
+}
+.tab-unlink:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 12%);
+}
 /* Empty tab with no custom name: placeholder name, dimmer. */
 .tab-empty .tab-label {
   opacity: 0.55;
@@ -233,7 +303,7 @@ body {
   width: 100%;
   box-sizing: border-box;
   padding: 1px 4px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--mode-edge);
   outline: none;
   background: var(--bg-editor);
   color: var(--fg-text);
@@ -244,6 +314,7 @@ body {
    scroll bars */
 .lock-button,
 .mode-button,
+.link-button,
 .preview-button {
   position: absolute;
   bottom: 16px;
@@ -272,34 +343,50 @@ body {
 }
 .lock-button:hover,
 .mode-button:hover,
+.link-button:hover,
 .preview-button:hover {
   opacity: 1;
 }
-/* SPEC-004 3.2: highlight mode button, same square, left of the lock button. */
+/* SPEC-004 3.2: highlight mode button, same square, above the lock button. */
 .mode-button {
-  right: 48px;
+  bottom: 48px;
 }
 .mode-button svg {
   width: 16px;
   height: 16px;
 }
-/* Markdown: teal like the Ctrl+D marks. Custom: the accent blue. None: plain. */
-.mode-button[data-mode="markdown"] {
-  opacity: 0.85;
-  border-color: var(--scrollmark-picked);
-  color: var(--scrollmark-picked);
-}
+/* Markdown and custom: the mode colour (SPEC-042), told apart by the icon. None: plain. */
+.mode-button[data-mode="markdown"],
 .mode-button[data-mode="custom"] {
   opacity: 0.85;
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--mode-edge);
+  color: var(--mode-edge);
 }
 .mode-button[data-mode]:hover {
   opacity: 1;
 }
-/* SPEC-001 3.6: preview button, left of the highlight mode button. */
+/* SPEC-043 3.2: the four buttons are a 2x2 block. Top row: preview, highlight mode (what is
+   seen). Bottom row: link, lock (the file and its protection). */
 .preview-button {
-  right: 80px;
+  right: 48px;
+  bottom: 48px;
+}
+.link-button {
+  right: 48px;
+}
+.link-button svg {
+  width: 15px;
+  height: 15px;
+}
+.link-button[data-link="saved"] {
+  opacity: 1;
+  border-color: var(--mode-edge);
+  color: var(--mode-edge);
+}
+.link-button[data-link="unsaved"] {
+  opacity: 1;
+  border-color: var(--warning-edge);
+  color: var(--warning-edge);
 }
 .preview-button svg {
   width: 16px;
@@ -308,8 +395,8 @@ body {
 .preview-button.preview-on,
 .lock-button.lock-on {
   opacity: 1;
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--mode-edge);
+  color: var(--mode-edge);
 }
 
 /* Find / replace / go to line (SPEC-015): a small box over the top right of the text.
@@ -384,7 +471,7 @@ body {
   font: inherit;
 }
 .find-input:focus {
-  border-color: var(--accent);
+  border-color: var(--mode-edge);
 }
 .find-input.find-nomatch {
   border-color: var(--warning);
@@ -413,8 +500,8 @@ body {
   background: rgb(255 255 255 / 10%);
 }
 .find-button-on {
-  border-color: var(--accent);
-  background: rgb(0 122 204 / 30%);
+  border-color: var(--mode-edge);
+  background: color-mix(in srgb, var(--mode) 30%, transparent);
 }
 /* SPEC-036: the emphasis button is a bold italic B. */
 /* SPEC-017: suggested rest of a word. Not part of the text. */
@@ -458,7 +545,7 @@ body {
   box-sizing: border-box;
   padding: 8px 16px;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--mode-edge);
   border-radius: 4px;
   background: var(--bg-panel);
   box-shadow: 0 4px 14px rgb(0 0 0 / 50%);
@@ -471,7 +558,8 @@ body {
   transform: translateY(16px);
   transition:
     opacity var(--motion-slide) ease,
-    transform var(--motion-slide) ease;
+    transform var(--motion-slide) ease,
+    border-color var(--motion-slide) ease;
 }
 .toast-visible {
   opacity: 1;
@@ -568,15 +656,15 @@ body {
   background: rgb(255 255 255 / 10%);
 }
 .repair-button:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--mode-edge);
   outline-offset: 1px;
 }
 .repair-apply {
-  border-color: var(--accent);
-  background: rgb(0 122 204 / 30%);
+  border-color: var(--mode-edge);
+  background: color-mix(in srgb, var(--mode) 30%, transparent);
 }
 .repair-apply:hover {
-  background: rgb(0 122 204 / 45%);
+  background: color-mix(in srgb, var(--mode) 45%, transparent);
 }
 
 /* OS setting "animation effects off": change at once. */
@@ -593,7 +681,7 @@ body {
   display: flex;
   justify-content: space-between;
   height: var(--statusbar-height);
-  background: var(--accent);
+  background: var(--mode);
   color: var(--fg-on-accent);
   font-size: 12px;
   line-height: var(--statusbar-height);
@@ -601,7 +689,11 @@ body {
   white-space: nowrap;
   overflow: hidden;
 }
-/* Saving failed (SPEC-014): the whole bar turns orange until a save succeeds. */
+/* Saving failed (SPEC-014): the whole bar turns orange until a save succeeds, whatever the
+   mode colour (SPEC-042). */
+#statusbar {
+  transition: background-color var(--motion-slide) ease;
+}
 #statusbar.statusbar-error {
   background: var(--warning);
 }
@@ -702,7 +794,7 @@ button.statusbar-item:focus-visible {
   font-size: 13px;
 }
 .palette-input:focus {
-  border-color: var(--accent);
+  border-color: var(--mode-edge);
 }
 .palette-list {
   /* Eight lines. */
@@ -738,4 +830,467 @@ button.statusbar-item:focus-visible {
 .palette-empty {
   padding: 6px 10px;
   color: var(--fg-muted);
+}
+
+/* Search in all tabs (SPEC-032): a sidebar left of the text, inside the window. */
+:root {
+  --sidebar-width: min(280px, 50vw);
+}
+.search-sidebar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--sidebar-width);
+  /* Closed: parked left of the window. It slides in and pushes the text aside. */
+  margin-left: calc(-1 * var(--sidebar-width));
+  visibility: hidden;
+  border-right: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: 12px;
+  transition:
+    margin-left var(--motion-slide) ease-out,
+    visibility 0s linear var(--motion-slide);
+}
+.search-sidebar.search-open {
+  margin-left: 0;
+  visibility: visible;
+  transition:
+    margin-left var(--motion-slide) ease-out,
+    visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-sidebar,
+  .search-sidebar.search-open {
+    transition: none;
+  }
+}
+/* Toasts stay over the text, not over the list. */
+.search-shown .toasts {
+  left: calc(var(--sidebar-width) + 18px);
+}
+.search-title {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  color: var(--fg-muted);
+  user-select: none;
+}
+.search-title-text {
+  flex: 1 1 0;
+}
+.search-close {
+  font-size: 14px;
+  line-height: 1;
+}
+.search-query {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 0 4px 0 8px;
+}
+.search-query .search-input {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.search-summary {
+  flex: 0 0 auto;
+  min-height: 16px;
+  padding: 5px 10px 4px;
+  color: var(--fg-muted);
+}
+.search-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.search-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 4px;
+  color: var(--fg-text);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.search-head:hover,
+.search-row:hover {
+  background: rgb(255 255 255 / 6%);
+}
+.search-head-active .search-tabname {
+  color: var(--md-link);
+}
+.search-caret {
+  flex: 0 0 12px;
+  width: 0;
+  height: 0;
+  box-sizing: border-box;
+  border: 4px solid transparent;
+  border-top-color: var(--fg-muted);
+  border-bottom-width: 0;
+  transform: scale(0.75);
+}
+.search-folded .search-caret {
+  transform: scale(0.75) rotate(-90deg);
+}
+.search-folded .search-rows {
+  display: none;
+}
+.search-tabname {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-tabcount {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 10%);
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+.search-row {
+  display: flex;
+  gap: 8px;
+  height: 22px;
+  padding: 0 8px 0 20px;
+  outline: none;
+  line-height: 22px;
+  cursor: pointer;
+}
+.search-row:focus {
+  background: var(--bg-selection);
+}
+.search-line {
+  flex: 0 0 auto;
+  min-width: 2ch;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.search-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.search-mark {
+  background: var(--bg-find-match);
+  color: inherit;
+}
+.search-more {
+  padding: 8px 10px 12px;
+  color: var(--fg-muted);
+}
+
+/* The choice popup (SPEC-022 3.3, REQ-64): square choices over one line of description,
+   in the middle of the text area. Looks like the palette. */
+.option-popup {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgb(37 37 38 / 92%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
+  font-size: 12px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out,
+    visibility 0s linear 120ms;
+}
+.option-popup.option-open {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out,
+    visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .option-popup,
+  .option-popup.option-open {
+    transition: none;
+  }
+}
+.option-row {
+  display: flex;
+  gap: 6px;
+}
+.option-choice {
+  display: flex;
+  flex: 0 0 104px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 104px;
+  height: 88px;
+  padding: 0 3px;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  outline: none;
+  background: rgb(255 255 255 / 5%);
+  color: var(--fg-text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fade) ease,
+    border-color var(--motion-fade) ease;
+}
+.option-choice:hover {
+  background: rgb(255 255 255 / 11%);
+}
+.option-choice:focus {
+  border-color: var(--mode-edge);
+  background: rgb(255 255 255 / 11%);
+}
+.option-choice.option-disabled {
+  color: var(--fg-muted);
+  opacity: 0.45;
+  cursor: default;
+}
+.option-choice.option-disabled:hover {
+  background: rgb(255 255 255 / 5%);
+}
+/* As wide as the row of choices, never wider: the text wraps. */
+.option-note {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  margin-top: 8px;
+  padding: 6px 4px 0;
+  border-top: 1px solid var(--border);
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+/* Every description lies in the same cell, so the tallest one sets the height. */
+.option-note-line {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.option-note-line.option-note-on {
+  visibility: visible;
+}
+/* What a choice destroys for good. */
+.option-warn {
+  color: var(--warning-edge);
+  font-weight: 600;
+}
+
+/* SPEC-043 3.3: shortcut letters shown while Ctrl, Alt or Ctrl+Shift is held. They never
+   take the mouse: what lies under them can be pressed. */
+.key-hints {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms ease;
+}
+.key-hints.key-hints-on {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .key-hints {
+    transition: none;
+  }
+}
+.key-hint {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.key-hint-center {
+  transform: translate(-50%, -50%);
+}
+.key-hint-right {
+  transform: translate(0, -50%);
+}
+.key-hint-left {
+  transform: translate(-100%, -50%);
+}
+.key-hint-corner {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  transform: translate(-100%, 0);
+}
+/* Greyish and soft: the mode colour only tints the edge. The text sits in the middle both
+   ways; a single letter makes a square. */
+.key-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 16px;
+  /* Lower than a line of text: clear of the lines of a pinned row and the note over the cursor. */
+  height: 16px;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--mode-edge) 40%, rgb(125 125 130 / 70%));
+  border-radius: 4px;
+  background: rgb(66 66 72 / 80%);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 30%);
+  color: #e2e2e2;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  line-height: 1;
+}
+.key-chip-one {
+  width: 16px;
+  padding: 0;
+}
+.key-chip b {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}.key-chip-dim {
+  opacity: 0.45;
+}
+
+/* SPEC-044: the ring of actions around the mouse while Ctrl is held. Above the hints; it
+   never takes the mouse. */
+.radial-bar {
+  position: fixed;
+  /* Over the notes of the editor too (table cell, word suggestion: the editor draws its
+     tooltips at 500). */
+  z-index: 520;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.radial-bar.radial-bar-on {
+  opacity: 1;
+  transform: none;
+}
+.radial-bar svg {
+  display: block;
+  filter: drop-shadow(0 1px 5px rgb(0 0 0 / 30%));
+}
+.radial-slice {
+  fill: rgb(66 66 72 / 86%);
+  stroke: color-mix(in srgb, var(--mode-edge) 40%, rgb(125 125 130 / 70%));
+  stroke-width: 1;
+  transition: fill 80ms ease;
+}
+.radial-slice.radial-picked {
+  fill: var(--mode);
+  stroke: var(--mode-edge);
+}
+.radial-icon {
+  fill: none;
+  stroke: #e2e2e2;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.radial-dim {
+  opacity: 0.4;
+}
+/* After a pause of the mouse (typing): the outline alone, until the mouse moves. */
+.radial-icon {
+  transition: opacity 80ms ease;
+}
+.radial-outline .radial-slice {
+  fill: transparent;
+}
+.radial-outline .radial-icon {
+  opacity: 0;
+}
+.radial-outline svg {
+  filter: none;
+}
+/* SPEC-044 3.7, SPEC-045: with the mouse on a slice (or resting on a button), the text area
+   is tinted in the mode colour and a box says what it does. The box lies over the hints and is nearly opaque, so it
+   reads over any text. */
+.help-tint {
+  position: fixed;
+  z-index: 510;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--mode) 18%, transparent);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.help-card {
+  position: fixed;
+  /* Over the ring too. One sentence to a line, never wrapped: as wide as the longest. */
+  z-index: 530;
+  pointer-events: none;
+  box-sizing: border-box;
+  white-space: nowrap;
+  padding: 14px 26px 12px;
+  border: 1px solid var(--mode-edge);
+  border-radius: 8px;
+  background: rgb(28 28 32 / 96%);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
+  color: #f2f2f2;
+  font-family: var(--font-ui);
+  text-align: center;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.help-tint.help-on,
+.help-card.help-on {
+  opacity: 1;
+}
+.help-card-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+.help-card-detail {
+  margin-top: 6px;
+  color: #dcdcdc;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.help-card-how {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgb(255 255 255 / 13%);
+  color: #b8b8b8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.help-card-how b {
+  padding: 0 5px;
+  border: 1px solid rgb(125 125 130 / 70%);
+  border-radius: 4px;
+  background: rgb(66 66 72);
+  color: #e2e2e2;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .radial-bar {
+    transform: none;
+    transition: none;
+  }
+  .radial-slice,
+  .radial-icon,
+  .help-tint,
+  .help-card {
+    transition: none;
+  }
 }

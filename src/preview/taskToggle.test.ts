@@ -30,12 +30,15 @@ describe("checkbox pressed in the preview (SPEC-001 3.6)", () => {
 
 describe("preview settings (SPEC-001 3.1, 3.2)", () => {
   it("starts closed and 480 px wide", () => {
-    expect(parsePreviewSettings(undefined)).toEqual({ open: false, width: 480, side: "left" });
-    expect(parsePreviewSettings({ open: "yes", width: "wide" })).toEqual({ open: false, width: 480, side: "left" });
+    expect(parsePreviewSettings(undefined)).toEqual({ open: false, width: 480, side: "left", pinned: false });
+    expect(parsePreviewSettings({ open: "yes", width: "wide" })).toEqual({ open: false, width: 480, side: "left", pinned: false });
   });
   it("reads a saved state and turns down widths out of range", () => {
-    expect(parsePreviewSettings({ open: true, width: 612.4 })).toEqual({ open: true, width: 612, side: "left" });
-    expect(parsePreviewSettings({ open: true, width: 580, side: "right" })).toEqual({ open: true, width: 580, side: "right" });
+    expect(parsePreviewSettings({ open: true, width: 612.4 })).toEqual({ open: true, width: 612, side: "left", pinned: false });
+    expect(parsePreviewSettings({ open: true, width: 580, side: "right" })).toEqual({ open: true, width: 580, side: "right", pinned: false });
+    // 3.2: a side chosen with the button is kept without room. Anything but true means not chosen.
+    expect(parsePreviewSettings({ side: "right", pinned: true }).pinned).toBe(true);
+    expect(parsePreviewSettings({ side: "right", pinned: "yes" }).pinned).toBe(false);
     expect(parsePreviewSettings({ side: "over" }).side).toBe("left");
     expect(parsePreviewSettings({ open: true, width: 10 }).width).toBe(480);
   });

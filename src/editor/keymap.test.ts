@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchGlobalShortcut, type ShortcutKey } from "./keymap";
+import { hintGroup, matchGlobalShortcut, type ShortcutKey } from "./keymap";
 
 const press = (key: string, code: string, mods: Partial<ShortcutKey> = {}): ShortcutKey => ({
   key,
@@ -42,6 +42,14 @@ describe("matchGlobalShortcut", () => {
     expect(matchGlobalShortcut(press("s", "KeyS", { ctrlKey: true, shiftKey: true }))).toBeNull();
   });
 
+  it("maps Ctrl+O to opening a file, also in 한글 input mode (SPEC-038)", () => {
+    expect(matchGlobalShortcut(press("o", "KeyO", { ctrlKey: true }))).toEqual({ type: "openFile" });
+    expect(matchGlobalShortcut(press("ㅐ", "KeyO", { ctrlKey: true }))).toEqual({ type: "openFile" });
+    expect(matchGlobalShortcut(press("o", "", { ctrlKey: true }))).toEqual({ type: "openFile" });
+    expect(matchGlobalShortcut(press("o", "KeyO", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("o", "KeyO"))).toBeNull();
+  });
+
   it("maps Ctrl with +, - and 0 to font size changes", () => {
     const ctrl = { ctrlKey: true };
     const larger = { type: "fontSize", change: 1 };
@@ -67,12 +75,21 @@ describe("matchGlobalShortcut", () => {
     expect(matchGlobalShortcut(press("=", "Equal"))).toBeNull();
   });
 
-  it("maps Ctrl+Shift+T to always on top, also in 한글 input mode", () => {
+  it("maps Ctrl+Shift+F to the search in all tabs, apart from Ctrl+F", () => {
     const mods = { ctrlKey: true, shiftKey: true };
-    expect(matchGlobalShortcut(press("T", "KeyT", mods))).toEqual({ type: "toggleOnTop" });
-    expect(matchGlobalShortcut(press("ㅆ", "KeyT", mods))).toEqual({ type: "toggleOnTop" });
-    expect(matchGlobalShortcut(press("T", "", mods))).toEqual({ type: "toggleOnTop" });
-    expect(matchGlobalShortcut(press("t", "KeyT", { ctrlKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("F", "KeyF", mods))).toEqual({ type: "searchTabs" });
+    expect(matchGlobalShortcut(press("ㄹ", "KeyF", mods))).toEqual({ type: "searchTabs" });
+    expect(matchGlobalShortcut(press("f", "KeyF", { ctrlKey: true }))).toEqual({ type: "find" });
+  });
+
+  it("maps Ctrl+P to always on top, also in 한글 input mode (SPEC-043 3.1)", () => {
+    const mods = { ctrlKey: true };
+    expect(matchGlobalShortcut(press("p", "KeyP", mods))).toEqual({ type: "toggleOnTop" });
+    expect(matchGlobalShortcut(press("ㅔ", "KeyP", mods))).toEqual({ type: "toggleOnTop" });
+    expect(matchGlobalShortcut(press("p", "", mods))).toEqual({ type: "toggleOnTop" });
+    // The key it had before, and Ctrl+Shift+P (kept for the command window, SPEC-040).
+    expect(matchGlobalShortcut(press("T", "KeyT", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("P", "KeyP", { ctrlKey: true, shiftKey: true }))).toBeNull();
   });
 
   it("maps the find shortcuts", () => {
@@ -81,8 +98,6 @@ describe("matchGlobalShortcut", () => {
     expect(matchGlobalShortcut(press("g", "KeyG", { ctrlKey: true }))).toEqual({ type: "gotoLine" });
     expect(matchGlobalShortcut(press("F3", "F3"))).toEqual({ type: "findNext" });
     expect(matchGlobalShortcut(press("F3", "F3", { shiftKey: true }))).toEqual({ type: "findPrev" });
-    // Ctrl+Shift+F is kept for the all-tabs search (SPEC-032).
-    expect(matchGlobalShortcut(press("F", "KeyF", { ctrlKey: true, shiftKey: true }))).toBeNull();
   });
 
   it("maps Ctrl+' to the preview, also in 한글 input mode (SPEC-001)", () => {
@@ -111,15 +126,43 @@ describe("matchGlobalShortcut", () => {
   });
 
   it("maps Ctrl+H to replace (SPEC-015 3.2)", () => {
-    expect(matchGlobalShortcut(press("h", "KeyH", { ctrlKey: true }))).toEqual({ type: "replace" });
-    expect(matchGlobalShortcut(press("ㅗ", "KeyH", { ctrlKey: true }))).toEqual({ type: "replace" });
+    // SPEC-022: Ctrl+H marks a line now; it is an editor key, not a window shortcut.
+    expect(matchGlobalShortcut(press("h", "KeyH", { ctrlKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("ㅗ", "KeyH", { ctrlKey: true }))).toBeNull();
     expect(matchGlobalShortcut(press("h", "KeyH", { ctrlKey: true, shiftKey: true }))).toBeNull();
   });
 
-  it("maps Ctrl+L to the tab lock (SPEC-031)", () => {
-    expect(matchGlobalShortcut(press("l", "KeyL", { ctrlKey: true }))).toEqual({ type: "toggleLock" });
-    expect(matchGlobalShortcut(press("ㅣ", "KeyL", { ctrlKey: true }))).toEqual({ type: "toggleLock" });
+  it("maps Alt+L to the tab lock and Ctrl+L to the link button (SPEC-043 3.1)", () => {
+    expect(matchGlobalShortcut(press("l", "KeyL", { altKey: true }))).toEqual({ type: "toggleLock" });
+    expect(matchGlobalShortcut(press("ㅣ", "KeyL", { altKey: true }))).toEqual({ type: "toggleLock" });
+    expect(matchGlobalShortcut(press("l", "", { altKey: true }))).toEqual({ type: "toggleLock" });
+    expect(matchGlobalShortcut(press("l", "KeyL", { altKey: true, shiftKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("l", "KeyL", { ctrlKey: true }))).toEqual({ type: "linkButton" });
+    expect(matchGlobalShortcut(press("ㅣ", "KeyL", { ctrlKey: true }))).toEqual({ type: "linkButton" });
     expect(matchGlobalShortcut(press("l", "KeyL", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("l", "KeyL", { ctrlKey: true, altKey: true }))).toBeNull();
+  });
+
+  it("maps Alt+' to the highlight mode and Alt+R to the repair (SPEC-043 3.1)", () => {
+    expect(matchGlobalShortcut(press("'", "Quote", { altKey: true }))).toEqual({ type: "highlightMode" });
+    expect(matchGlobalShortcut(press("'", "", { altKey: true }))).toEqual({ type: "highlightMode" });
+    expect(matchGlobalShortcut(press("'", "Quote", { ctrlKey: true }))).toEqual({ type: "preview" });
+    expect(matchGlobalShortcut(press("r", "KeyR", { altKey: true }))).toEqual({ type: "repair" });
+    expect(matchGlobalShortcut(press("ㄱ", "KeyR", { altKey: true }))).toEqual({ type: "repair" });
+    expect(matchGlobalShortcut(press("r", "", { altKey: true }))).toEqual({ type: "repair" });
+    expect(matchGlobalShortcut(press("R", "KeyR", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("r", "KeyR", { ctrlKey: true }))).toBeNull();
+  });
+  it("names the hints of the modifiers held (SPEC-043 3.3)", () => {
+    const held = (ctrlKey: boolean, altKey: boolean, shiftKey: boolean) => hintGroup({ ctrlKey, altKey, shiftKey });
+    expect(held(true, false, false)).toBe("ctrl");
+    expect(held(false, true, false)).toBe("alt");
+    expect(held(true, false, true)).toBeNull();
+    expect(held(true, true, true)).toBeNull();
+    expect(held(true, true, false)).toBe("ctrlAlt");
+    expect(held(false, false, true)).toBeNull();
+    expect(held(false, true, true)).toBeNull();
+    expect(held(false, false, false)).toBeNull();
   });
 
   it("maps Alt+Left and Alt+Right to location back and forward (SPEC-033)", () => {

@@ -18,6 +18,7 @@ import { clampFontSize, DEFAULT_FONT_SIZE } from "./fontSize";
 import { DEFAULT_HIGHLIGHT_MODE, type HighlightMode } from "./highlightMode";
 import { buildKeymap } from "./keymap";
 import { pasteLineBreaks } from "./lineBreaks";
+import { gutterContextMenu, gutterMouseDown } from "./lineMarks";
 import { startLineSelect } from "./lineSelect";
 import { markdownHighlight, markdownLanguage } from "./markdownLanguage";
 import { typedWrap } from "./markdownWrap";
@@ -77,6 +78,63 @@ const editorTheme = EditorView.theme(
     ".cm-scrollMark-rest": { backgroundColor: "var(--scrollmark-rest)" },
     ".cm-scrollMark-picked": { backgroundColor: "var(--scrollmark-picked)" },
     ".cm-scrollMark-find": { backgroundColor: "var(--scrollmark-find)" },
+    ".cm-scrollMark-line": { backgroundColor: "var(--scrollmark-line)" },
+    // SPEC-022 3.1: a marked line. The number cell in the mark colour, the text line in a
+    // fainter one. Painted as an image so that it lies over the active line colour.
+    ".cm-markedLine": {
+      backgroundImage: "linear-gradient(var(--bg-line-mark), var(--bg-line-mark))",
+    },
+    ".cm-lineNumbers .cm-markedGutter": {
+      backgroundColor: "var(--bg-line-mark-number)",
+      color: "var(--fg-line-mark-number)",
+    },
+    // SPEC-022 3.2: a pinned line has a thin line above and below, from the number on.
+    ".cm-pinnedLine, .cm-lineNumbers .cm-pinnedGutter": {
+      boxShadow: "inset 0 1px 0 var(--pin-line), inset 0 -1px 0 var(--pin-line)",
+    },
+    // The band of pinned lines that were scrolled past.
+    ".cm-pinBand": {
+      position: "absolute",
+      top: "0",
+      left: "0",
+      right: "10px",
+      zIndex: "4",
+      overflow: "hidden",
+      // A little greyer than the text area, so the band is not taken for a line of the text.
+      backgroundColor: "var(--bg-pin-band)",
+      borderBottom: "1px solid var(--pin-line)",
+      boxShadow: "0 3px 8px rgb(0 0 0 / 40%)",
+      fontFamily: "var(--font-mono)",
+      lineHeight: "1.5",
+    },
+    // The nearest pinned line further down, as one row at the bottom. Under the buttons of
+    // the bottom right corner (z-index 4), and its text ends before them.
+    ".cm-pinBand-lower": {
+      top: "auto",
+      bottom: "0",
+      zIndex: "3",
+      borderBottom: "none",
+      borderTop: "1px solid var(--pin-line)",
+      boxShadow: "0 -3px 8px rgb(0 0 0 / 40%)",
+    },
+    ".cm-pinBand-lower .cm-pinRow-text": { paddingRight: "72px" },
+    ".cm-pinRow": { display: "flex", cursor: "pointer", whiteSpace: "pre" },
+    ".cm-pinRow:hover": { backgroundColor: "var(--bg-active-line)" },
+    ".cm-pinRow-number": {
+      flex: "0 0 auto",
+      boxSizing: "border-box",
+      padding: "0 12px 0 16px",
+      color: "var(--fg-line-active)",
+      textAlign: "right",
+    },
+    ".cm-pinRow-text": {
+      flex: "1 1 0",
+      // Where the text of a line starts (the padding of a line).
+      paddingLeft: "6px",
+      minWidth: "0",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+    },
     // SPEC-015: find matches, and the one the cursor is on.
     ".cm-findMatch": { backgroundColor: "var(--bg-find-match)" },
     ".cm-findMatch-current": {
@@ -177,6 +235,8 @@ export interface EditorOptions {
   suggestLanguages?: SuggestLanguages;
   /** Initial font size in px (default 14). */
   fontSize?: number;
+  /** Ctrl+Z with nothing left to undo; true when it was taken (SPEC-038 3.8). */
+  onUndoAtStart?: () => boolean;
   /** Extensions owned by other modules (for example the find highlight, SPEC-015). */
   extensions?: Extension[];
 }
@@ -248,7 +308,11 @@ export function createEditor(options: EditorOptions): Editor {
     // SPEC-009 3.2: click or drag on the line numbers selects whole lines.
     lineNumbers({
       domEventHandlers: {
-        mousedown: (view, line, event) => startLineSelect(view, line.from, event as MouseEvent),
+        // SPEC-022: the second press of a double click marks the line; a right click opens
+        // the choices for it.
+        mousedown: (view, line, event) =>
+          gutterMouseDown(view, line.from, event as MouseEvent) || startLineSelect(view, line.from, event as MouseEvent),
+        contextmenu: (view, line, event) => gutterContextMenu(view, line.from, event),
       },
     }),
     highlightActiveLine(),
@@ -296,6 +360,7 @@ export function createEditor(options: EditorOptions): Editor {
           toggleLineWrap();
           return true;
         },
+        undoAtStart: () => options.onUndoAtStart?.() ?? false,
       }),
     ),
     editorTheme,

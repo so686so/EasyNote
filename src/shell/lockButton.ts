@@ -28,7 +28,6 @@ export function createLockButton(onToggle: () => void): LockButton {
     element.classList.toggle("lock-on", on);
     element.innerHTML = on ? CLOSED : OPEN;
     const label = on ? "탭 잠금 해제" : "탭 잠금";
-    element.title = `${label} (Ctrl+L)`;
     element.setAttribute("aria-label", label);
     element.setAttribute("aria-pressed", String(on));
   };

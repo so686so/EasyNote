@@ -26,14 +26,18 @@ pub struct Rect {
 pub enum Side {
     Left,
     Right,
-    /// No room on either side: over the main window, at the left edge of the screen.
+    /// No room: over the main window, at the left edge of the screen.
     Over,
+    /// No room: over the main window, at the right edge of the screen.
+    #[serde(rename = "over-right")]
+    OverRight,
 }
 
-/// SPEC-001 3.2: where the preview goes. On the side the user chose when it fits on the screen
-/// there, else on the other side, else over the main window at the left edge of the screen.
-/// Always as tall as the main window.
-pub fn place(main: Rect, screen: Rect, width: u32, prefer: Side) -> (Rect, Side) {
+/// SPEC-001 3.2: where the preview goes. Outside the main window on the preferred side when
+/// it fits on the screen there. Without room: on the other side, unless the user chose the
+/// side with the button (`pinned`); else over the main window, at the screen edge of the
+/// preferred side. Always as tall as the main window.
+pub fn place(main: Rect, screen: Rect, width: u32, prefer: Side, pinned: bool) -> (Rect, Side) {
     let width_i = width as i64;
     let main_left = main.x as i64;
     let main_right = main_left + main.width as i64;
@@ -42,8 +46,34 @@ pub fn place(main: Rect, screen: Rect, width: u32, prefer: Side) -> (Rect, Side)
     let left = (main_left - width_i >= screen_left).then_some((main_left - width_i, Side::Left));
     let right = (main_right + width_i <= screen_right).then_some((main_right, Side::Right));
     let (first, second) = if prefer == Side::Right { (right, left) } else { (left, right) };
-    let (x, side) = first.or(second).unwrap_or((screen_left, Side::Over));
+    let over = if prefer == Side::Right {
+        (screen_right - width_i, Side::OverRight)
+    } else {
+        (screen_left, Side::Over)
+    };
+    let (x, side) = first.or(if pinned { None } else { second }).unwrap_or(over);
     (Rect { x: x as i32, y: main.y, width, height: main.height }, side)
+}
+
+/// SPEC-001 3.2: the button moves the preview to the other side of where it is now.
+pub fn flip_target(now: Option<Side>, prefer: Side) -> Side {
+    let on_right = match now {
+        Some(Side::Right) | Some(Side::OverRight) => true,
+        Some(_) => false,
+        None => prefer == Side::Right,
+    };
+    if on_right {
+        Side::Left
+    } else {
+        Side::Right
+    }
+}
+
+/// SPEC-001 3.2: the wide preview reaches from its own place over the whole main window.
+pub fn widen(preview: Rect, main: Rect) -> Rect {
+    let left = (preview.x as i64).min(main.x as i64);
+    let right = (preview.x as i64 + preview.width as i64).max(main.x as i64 + main.width as i64);
+    Rect { x: left as i32, width: (right - left) as u32, ..preview }
 }
 
 /// SPEC-001 3.2: 320 px up to half of the screen (logical pixels).
@@ -56,13 +86,23 @@ pub struct Preview {
     width: Mutex<u32>,
     /// The side the user chose.
     prefer: Mutex<Side>,
+    /// The side was chosen with the button: it is kept even without room there.
+    pinned: Mutex<bool>,
     /// The side it is on now.
     side: Mutex<Option<Side>>,
+    /// Wide, over the main window too. Never remembered: a new window starts narrow.
+    wide: Mutex<bool>,
 }
 
 impl Default for Preview {
     fn default() -> Self {
-        Self { width: Mutex::new(DEFAULT_WIDTH), prefer: Mutex::new(Side::Left), side: Mutex::new(None) }
+        Self {
+            width: Mutex::new(DEFAULT_WIDTH),
+            prefer: Mutex::new(Side::Left),
+            pinned: Mutex::new(false),
+            side: Mutex::new(None),
+            wide: Mutex::new(false),
+        }
     }
 }
 
@@ -214,8 +254,10 @@ pub fn relayout(app: &AppHandle) -> Option<Side> {
     let state = app.state::<Preview>();
     let logical = clamp_width(*state.width.lock().unwrap(), (screen.width as f64 / scale) as u32);
     let prefer = *state.prefer.lock().unwrap();
-    let (rect, side) = place(frame, screen, (logical as f64 * scale).round() as u32, prefer);
-    set_bounds(&preview, rect);
+    let pinned = *state.pinned.lock().unwrap();
+    let (rect, side) = place(frame, screen, (logical as f64 * scale).round() as u32, prefer, pinned);
+    let wide = *state.wide.lock().unwrap();
+    set_bounds(&preview, if wide { widen(rect, frame) } else { rect });
 
     let mut last = state.side.lock().unwrap();
     if *last != Some(side) {
@@ -235,15 +277,17 @@ fn is_app_page(url: &tauri::Url) -> bool {
 ///
 /// Async on purpose: building a window inside a synchronous command deadlocks on Windows.
 #[tauri::command]
-pub async fn open_preview(app: AppHandle, width: u32, side: Side) -> Result<(), String> {
+pub async fn open_preview(app: AppHandle, width: u32, side: Side, pinned: bool) -> Result<(), String> {
     if app.get_webview_window(LABEL).is_some() {
         return Ok(());
     }
     let main = app.get_webview_window(MAIN).ok_or("no main window")?;
     let state = app.state::<Preview>();
     *state.width.lock().unwrap() = width.max(MIN_WIDTH);
-    *state.prefer.lock().unwrap() = side;
+    *state.prefer.lock().unwrap() = if side == Side::Right { Side::Right } else { Side::Left };
+    *state.pinned.lock().unwrap() = pinned;
     *state.side.lock().unwrap() = None;
+    *state.wide.lock().unwrap() = false;
 
     let window = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("preview.html".into()))
         .title("LucidNote 미리보기")
@@ -291,11 +335,35 @@ pub fn close_preview(app: AppHandle) {
     }
 }
 
-/// SPEC-001 3.6: the user chose the other side of the main window.
+/// SPEC-001 3.2: the button of the strip. The preview goes to the other side of where it is
+/// now and stays on that side from then on, over the main window when there is no room.
+/// Returns the side that is now the chosen one.
 #[tauri::command]
-pub fn set_preview_side(app: AppHandle, side: Side) {
-    *app.state::<Preview>().prefer.lock().unwrap() = side;
+pub fn flip_preview(app: AppHandle) -> Side {
+    let target = {
+        let state = app.state::<Preview>();
+        let now = *state.side.lock().unwrap();
+        let mut prefer = state.prefer.lock().unwrap();
+        let target = flip_target(now, *prefer);
+        *prefer = target;
+        *state.pinned.lock().unwrap() = true;
+        target
+    };
     relayout(&app);
+    target
+}
+
+/// SPEC-001 3.2: the wide button of the strip. Returns whether the preview is wide now.
+#[tauri::command]
+pub fn toggle_preview_wide(app: AppHandle) -> bool {
+    let wide = {
+        let state = app.state::<Preview>();
+        let mut wide = state.wide.lock().unwrap();
+        *wide = !*wide;
+        *wide
+    };
+    relayout(&app);
+    wide
 }
 
 /// Sets the width (logical pixels) while the outer edge is dragged. Returns the width in use.
@@ -347,16 +415,16 @@ mod tests {
 
     #[test]
     fn goes_left_of_the_main_window_when_there_is_room() {
-        let (rect, side) = place(main_at(600, 1000), SCREEN, 480, Side::Left);
+        let (rect, side) = place(main_at(600, 1000), SCREEN, 480, Side::Left, false);
         assert_eq!(side, Side::Left);
         assert_eq!(rect, Rect { x: 120, y: 100, width: 480, height: 700 });
         // Exactly enough room still counts.
-        assert_eq!(place(main_at(480, 1000), SCREEN, 480, Side::Left).1, Side::Left);
+        assert_eq!(place(main_at(480, 1000), SCREEN, 480, Side::Left, false).1, Side::Left);
     }
 
     #[test]
     fn goes_right_when_the_left_would_leave_the_screen() {
-        let (rect, side) = place(main_at(100, 1000), SCREEN, 480, Side::Left);
+        let (rect, side) = place(main_at(100, 1000), SCREEN, 480, Side::Left, false);
         assert_eq!(side, Side::Right);
         assert_eq!(rect.x, 1100);
         assert_eq!((rect.y, rect.height), (100, 700));
@@ -364,19 +432,22 @@ mod tests {
 
     #[test]
     fn overlaps_at_the_screen_edge_when_neither_side_has_room() {
-        let (rect, side) = place(main_at(0, 1920), SCREEN, 480, Side::Left);
+        let (rect, side) = place(main_at(0, 1920), SCREEN, 480, Side::Left, false);
         assert_eq!(side, Side::Over);
         assert_eq!(rect.x, 0);
-        assert_eq!(place(main_at(300, 1500), SCREEN, 480, Side::Right).1, Side::Over);
+        // Preferring the right: at the right edge of the screen.
+        let (rect, side) = place(main_at(300, 1500), SCREEN, 480, Side::Right, false);
+        assert_eq!(side, Side::OverRight);
+        assert_eq!(rect.x, 1440);
     }
 
     #[test]
     fn goes_to_the_side_the_user_chose_when_there_is_room() {
-        let (rect, side) = place(main_at(600, 800), SCREEN, 480, Side::Right);
+        let (rect, side) = place(main_at(600, 800), SCREEN, 480, Side::Right, false);
         assert_eq!(side, Side::Right);
         assert_eq!(rect.x, 1400);
         // No room on the right: the left side after all.
-        let (rect, side) = place(main_at(600, 1000), SCREEN, 480, Side::Right);
+        let (rect, side) = place(main_at(600, 1000), SCREEN, 480, Side::Right, false);
         assert_eq!(side, Side::Left);
         assert_eq!(rect.x, 120);
     }
@@ -385,12 +456,54 @@ mod tests {
     fn uses_the_monitor_the_main_window_is_on() {
         // A second monitor to the left of the first one.
         let second = Rect { x: -1920, y: 0, width: 1920, height: 1040 };
-        let (rect, side) = place(main_at(-1800, 1000), second, 480, Side::Left);
+        let (rect, side) = place(main_at(-1800, 1000), second, 480, Side::Left, false);
         assert_eq!(side, Side::Right);
         assert_eq!(rect.x, -800);
-        let (rect, side) = place(main_at(-1200, 1000), second, 480, Side::Left);
+        let (rect, side) = place(main_at(-1200, 1000), second, 480, Side::Left, false);
         assert_eq!(side, Side::Left);
         assert_eq!(rect.x, -1680);
+    }
+
+    #[test]
+    fn a_side_chosen_with_the_button_is_kept_without_room() {
+        // No room on the right, room on the left: stays right, over the main window.
+        let (rect, side) = place(main_at(600, 1000), SCREEN, 480, Side::Right, true);
+        assert_eq!(side, Side::OverRight);
+        assert_eq!(rect, Rect { x: 1440, y: 100, width: 480, height: 700 });
+        // No room on the left, room on the right: stays left, at the screen edge.
+        let (rect, side) = place(main_at(100, 1000), SCREEN, 480, Side::Left, true);
+        assert_eq!(side, Side::Over);
+        assert_eq!(rect.x, 0);
+        // With room it sits outside, as always.
+        assert_eq!(place(main_at(600, 800), SCREEN, 480, Side::Right, true).1, Side::Right);
+        assert_eq!(place(main_at(600, 800), SCREEN, 480, Side::Left, true).1, Side::Left);
+        // On a second monitor the edge is that of its own screen.
+        let second = Rect { x: -1920, y: 0, width: 1920, height: 1040 };
+        assert_eq!(place(main_at(-1800, 1700), second, 480, Side::Right, true).0.x, -480);
+    }
+
+    #[test]
+    fn the_button_goes_to_the_other_side_of_where_the_preview_is() {
+        assert_eq!(flip_target(Some(Side::Left), Side::Left), Side::Right);
+        assert_eq!(flip_target(Some(Side::Right), Side::Right), Side::Left);
+        // Shown on the right for lack of room on the chosen left: the button goes left.
+        assert_eq!(flip_target(Some(Side::Right), Side::Left), Side::Left);
+        assert_eq!(flip_target(Some(Side::Over), Side::Left), Side::Right);
+        assert_eq!(flip_target(Some(Side::OverRight), Side::Right), Side::Left);
+        assert_eq!(flip_target(None, Side::Right), Side::Left);
+    }
+
+    #[test]
+    fn the_wide_preview_covers_the_main_window_too() {
+        let main = main_at(600, 1000);
+        // Beside the main window: its own width plus that of the main window.
+        let (left, _) = place(main, SCREEN, 480, Side::Left, false);
+        assert_eq!(widen(left, main), Rect { x: 120, y: 100, width: 1480, height: 700 });
+        let (right, _) = place(main_at(300, 800), SCREEN, 480, Side::Right, false);
+        assert_eq!(widen(right, main_at(300, 800)), Rect { x: 300, y: 100, width: 1280, height: 700 });
+        // Lying over it at the screen edge: both windows together.
+        let (over, _) = place(main, SCREEN, 480, Side::Right, true);
+        assert_eq!(widen(over, main), Rect { x: 600, y: 100, width: 1320, height: 700 });
     }
 
     #[test]
