@@ -28,6 +28,14 @@ public static class W {
 }
 '@
 [void][W]::SetProcessDPIAware()
+# Per-monitor awareness for this thread: with monitors of different scale, a process that is
+# only system-aware sees the other monitor's coordinates stretched (a 1920 px wide monitor at
+# 100 % next to a 125 % one shows up 2400 px wide), and moves and drags land short.
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class Dpi { [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context); }
+"@
+[void][Dpi]::SetThreadDpiAwarenessContext([IntPtr](-4))
 $dir = Join-Path $env:APPDATA "com.lucidnote.app\session"
 $script:p = $null
 
@@ -110,7 +118,9 @@ public static class W2 { [DllImport("user32.dll")] public static extern bool Mov
 "@
 # Keep the window in the top left, clear of notification popups in the screen corner
 # (an antivirus popup there once swallowed a scripted click).
-function Park($w = 1000, $h = 800) { [void][W2]::MoveWindow($script:p.MainWindowHandle, 20, 20, $w, $h, $true); Start-Sleep -Milliseconds 500 }
+# The size is in CSS px (multiplied by the scale of the monitor), so that the points a scenario
+# clicks are the same on a 100 % and a 125 % screen.
+function Park($w = 1000, $h = 800) { $u = [W]::GetDpiForWindow($script:p.MainWindowHandle) / 96.0; [void][W2]::MoveWindow($script:p.MainWindowHandle, 20, 20, [int]($w * $u), [int]($h * $u), $true); Start-Sleep -Milliseconds 500 }
 # The text area is translucent: a black window behind keeps other windows out of screenshots.
 function Show-Backdrop {
   $script:backdrop = New-Object Windows.Forms.Form
@@ -135,7 +145,7 @@ function Click-Mode {
   $c = New-Object W+RECT; [void][W]::GetClientRect($h, [ref]$c)
   $o = New-Object W+POINT; [void][W]::ClientToScreen($h, [ref]$o)
   $scale = [W]::GetDpiForWindow($h) / 96.0
-  [void][W]::SetCursorPos([int]($o.X + $c.R - 61 * $scale), [int]($o.Y + $c.B - 51 * $scale)); Start-Sleep -Milliseconds 200
+  [void][W]::SetCursorPos([int]($o.X + $c.R - 29 * $scale), [int]($o.Y + $c.B - 83 * $scale)); Start-Sleep -Milliseconds 200
   [W]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); [W]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 600
 }
 function Mode { $j = [IO.File]::ReadAllText((Join-Path $dir "session.json")); if ($j -match '"highlightMode"\s*:\s*"(\w+)"') { $Matches[1] } else { "<none>" } }

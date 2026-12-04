@@ -111,9 +111,9 @@ Palette; Send-Keys "^{TAB}" 600; Send-Keys "q" 300
 Expect "005 AC-13 Ctrl+Tab closes the palette and switches" (Saved 3) "q"
 
 # SPEC-005 AC-12: a locked tab: no palette, a notice.
-Send-Keys "^l" 500; Palette
+Send-Keys "%l" 500; Palette
 Full-Shot "p7-locked.png"
-Send-Keys "table" 300; Send-Keys "{ENTER}" 300; Send-Keys "^l" 500
+Send-Keys "table" 300; Send-Keys "{ENTER}" 300; Send-Keys "%l" 500
 Expect "005 AC-12 locked tab unchanged" (Saved 3) "q"
 
 # SPEC-007: in 한글 input mode the keys of "table 2 1" find the table.

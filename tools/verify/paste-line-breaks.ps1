@@ -1,4 +1,4 @@
-# Scenario (SPEC-002): line breaks of pasted text. The clipboard is filled by the script,
+﻿# Scenario (SPEC-002): line breaks of pasted text. The clipboard is filled by the script,
 # pasted with Ctrl+V, and the result is read back from the saved tab text (Ctrl+S).
 param([string]$Exe, [string]$ShotDir)
 . (Join-Path $PSScriptRoot "lib.ps1")
@@ -42,10 +42,10 @@ Paste "A${CR}${LF}B${CR}${LF}C"
 Expect "AC-8 one line per cursor" (Saved 2) "A${LF}B${LF}C"
 
 # AC-9: a locked tab refuses the paste.
-Send-Keys "^{TAB}" 600; Send-Keys "^l" 500; Paste "nope${CR}${LF}nope"
+Send-Keys "^{TAB}" 600; Send-Keys "%l" 500; Paste "nope${CR}${LF}nope"
 [void][W]::SetCursorPos(1300, 950); Start-Sleep -Milliseconds 200
 Full-Shot "l2-locked.png"
-Send-Keys "^l" 500
+Send-Keys "%l" 500
 Expect "AC-9 locked tab unchanged" (Saved 3) "locked text"
 
 # AC-10: about 1 MB of CRLF text.

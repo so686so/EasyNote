@@ -55,7 +55,7 @@ Send-Keys "^z" 400
 Send-Keys "^{HOME}" 200; Send-Keys "^f" 500; Send-Keys "apple" 600; Away
 Full-Shot "e2-apple-in-emphasis.png"
 # AC-6: replace all changes the two emphasised ones only.
-Send-Keys "^h" 400; Send-Keys "pear" 300; Send-Keys "^%{ENTER}" 700
+Send-Keys "%{DOWN}" 400; Send-Keys "pear" 300; Send-Keys "^%{ENTER}" 700
 Full-Shot "e3-replaced.png"
 $t = Saved 1
 Check "AC-6 only emphasised apple replaced" ($t.Contains("**pear** x *pear*") -and $t.Contains("plain apple text") -and $t.Contains("two* and apple"))
@@ -65,7 +65,7 @@ $t = Saved 1
 Check "AC-6 one undo restores" ($t.Contains("**apple** x *apple*"))
 
 # AC-7: empty text: replace and replace all do nothing.
-Send-Keys "^f" 400; Send-Keys "{DEL}" 400; Send-Keys "^h" 300; Send-Keys "zzz" 300
+Send-Keys "^f" 400; Send-Keys "{DEL}" 400; Send-Keys "%{DOWN}" 300; Send-Keys "zzz" 300
 Send-Keys "{ENTER}" 400; Send-Keys "^%{ENTER}" 500
 $t = Saved 1
 Check "AC-7 nothing replaced with an empty text" (-not $t.Contains("zzz") -and $t.Contains("***both***"))

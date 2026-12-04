@@ -48,8 +48,8 @@ Send-Keys "{TAB}" 400; Send-Keys "+{TAB}" 400; Send-Keys "Z" 300; Send-Keys "{TA
 Expect "AC-4 Shift+Tab goes back, also to the row above" (Saved 2) (Lines "| Z   | b   |" "| --- | --- |" "| Y   | 2   |")
 
 # AC-13: a locked tab. AC-6: alignment marks.
-Send-Keys "^{TAB}" 600; Send-Keys "^l" 500; Send-Keys "^{HOME}" 300; Send-Keys "{RIGHT}{RIGHT}" 300
-Send-Keys "{TAB}" 400; Send-Keys "{ENTER}" 400; Send-Keys "^l" 500
+Send-Keys "^{TAB}" 600; Send-Keys "%l" 500; Send-Keys "^{HOME}" 300; Send-Keys "{RIGHT}{RIGHT}" 300
+Send-Keys "{TAB}" 400; Send-Keys "{ENTER}" 400; Send-Keys "%l" 500
 Expect "AC-13 locked tab unchanged" (Saved 3) $t3
 Send-Keys "{TAB}" 500; Away
 Full-Shot "t4-alignment-marks.png"

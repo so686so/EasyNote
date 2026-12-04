@@ -82,9 +82,9 @@ $t = Saved 4
 Check "AC-9 syllable with a lost byte kept, the rest repaired -> $t" ($t.StartsWith("안") -and $t.EndsWith("하 $LOST") -and $t.Contains("?"))
 
 # AC-10: a locked tab.
-Send-Keys "^{TAB}" 600; Send-Keys "^l" 500; Send-Keys "^{HOME}" 300; Click-Repair; Away
+Send-Keys "^{TAB}" 600; Send-Keys "%l" 500; Send-Keys "^{HOME}" 300; Click-Repair; Away
 Full-Shot "m8-locked.png"
-Send-Keys "^l" 500
+Send-Keys "%l" 500
 Expect "AC-10 locked tab unchanged" (Saved 5) (A '잠금')
 
 # AC-13: about 1 MB, broken text on every tenth line, paragraphs of five lines.

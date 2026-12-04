@@ -73,7 +73,7 @@ Send-Keys "^{HOME}" 300; Send-Keys "{DOWN}" 300; Send-Keys "^v" 600
 Expect "AC-10 code block: pasted as it is" (Saved 4) (Lines '```' "이름${TAB}수량${TAB}비고" "사과${TAB}3${TAB}빨강" "바나나${TAB}12" "" '```')
 
 # AC-11: a locked tab. AC-12: 1,000 rows.
-Send-Keys "^{TAB}" 600; Send-Keys "^l" 500; Send-Keys "^v" 600; Send-Keys "^l" 500
+Send-Keys "^{TAB}" 600; Send-Keys "%l" 500; Send-Keys "^v" 600; Send-Keys "%l" 500
 Expect "AC-11 locked tab unchanged" (Saved 5) "잠긴 글"
 $big = (@("번호${TAB}이름${TAB}값") + (1..1000 | ForEach-Object { "$_${TAB}항목 $_${TAB}value $_" })) -join $CRLF
 Clip $big

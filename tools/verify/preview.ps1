@@ -60,7 +60,11 @@ function Wait-Preview([bool]$shown, $ms = 6000) {
   $t = $sw.ElapsedMilliseconds; Start-Sleep -Milliseconds 500; $t
 }
 function Scale { [W]::GetDpiForWindow((Main)) / 96.0 }
-function Place($x, $y, $w, $h) { [void][W2]::MoveWindow((Main), $x, $y, $w, $h, $true); Start-Sleep -Milliseconds 700 }
+function Place-Raw($x, $y, $w, $h) { [void][W2]::MoveWindow((Main), $x, $y, $w, $h, $true); Start-Sleep -Milliseconds 700 }
+# In CSS px of the first monitor, so the same layout fits at 100 % and at 125 % scale (a
+# 1920 px wide screen is only 1536 CSS px wide at 125 %).
+$script:unit = 1.0
+function Place($x, $y, $w, $h) { $u = $script:unit; Place-Raw ([int]($x * $u)) ([int]($y * $u)) ([int]($w * $u)) ([int]($h * $u)) }
 function Rect-Text($r) { "{0},{1} {2}x{3}" -f $r.L, $r.T, ($r.R - $r.L), ($r.B - $r.T) }
 # Which side the preview is on, and whether it sits flush against the main window.
 function Side {
@@ -86,7 +90,8 @@ function Click-Button {
   $c = New-Object W+RECT; [void][W]::GetClientRect($h, [ref]$c)
   $o = New-Object W+POINT; [void][W]::ClientToScreen($h, [ref]$o)
   $s = Scale
-  [void][W]::SetCursorPos([int]($o.X + $c.R - 93 * $s), [int]($o.Y + $c.B - 51 * $s)); Start-Sleep -Milliseconds 300
+  # Top left of the block of four buttons (SPEC-038, SPEC-043).
+  [void][W]::SetCursorPos([int]($o.X + $c.R - 61 * $s), [int]($o.Y + $c.B - 83 * $s)); Start-Sleep -Milliseconds 300
   Click
 }
 # Private working set of the app and the WebView2 processes under it, in MB.
@@ -131,7 +136,10 @@ Seed-Tab 5 (Lines "# 이미지" "" "![없는 그림](https://no-such-host.invali
 
 Show-Backdrop
 $script:backdrop.SetBounds(0, 0, 1920, 1032)
-$ms = Start-App; "start (preview closed): $ms ms"; Place 600 40 900 700
+$ms = Start-App; "start (preview closed): $ms ms"; $script:unit = Scale; Place 600 40 900 700
+$area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+# Width of the first monitor in CSS px.
+$wide = [int]($area.Width / $script:unit)
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 $scale = Scale; "scale: $scale"
 Start-Sleep -Milliseconds 2500
@@ -158,7 +166,7 @@ Toggle-Hangul
 Send-Keys " " 600
 Check "AC-3 typing reaches the editor, 한글 composed whole" ((Saved 1).EndsWith("끝.$LF${LF}typed한글 "))
 Both-Shot "v3-typed.png"
-Check "AC-10 state saved as open" ((Session) -match '"preview"\s*:\s*\{\s*"open"\s*:\s*true\s*,\s*"side"\s*:\s*"left"\s*,\s*"width"\s*:\s*480')
+Check "AC-10 state saved as open" ((Session) -match '"preview"\s*:\s*\{\s*"open"\s*:\s*true\s*,[^}]*"side"\s*:\s*"left"\s*,\s*"width"\s*:\s*480')
 Start-Sleep -Milliseconds 1500
 "memory, preview open: $(App-Memory)"
 
@@ -178,9 +186,11 @@ Check "AC-8 minimized together" (-not (Preview-Shown))
 [void][P]::ShowWindow((Main), 9); Start-Sleep -Milliseconds 900
 [W]::Front((Main)); Start-Sleep -Milliseconds 500
 Check "AC-8 restored together" ((Preview-Shown) -and ((Side) -eq "left"))
-Send-Keys "^+t" 700
+# (Ctrl+P since SPEC-043; it was Ctrl+Shift+T.)
+Send-Keys "^p" 700
 Check "AC-8 always on top together" (([P]::GetWindowLong((Preview), -20) -band 8) -ne 0)
-Send-Keys "^+t" 700
+# (Ctrl+P since SPEC-043; it was Ctrl+Shift+T.)
+Send-Keys "^p" 700
 Check "AC-8 always on top off together" (([P]::GetWindowLong((Preview), -20) -band 8) -eq 0)
 
 # AC-7, AC-5: another tab; the editor scrolls and the preview follows, and the other way round.
@@ -213,12 +223,12 @@ Expect "AC-18 checkbox pressed: [ ] to [x]" (Saved 3) (Lines "- [x] 첫째" "- [
 Preview-Point 39 59; Click
 [W]::Front((Main)); Start-Sleep -Milliseconds 500
 Expect "AC-18 pressed again: back to [ ]" (Saved 3) (Lines "- [ ] 첫째" "- [x] 둘째" "" "글")
-Send-Keys "^l" 500
+Send-Keys "%l" 500
 Preview-Point 39 59; Click
 [W]::Front((Main)); Start-Sleep -Milliseconds 500
 Both-Shot "v10-locked.png"
 Expect "AC-18 locked tab: unchanged" (Saved 3) (Lines "- [ ] 첫째" "- [x] 둘째" "" "글")
-Send-Keys "^l" 500
+Send-Keys "%l" 500
 
 # 3.2: dragging the outer edge changes the width, and it is remembered.
 # AC-20: it can be dragged again, also after the main window went to another monitor.
@@ -236,7 +246,9 @@ Drag-Edge 60
 Expect "3.2 edge dragged 60 px: 540 px wide" (Width-Now) 540
 $second = [Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary } | Select-Object -First 1
 if ($second) {
-  Place ($second.WorkingArea.X + 620) ($second.WorkingArea.Y + 40) 900 700
+  # Twice: the scale is that of the other monitor only once the window is there.
+  Place-Raw ($second.WorkingArea.X + 620) ($second.WorkingArea.Y + 40) 900 700
+  Place-Raw ($second.WorkingArea.X + [int](620 * (Scale))) ($second.WorkingArea.Y + 40) ([int](900 * (Scale))) ([int](700 * (Scale)))
   Expect "AC-8 follows to the other monitor" (Side) "left"
   Drag-Edge 20
   Expect "AC-20 dragged again on the other monitor: 560 px" (Width-Now) 560
@@ -246,12 +258,15 @@ Drag-Edge 20
 Expect "AC-20 dragged a third time: 580 px" (Width-Now) 580
 Expect "3.2 still flush on the left" (Side) "left"
 [W]::Front((Main)); Start-Sleep -Milliseconds 500
-Check "AC-10 width saved" ((Session) -match '"preview"\s*:\s*\{\s*"open"\s*:\s*true\s*,\s*"side"\s*:\s*"left"\s*,\s*"width"\s*:\s*580')
+Check "AC-10 width saved" ((Session) -match '"preview"\s*:\s*\{\s*"open"\s*:\s*true\s*,[^}]*"side"\s*:\s*"left"\s*,\s*"width"\s*:\s*580')
 Both-Shot "v11-wide.png"
 
 # AC-21: the button of the strip moves the preview to the other side, and the side is kept.
 function Click-Flip { Preview-Point ((Width-Now) - 41) 13; Start-Sleep -Milliseconds 300; Click; [W]::Front((Main)); Start-Sleep -Milliseconds 600 }
-Place 600 40 700 700
+# Narrower first, so that both sides have room on a 1536 px wide screen as well.
+Drag-Edge -200
+Expect "3.2 dragged inwards: 380 px" (Width-Now) 380
+Place 400 40 560 700
 Preview-Point ((Width-Now) - 41) 13; Start-Sleep -Milliseconds 500
 Both-Shot "v11c-flip-hover.png"
 Click-Flip
@@ -259,18 +274,78 @@ Expect "AC-21 button pressed: on the right side" (Side) "right"
 Check "AC-21 side saved" ((Session) -match '"side"\s*:\s*"right"')
 Both-Shot "v11d-right.png"
 Drag-Edge 20
-Expect "AC-21 the outer (right) edge changes the width: 600 px" (Width-Now) 600
+Expect "AC-21 the outer (right) edge changes the width: 400 px" (Width-Now) 400
 Drag-Edge -20
-Expect "AC-21 and back: 580 px" (Width-Now) 580
+Expect "AC-21 and back: 380 px" (Width-Now) 380
 [W]::Front((Main)); Start-Sleep -Milliseconds 400
-Place 800 40 900 700
-Expect "AC-21 no room on the chosen side: the other one" (Side) "left"
-Place 600 40 700 700
-Expect "AC-21 back on the chosen side when there is room" (Side) "right"
+Check "AC-22 chosen with the button: saved as pinned" ((Session) -match '"pinned"\s*:\s*true')
+
+# AC-22: a side chosen with the button is kept. Without room outside the preview lies over
+# the main window, at the screen edge of that side.
+function Over-Edge([string]$edge) {
+  $m = [P]::Frame((Main)); $v = [P]::Frame((Preview))
+  $same = ($v.T -eq $m.T) -and ($v.B -eq $m.B)
+  if ($edge -eq "right") { $same -and ($v.R -eq $area.Right) -and ($v.L -lt $m.R) -and ($v.L -gt $m.L) }
+  else { $same -and ($v.L -eq $area.Left) -and ($v.R -gt $m.L) -and ($v.R -lt $m.R) }
+}
+Place ($wide - 660) 40 560 700
+Check "AC-22 no room on the chosen right side: over the main window at the right screen edge" (Over-Edge "right")
+Both-Shot "v11e-over-right.png"
+Drag-Edge 20
+Expect "AC-22 over the main window the inner edge changes the width: 400 px" (Width-Now) 400
+Check "AC-22 still at the right screen edge" (Over-Edge "right")
+Drag-Edge -20
+Expect "AC-22 and back: 380 px" (Width-Now) 380
+Place 400 40 560 700
+Expect "AC-22 back outside when there is room" (Side) "right"
+Place ($wide - 660) 40 560 700
 Click-Flip
 Expect "AC-21 pressed again: on the left side" (Side) "left"
 Check "AC-21 side saved again" ((Session) -match '"side"\s*:\s*"left"')
+Place 100 40 560 700
+Check "AC-22 no room on the chosen left side: over the main window at the left screen edge" (Over-Edge "left")
+Both-Shot "v11f-over-left.png"
+# AC-23: the button always moves the preview, also to a side without room.
+Click-Flip
+Expect "AC-23 pressed with room on the right: right side" (Side) "right"
+Click-Flip
+Check "AC-23 pressed without room on the left: moved to the left screen edge all the same" (Over-Edge "left")
+Place ($wide - 660) 40 560 700
+Expect "AC-22 room again on the left: outside" (Side) "left"
+Click-Flip
+Check "AC-23 pressed without room on the right: moved to the right screen edge" (Over-Edge "right")
+Both-Shot "v11g-flip-over-right.png"
+Click-Flip
+Expect "AC-23 and back to the left" (Side) "left"
 Place 600 40 900 700
+
+# AC-24: the wide button stretches the preview over the main window; pressed again, or after
+# closing, it has its own width again.
+function Click-Wide { Preview-Point ((Width-Now) - 65) 13; Start-Sleep -Milliseconds 300; Click; Start-Sleep -Milliseconds 600 }
+function Covers-Main { $m = [P]::Frame((Main)); $v = [P]::Frame((Preview)); ($v.R -eq $m.R) -and ($v.T -eq $m.T) -and ($v.B -eq $m.B) -and ($v.L -lt $m.L) }
+$narrowLeft = ([P]::Frame((Preview))).L
+Preview-Point ((Width-Now) - 65) 13; Start-Sleep -Milliseconds 500
+Both-Shot "v11h-wide-hover.png"
+Click-Wide
+Check "AC-24 wide: its own width plus that of the main window ($(Width-Now) px)" (((Width-Now) -gt 1260) -and ((Width-Now) -le 1280))
+Check "AC-24 wide: covers the main window, left edge where it was" ((Covers-Main) -and (([P]::Frame((Preview))).L -eq $narrowLeft))
+Both-Shot "v11i-wide-on.png"
+Place 620 60 900 700
+Check "AC-24 wide: follows the main window" (Covers-Main)
+Place 600 40 900 700
+Click-Wide
+Expect "AC-24 pressed again: 380 px" (Width-Now) 380
+Expect "AC-24 pressed again: beside the main window" (Side) "left"
+Click-Wide
+Check "AC-24 wide once more" (Covers-Main)
+Preview-Point ((Width-Now) - 17) 13; Start-Sleep -Milliseconds 300; Click
+[void](Wait-Preview $false)
+[W]::Front((Main)); Start-Sleep -Milliseconds 500
+Check "AC-24 closed while wide: the remembered width is still 380" ((Session) -match '"width"\s*:\s*380')
+Away; Click-Button
+[void](Wait-Preview $true)
+Expect "AC-24 opened again: its own width" (Width-Now) 380
+Expect "AC-24 opened again: beside the main window" (Side) "left"
 
 # AC-16: with the focus in the preview, Ctrl+C copies and Ctrl+' closes it.
 Preview-Point 62 60; Click
@@ -351,7 +426,7 @@ $ms = Start-App; "start (preview open): $ms ms"
 [void](Wait-Preview $true)
 Check "AC-10 open again after a restart" (Preview-Shown)
 $v = [P]::Frame((Preview))
-Expect "AC-10 width remembered" ([int](($v.R - $v.L) / (Scale))) 580
+Expect "AC-10 width remembered" ([int](($v.R - $v.L) / (Scale))) 380
 Expect "AC-10 flush on the left" (Side) "left"
 Check "AC-10 focus is in the main window" (In-Front)
 Both-Shot "v15-restart.png"
