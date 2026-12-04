@@ -1,6 +1,6 @@
 # 작업 인계 (handoff)
 
-다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-04 재택 PC에서 작업을 마치고 푸시한 시점 기준이고, 다음 작업은 회사 PC에서 이어 간다. 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
+다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-04 재택 PC에서 푸시한 것을 회사 PC에서 이어받아 작업 중인 시점 기준이다 (회사 PC의 변경은 아직 커밋하지 않았다). 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
 
 ## 1. 받은 뒤 준비할 환경
 
@@ -21,7 +21,7 @@
 ```powershell
 git pull
 npm install                 # node_modules는 저장소에 없다
-npm test                    # 단위 테스트 349개가 통과해야 한다
+npm test                    # 단위 테스트 349개가 통과해야 한다 (Rust는 src-tauri에서 cargo test, 24개)
 npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸린다
 ```
 
@@ -62,6 +62,7 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - 큰 문서로 시험할 때는 빈 줄로 문단을 나눈다. 빈 줄이 없으면 전체가 마크다운 한 문단이 되고, 문단은 글자마다 통째로 다시 분석돼 1 MB에서는 입력이 눈에 띄게 늦게 보인다 (SPEC-036 3.5). 기능 탓으로 오해하기 쉽다.
 - 찾기 창의 버튼처럼 작은 것을 누를 때는 누름과 뗌 사이에 60ms쯤 둔다. 사이가 없으면 클릭이 가끔 먹지 않았다 (`tools/verify/find-emphasis.ps1`의 `Click-At`).
 - `SendKeys`로 보낸 키는 웹뷰에 글쇠 코드(`event.code`) 없이 올 수 있다. 글쇠 코드로 알아보는 단축키는 `keybd_event`에 스캔 코드를 넣어 보낸다 (`tools/verify/preview.ps1`의 `Ctrl-Key`).
+- **배율과 모니터** (회사 PC: 주 모니터 125%, 둘째 모니터 100%): 시나리오의 창 배치는 CSS px로 적고 배율을 곱해 쓴다 (`preview.ps1`의 `Place`. 물리 픽셀로 적으면 125%에서 화면이 1536px 폭이라 자리가 모자란다). `lib.ps1`은 스레드를 모니터별 배율 인식으로 바꾼다. 그러지 않으면 배율이 다른 모니터의 좌표가 늘어나 보여(1920px 모니터가 2400px로) 창 옮기기와 끌기가 어긋난다. 이런 실패는 앱 버그처럼 보이므로 먼저 스크립트의 좌표를 의심한다.
 - 캡처는 임시 폴더에 저장하고 저장소에는 README용만 `docs/images/`에 둔다.
 
 ### PowerShell로 파일을 고칠 때
@@ -78,7 +79,7 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - [src/editor/inlineFormat.ts](src/editor/inlineFormat.ts)(인라인 형식의 기호를 숨기고 적용된 모습으로 보여 주는 표시, REQ-61)는 **어디에도 연결하지 않은 채 남겨 둔 코드**다. 커스텀 강조(SPEC-037)에 합칠 때 쓴다. 테스트는 있다.
 - 코드의 "locked"는 저장 파일을 읽지 못해 저장하지 않는 탭(SPEC-014)이고, 탭 잠금(SPEC-031)은 `protected`다. 서로 다른 개념이다.
 - 탭 잠금은 에디터의 읽기 전용 상태다. 문서를 바꾸는 기능을 새로 만들면 잠긴 탭에서 동작하지 않는지 확인한다. 에디터 엔진을 거치지 않고 문서를 바꾸는 코드는 직접 확인해야 한다 (찾기 창의 바꾸기가 그랬다).
-- 창 단위 단축키는 [src/editor/keymap.ts](src/editor/keymap.ts)의 `matchGlobalShortcut` 한곳에서만 선언한다.
+- 창 단위 단축키는 [src/editor/keymap.ts](src/editor/keymap.ts)의 `matchGlobalShortcut` 한곳에서만 선언한다. 단축키를 더하거나 바꾸면 같은 파일의 `SHORTCUT_HINTS`와 `main.ts`의 `hintsFor`(누르고 있을 때의 안내)도 본다.
 - 웹뷰 창이 둘이다 (LucidNote 창 `main`, 미리보기 창 `preview`). **창을 만드는 Tauri 명령은 `async`로 쓴다.** 동기 명령 안에서 창을 만들면 Windows에서 멈춘다. 새 명령을 만들면 미리보기 창이 불러도 되는지 본다 (세션 명령은 `main_only`로 막았다).
 - **웹뷰의 접근성 정보**: 창을 한 번 누르면 Windows가 접근성 정보를 묻기 시작하고, 그 뒤로는 웹뷰가 그리는 요소마다 정보를 만든다. 요소가 수십만 개인 페이지를 통째로 다시 그리면 앱 전체의 입력이 십수 초 멈춘다 (미리보기 1 MB에서 겪었다. `--disable-renderer-accessibility`로는 막히지 않았고 `aria-hidden`으로 막았다, SPEC-001 3.7). 큰 내용을 한꺼번에 그리는 화면을 만들면 "창을 누른 뒤"의 상태로 확인한다.
 - 웹뷰 안을 들여다볼 때는 환경 변수 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`을 주고 앱을 띄우면 배포 빌드에도 개발자 도구 프로토콜로 붙을 수 있다 (멈춤의 원인을 이 방법으로 찾았다).
@@ -87,11 +88,68 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 
 ### 끝난 것 (Done)
 
-SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구문 강조, 008 테이블 정렬, 027 똑똑한 붙여넣기, 017 단어 자동 제안, 005 명령 팔레트, 006 팔레트 계산, 007 자모 역변환, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동, 036 강조 찾기. (026 형광펜과 035는 폐기)
+SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구문 강조, 008 테이블 정렬, 027 똑똑한 붙여넣기, 017 단어 자동 제안, 005 명령 팔레트, 006 팔레트 계산, 007 자모 역변환, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동, 036 강조 찾기, 001 미리보기, 022 줄 표시와 줄 고정, 032 전체 탭 검색, 038 파일 링크, 042 모드 색, 043 단축키 재배치와 안내, 044 원형 행동바, 045 버튼 즉석 도움말, 046 Alt 원형 행동바. (026 형광펜과 035는 폐기)
 
-### 진행 중: SPEC-001 미리보기 (In Progress, 사용자 확인 대기)
+### 지금 상태 (2026-12-04 저녁): SPEC-046까지 모두 Done (사용자 확인 완료). 진행 중인 스펙 없음. 다음은 SPEC-039 초안
 
-[SPEC-001](docs/specs/SPEC-001-preview.md)을 사용자가 승인했고 (2026-12-04: 글자 줄 아래의 `---`, `===`는 표준대로 제목, 체크박스는 누를 수 있게, 나머지는 권고안) 구현과 자동 확인을 마쳤다. **사용자 확인을 기다린다** (재택 PC에서 써 보며 세 가지를 더 요청했고 모두 반영했다. "확인 완료"라는 말은 아직 없다). 여기까지 커밋하고 푸시했다 (2026-12-04).
+**커밋 전이다.** 2026-12-04에 한 일(SPEC-001 추가분, 032, 022, 038, 042~046, 시나리오, 문서) 전체가 작업 폴더에만 있다 (바뀐 파일 약 80개). 사용자가 README 형식을 바꾼 뒤 의미 있는 큰 단위로 나눠 커밋하고 푸시하도록 지시할 예정이다.
+
+**사용자가 정한 진행 규칙 (2026-12-04, [CLAUDE.md](CLAUDE.md)의 "사용자와 일하는 규칙"과 4절)**: 마우스나 키보드의 제어권이 필요한 작업(`tools/verify` 시나리오 전부)은 **실행 전에 묻는다**. 질문과 결정 요청은 선택지 + 기타 입력 상자로 묻는다. 테스트는 새로 개발한 것 위주로 하고, 전체 시나리오 테스트는 **사유를 밝히고 허가를 받은 뒤에만** 돌린다.
+
+#### 2026-12-04에 한 일
+
+| 스펙 | 내용 | 코드에서 볼 곳 |
+| --- | --- | --- |
+| SPEC-038 파일 링크 | 탭과 파일 하나를 연동. 링크 안 된 탭의 버튼은 네 선택지(내용만 가져오기, 링크해서 열기, 내보내고 비우기, 저장하고 링크). 링크된 파일이 없어지면 메모 탭으로 바꿈. 메모 위에 링크한 직후 `Ctrl+Z`는 `메모로 돌아가기`를 물음 (3.8). CP949 파일 읽기와 다시 저장. 링크 해제 직후 `Ctrl+Z`는 묻지 않고 그 파일로 다시 링크 (3.9) | `src/link/linkController.ts`(`canRelink`, `relink`), `main.ts`의 `onUndoAtStart`, Rust 명령 |
+| SPEC-042 모드 색 | 보는 탭이 메모면 파랑, 링크면 초록. 앱 틀의 강조는 `--mode`, `--mode-edge`만 쓴다 | `theme.css`, `main.ts`의 `renderLink` (`<body>`에 `mode-link`) |
+| SPEC-043 단축키 재배치와 안내 | 잠금 `Alt+L`, 링크 `Ctrl+L`, 강조 모드 `Alt+'`, 문자 복구 `Alt+R`, 항상 맨 위 `Ctrl+P`. `Ctrl`/`Alt`/`Ctrl+Alt`를 0.4초 누르면 꼬리표. 버튼은 `[미리보기][강조 모드] / [링크][잠금]` | `keymap.ts`의 `SHORTCUT_HINTS`, `src/shell/keyHints.ts`, `main.ts`의 `hintsFor` |
+| SPEC-044 원형 행동바 | `Ctrl`을 누르고 있으면 마우스 둘레에 도넛(맨 위로, 분할(흐림), 맨 아래로, 미리보기). 조각 위에서 떼면 실행하고 토스트. 최근 3초 안에 마우스를 움직였으면 0.25초에, 아니면 1초 뒤 테두리만 뜨고 마우스를 움직여야 나머지가 뜬다. 가장자리는 반원, 모서리는 사분원(맨 위로, 맨 아래로만). 맨 위·맨 아래는 200ms 스크롤 | `src/shell/radialGeometry.ts`, `radialBar.ts`, `src/editor/scrollGlide.ts`, `keyHints.ts`의 `watchModifiers` |
+| SPEC-045 버튼 즉석 도움말 | 오른쪽 아래 버튼 넷과 하단 바의 문자 복구·줄바꿈 위에 마우스를 1초 멈추면, 본문을 모드 색으로 덮고 본문 가운데에 설명 상자. 벗어나면 사라지고 누르면 숨는다. 이 버튼들의 `title`은 없앴다 | `src/shell/helpCard.ts`(도넛과 함께 쓴다), `instantHelp.ts` |
+| SPEC-046 Alt 원형 행동바 | `Alt`의 도넛: 위쪽 반 파일 링크, 아래쪽 반 탭 잠금 | `radialGeometry.ts`의 `ALT_RING`, `radialBar.ts`의 `rings` |
+
+그 밖에: 겹침 순서는 덮는 색 510 < 도넛 520 < 설명 상자 530 (CodeMirror의 말풍선 500보다 위). `` Ctrl+` ``은 명령창 키에서 뺐다 (인라인 코드가 쓴다).
+
+#### 전체 검수 결과 (2026-12-04 저녁, 사용자 허가를 받고 실행. 회사 PC 배포 빌드)
+
+| 구분 | 결과 |
+| --- | --- |
+| 단위 테스트 (프런트) | 460개 통과 |
+| radial-bar (SPEC-044, 046) | 47 통과 |
+| file-link (SPEC-038) | 76 통과 |
+| mode-hints (SPEC-042, 043) | 45 통과 |
+| line-marks (SPEC-022) | 65 통과 |
+| preview (SPEC-001) | 76 통과 |
+| palette (SPEC-005~007) | 15 통과 |
+| search-all-tabs (SPEC-032) | 14 통과 |
+| smart-paste | 12 통과 |
+| word-suggestion, word-suggestion-default | 12, 2 통과 |
+| mojibake-repair | 9 통과 |
+| table-align, paste-line-breaks | 8, 8 통과 |
+| find-emphasis, highlight-modes | 4, 2 통과 |
+| **시나리오 합계** | **15개, 396건 모두 통과** |
+| perf-idle | 시작 0.76~0.80초, 대기 메모리 107~120 MB (빈 탭, 세 번) |
+| 크기 | 설치 파일 1.35 MiB, 초기 JS 149.91 KB(gzip), CSS 4.48 KB |
+
+- 첫 실행에서는 preview 6건과 radial-bar 7건이 실패했다. 둘 다 시나리오 쪽 문제였다 (preview는 옛 키 `Ctrl+Shift+T`와 옛 버튼 자리를 썼고, radial-bar는 가운데 설명 상자가 도넛 색을 가렸고 같은 좌표로 돌려놓은 마우스가 "움직이지 않음"으로 처리됐다). 앱 코드는 고치지 않고 시나리오만 고쳐 두 개를 다시 돌려 통과했다.
+- 5만 줄(1.2 MB) 문서를 연 채로는 메모리가 177~259 MB까지 는다. 예산(150 MB)은 빈 탭 대기 기준이다.
+- **자동으로 확인하지 않은 것**: 즉석 도움말의 화면 모습 (사용자가 직접 확인), 다시 링크에서 파일이 없어졌거나 탭이 잠긴 경우 (단위 테스트만), 애니메이션 끄기 설정 (코드 확인만).
+- 실행이 끝날 때마다 사용자 메모 폴더가 14개 파일로 되돌아왔고 `session.user-keep`은 남지 않았다.
+
+#### 이번에 알게 된 주의 사항
+
+- **이 PC의 모니터는 색 보정을 한다**: 캡처한 색이 CSS 값과 다르다 (`#007acc` → `72,121,197`). 색은 값이 아니라 색상 계열로 본다.
+- **`Ctrl+Shift`만 눌렀다 떼면 Windows가 입력기를 바꾼다** (이 PC에는 한국어 입력기가 둘 있다). 그 뒤의 `Ctrl+/` 등이 글자로 들어가 다른 시나리오가 통째로 실패한다. **시나리오에서 `Ctrl+Shift`나 `Alt+Shift`만 눌렀다 떼지 않는다.** 앱도 그 조합으로는 안내를 띄우지 않는다 (SPEC-043 3.3). 둘째 입력기 상태에서는 `Ctrl+/`가 명령창을 열면서 본문에 `/`도 들어간다 (사용자가 실제로 그 입력기를 쓰는지는 확인하지 못했고, 고치지 않았다).
+- PowerShell에서 `Diff`는 `Compare-Object`의 별칭이고, 변수 이름은 대소문자를 가리지 않는다 (`lib.ps1`의 `$script:p`를 시나리오의 `$p`가 덮어쓴다). 시나리오에서 `$p`, `Diff`를 쓰지 않는다.
+- 앱은 좌표가 그대로인 마우스 이동을 "움직이지 않음"으로 본다 (`radialBar.ts`). 도넛을 띄우기 전에 마우스를 몇 픽셀 떨어진 곳에서 실제로 옮긴다 (`radial-bar.ps1`의 `Pick`). 설명 상자는 늘 본문 가운데에 떠서 도넛을 덮으므로, 색을 읽는 검사는 도넛을 가운데에서 떨어진 곳에 띄운다.
+- 단축키나 버튼 자리를 바꾸면 그것을 쓰는 시나리오도 같이 고친다 (preview 시나리오가 이것 때문에 실패했다).
+- file-link 시나리오는 파일 창의 이름 칸에 경로를 직접 써넣는다 (클립보드 방식은 실행 중 다른 복사와 겹쳐 깨졌고, 써넣은 뒤 키를 한 번 눌러 줘야 저장 창이 바뀐 이름을 받아들인다).
+- 실수로 `npx prettier`를 돌려 `src/main.ts`의 줄 나눔이 바뀌었다 (프로젝트에는 prettier가 없다). 폭 112로 다시 맞추고 커밋본과 달라진 두 곳을 손으로 고쳤다. 동작은 같다. **이 프로젝트에서 포매터를 돌리지 않는다.**
+- 오후에 팔레트 시나리오가 도는 중에 사용자가 실행을 끊어 `session.user-keep`이 남았다. 두 폴더를 확인하고(시험 폴더에는 시험 글뿐) 손으로 되돌렸다 (14개 파일). 남아 있으면 지우지 말고 먼저 들여다본다.
+### 그 전에 끝난 것: SPEC-001 미리보기, SPEC-032 전체 탭 검색, SPEC-022 줄 표시와 줄 고정 (모두 Done, 2026-12-04 사용자 확인)
+
+**SPEC-022 확인 중 변경 (2026-12-04, 반영하고 다시 검증함. 사용자 확인 완료)**: 제한 표시 100줄/고정 30줄, 범위 잘라내기의 해제 토스트(표시와 고정 따로), 줄 단위 잘라내기·붙여넣기에서 상태 되살리기(`src/editor/lineMarks.ts`의 `carried`, 앱 전체에 하나), 편집으로 없어진 표시·고정을 실행 취소로 되살리기(`invertedEffects`), `Alt+↑/↓`에서 양쪽 상태 지키기(`mapMovedLines`), 띠의 회색 배경, 고정 줄로 갈 때 파란 깜빡임(`goToPinnedLine`), 아래쪽 고정 줄 하나를 맨 아래에(`pinBand.ts`의 `lowerPin`), 팝업의 `A`/`D`/`F`. 단위 테스트 391개, `tools/verify/line-marks.ps1` 65건 통과. 이 시나리오는 잘라내기와 붙여넣기를 하므로 클립보드의 글을 저장했다 되돌린다 (그림 등 글이 아닌 내용은 되돌리지 못한다). 한글 입력 상태에서의 팝업 `A`/`D`/`F`는 자동으로 확인하지 못했다.
+
+[SPEC-001](docs/specs/SPEC-001-preview.md)을 사용자가 승인했고 (2026-12-04: 글자 줄 아래의 `---`, `===`는 표준대로 제목, 체크박스는 누를 수 있게, 나머지는 권고안) 구현과 자동 확인을 마쳤다. **회사 PC에서 두 가지(옮기기 버튼 규칙, 넓게 보기 버튼)를 더 반영한 뒤 사용자가 확인해 `Done`이 됐다.** 다음 스펙 [SPEC-032](docs/specs/SPEC-032-search-all-tabs.md)(전체 탭 검색)는 사용자가 권고안대로 승인해 구현했고 사용자가 확인해 `Done`이 됐다. 그다음 스펙 [SPEC-022](docs/specs/SPEC-022-line-marks-pins.md)(줄 표시와 줄 고정)는 사용자가 다섯 가지를 바꿔 승인했고(본문 줄도 칠하기, 고정 줄 위아래 선, `Ctrl+H` 줄 표시·`Ctrl+M` 줄 고정·`Ctrl+Alt+↑/↓` 고정 줄 이동, 화면 가운데의 공통 선택지 팝업 REQ-64, **`Ctrl+H`를 바꾸기에서 뗌**) 구현과 자동 확인을 마쳐 **사용자 확인을 기다린다**. 코드: `src/editor/lineMarks.ts`(상태, 장식, 명령), `src/editor/pinBand.ts`(띠), `src/shell/optionPopup.ts`(공통 팝업, 처음 열 때 읽는다. 뒤의 스펙에서 메뉴가 필요하면 이것을 쓴다), `main.ts`의 `openLineMenu`, 세션의 `tabs[].marks`/`pins`. 확인: `tools/verify/line-marks.ps1`. `Ctrl+Alt+←/→`는 탭 사이 이동에 쓸 예정이라 비워 둔다 (사용자 예고). (SPEC-032의 코드: `src/search/searchTabs.ts`, `src/search/sidebar.ts`(처음 열 때 읽는다), `main.ts`의 `goToResult`, `locationNav.ts`의 `during`, `tabs.ts`의 `doc`/`name`, `index.html`의 `#body`. 확인: `tools/verify/search-all-tabs.ps1`). 회사 PC의 변경은 아직 커밋하지 않았다. (그 전 기록: 재택 PC에서 써 보며 세 가지를 더 요청했고 모두 반영했다. "확인 완료"라는 말은 아직 없다). 여기까지 커밋하고 푸시했다 (2026-12-04).
 
 - 코드 (Rust): `src-tauri/src/preview.rs`(창 만들기·보이기·닫기·너비, 자리 계산 `place`), `main.rs`(LucidNote 창이 움직이면 `relayout`, 닫히면 미리보기도 닫기, `main_only`), `capabilities/preview.json`, `tauri.conf.json`(CSP `img-src`).
 - 코드 (웹): `preview.html`, `src/preview/`의 `page.ts`(미리보기 창의 페이지), `render.ts`(markdown-it 설정, 줄 번호, 체크박스, 이미지), `scrollMap.ts`, `messages.ts`(창 사이 이벤트), `controller.ts`(LucidNote 창 쪽), `editorScroll.ts`, `taskToggle.ts`, `previewSettings.ts`. `src/shell/previewButton.ts`, `keymap.ts`(`Ctrl+'`), `sessionState.ts`(`settings.preview`), `main.ts`, `vite.config.ts`(입구 둘).
@@ -99,6 +157,11 @@ SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구�
 - 실측: 초기 번들 135.39 KB + 함께 쓰는 조각 1.75 KB, 미리보기 페이지 49.64 KB, 설치 파일 1.28 MiB. 창 표시 1.1~1.25초 (연 채로 시작해도 같다), 미리보기 열기 0.10~0.15초, 1 MB 0.3~0.4초. 메모리 닫힘 96~97 MB, 열림 130~134 MB.
 - 스펙에 더한 것 (사용자에게 알렸다): 15만 자 이상은 화면에 보이는 300줄을 먼저 그린 뒤 전체를 그린다. 2만 자 이상은 미리보기를 접근성 정보에서 뺀다 (이유는 2절 "코드에서 알아 둘 것"과 스펙 3.7). 세션 명령은 LucidNote 창만 부를 수 있다.
 - 사용자가 확인하다 요청한 것 (2026-12-04, 구현하고 자동 확인함): 웹 링크를 누르면 확인 창을 띄우고 허락하면 기본 브라우저로 연다 (`open_link`, Rust에서 `http(s)`인지 다시 확인하고 `ShellExecuteW`로 넘긴다. `src/preview/links.ts`), 띠에 닫기 버튼과 반대쪽으로 옮기기 버튼(고른 쪽은 `settings.preview.side`, Rust의 `set_preview_side`와 `place`의 `prefer`), 너비를 한 번 끈 뒤에는 다시 바뀌지 않던 버그 수정 (`page.ts`의 `sendWidth`. 사용자는 "모니터를 옮긴 뒤"라고 알렸지만 모니터와는 무관했다). `열기`는 브라우저를 띄우므로 시나리오에 넣지 않고 한 번 따로 확인했다.
+- 회사 PC에서 더한 것 (2026-12-04, 사용자 요청. 구현하고 자동 확인함, 커밋 전): **옮기기 버튼은 자리가 없어도 옮긴다.** 버튼을 누르면 지금 있는 쪽의 반대쪽으로 가고, 바깥에 자리가 없으면 그쪽 화면 끝에 맞춰 LucidNote 창 위에 겹친다. 버튼으로 고른 쪽은 창을 옮겨도 지킨다 (`settings.preview.pinned`). 버튼을 누른 적이 없으면 예전대로 자리가 없을 때 반대쪽으로 간다. Rust: `place(..., pinned)`, `flip_target`, 명령 `flip_preview`(`set_preview_side`를 대체), `Side::OverRight`(`over-right`). 스펙 3.2, AC-22, AC-23.
+- 같은 날 더한 것 (사용자 요청, 자동 확인함, 커밋 전): **넓게 보기 버튼(⇗)**. 띠의 옮기기 버튼 왼쪽. 누르면 미리보기가 LucidNote 창을 덮는 데까지 넓어지고 다시 누르면 돌아온다. 기억하지 않는다 (닫으면 풀린다). Rust: `widen`, 상태 `wide`, 명령 `toggle_preview_wide`. 스펙 3.2, AC-24.
+- `lib.ps1`의 `Park`는 창 크기를 CSS px로 받는다 (배율을 곱한다). 시나리오의 누를 자리가 100%와 125%에서 같아지게 하려는 것이다.
+- `tools/verify/*.ps1`은 **BOM이 있는 UTF-8**로 저장해야 한다. BOM이 없으면 PowerShell 5.1이 한글을 잘못 읽어 구문 오류가 난다.
+- 겹쳐 있을 때 알아 둘 것: 오른쪽 화면 끝에 겹치면 미리보기가 LucidNote 창의 제목 표시줄 버튼(최소화, 최대화, 닫기)과 오른쪽 아래 버튼들을 가린다. 사용자에게 알렸다.
 - 사용자가 봐야 하는 것: 스크롤이 서로 따라오는 느낌(떨림, 어긋남), LucidNote 창을 끌 때 미리보기가 따라오는 모습, 가장자리를 끌어 너비 바꾸기, GitHub 다크 모양, 1 MB에서 고친 것이 2~3초 뒤에 보이는 것.
 - 사용자가 확인하면: 스펙과 [docs/specs/README.md](docs/specs/README.md)를 `Done`으로, README의 "구현 예정"에 있는 미리보기를 구현된 기능으로 옮긴다.
 
@@ -155,9 +218,15 @@ SPEC-003에서 남겨 둘 것:
 
 ### 다음 순서
 
-1. 회사 PC에서 받은 뒤 `npm install`, `npm test`(349개), `npm run tauri build`가 되는지 먼저 본다. 회사 PC는 모니터 구성과 배율이 재택 PC와 다를 수 있으니 `tools/verify/preview.ps1`을 한 번 돌려 본다 (재택 PC는 1920x1080 두 대, 배율 100%에서만 확인했다. 배율이 다른 모니터 사이를 옮기는 경우는 확인하지 못했다).
-2. 사용자가 SPEC-001을 확인하면 `Done`으로 바꾸고 README의 "구현 예정"에 있는 미리보기를 구현된 기능으로 옮긴다.
-3. 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 032 → 022 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
+1. (끝남, 2026-12-04) 회사 PC에서 `npm install`, `npm test`, `npm run tauri build`가 되고 `tools/verify/preview.ps1`이 모두 통과하는 것을 확인했다 (주 모니터 125%, 둘째 모니터 100%. 배율이 다른 모니터 사이를 옮기는 경우 포함).
+2. (끝남, 2026-12-04) SPEC-001 `Done`. README의 미리보기를 구현된 기능으로 옮겼다. SPEC-032도 `Done`. SPEC-022를 구현했다: 사용자가 확인하면 `Done`으로 바꾸고 README의 "구현 예정"에서 옮긴 뒤 다음 스펙(SPEC-024 구역 접기) 초안을 쓴다.
+3. (끝남, 2026-12-04) SPEC-022 `Done`.
+4. (끝남, 2026-12-04) SPEC-038, 042, 043 `Done`.
+5. (끝남, 2026-12-04) SPEC-044, 045 `Done` (사용자 확인).
+6. (끝남, 2026-12-04) SPEC-046과 SPEC-038 3.9 `Done` (전체 시나리오 검수 뒤 사용자 확인).
+7. (끝남, 2026-12-04. 사용자 검토 대기) README 형식 변경: 핵심 기능 네 가지를 위에 두고 GIF와 화면을 넣었다. 이미지는 `tools/verify/readme-shots.ps1`로 찍는다 (`run.ps1`로 시작. 검사가 아니라 촬영이고, ffmpeg 없이 스크립트 안의 GIF 작성기로 묶는다. `README_SHOTS=wrap,table`처럼 일부만 다시 찍을 수 있다. 결과에서 고른 것을 `docs/images`로 손으로 복사한다). **남은 자리**: Custom Syntax 화면(SPEC-037 뒤), 도움말 화면(`F1`, `> help`. 도움말의 `F1` 키는 아직 요구 사항과 스펙에 없다: 만들 때 먼저 등록한다).
+8. 그 뒤 사용자 지시에 따라: 오늘 작업을 의미 있는 큰 단위로 커밋, 인계 방법 최종 점검, 마지막 커밋과 푸시.
+9. SPEC-039 (파일 끌어다 놓기) 초안. 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 038 → 039 → 040 → 041 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
 
 ### 나중으로 미뤄 둔 요구
 
@@ -169,10 +238,11 @@ SPEC-003에서 남겨 둘 것:
 | REQ-47 | 전역 단축키 `Win+Shift+N` | SPEC-028 |
 | (요구 사항 미등록) | Tauri 기반 자동 업데이트. README의 고도화 예정에만 적었다. 만들 때 REQ와 스펙을 먼저 등록한다 | — |
 
-### 실측 (2026-12-03, 회사 PC 배포 빌드)
+### 실측
 
-설치 파일 1.21 MiB, 초기 번들 124.59 KB(gzip), 창 표시 0.8~1.0초, 단위 테스트 178개 통과. SPEC-002 뒤(재택 PC): 번들 125.21 KB, 창 표시 1.15~1.41초, 단위 테스트 196개 통과. 창 표시는 PC가 달라 바로 견줄 수 없다. 예산은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
-
+- **2026-12-04 저녁, 회사 PC 배포 빌드 (SPEC-046까지)**: 설치 파일 1.35 MiB, 초기 번들 149.91 KB(gzip) + CSS 4.48 KB, 창 표시 0.76~0.80초, 대기 메모리 107~120 MB, 단위 테스트 460개 통과.
+- 2026-12-03, 회사 PC: 설치 파일 1.21 MiB, 초기 번들 124.59 KB, 창 표시 0.8~1.0초, 단위 테스트 178개. SPEC-002 뒤(재택 PC): 번들 125.21 KB, 창 표시 1.15~1.41초. 창 표시는 PC가 달라 바로 견줄 수 없다.
+- 예산은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
 ## 4. 사용자와 일하는 방식
 
 [CLAUDE.md](CLAUDE.md)의 SDD 절차에 더해, 지금까지 이렇게 진행했다.
@@ -184,6 +254,11 @@ SPEC-003에서 남겨 둘 것:
 - 구현하다 스펙과 다르게 가야 하면 스펙을 먼저 고치고, 무엇을 바꿨는지 사용자에게 알린다.
 - 사용자가 확인 중에 방향을 바꾸는 일이 잦다 (버튼 위치, 문구, 모드 구성). 바뀐 내용은 요구 사항 → 스펙 → 결정 기록 순서로 문서에 먼저 반영한다.
 - 커밋과 푸시는 사용자가 요청할 때만 한다.
+- 마우스나 키보드의 제어권이 필요한 작업은 실행 전에 사용자에게 묻는다 (사용자가 같은 PC에서 다른 일을 한다). 화면을 차지하지 않는 일을 먼저 끝내고, 제어권이 필요한 검증을 모아서 한 번에 묻는다.
+- 질문과 결정 요청은 선택지 + 기타 입력 상자로 묻는다 (권고안을 첫 선택지로).
+- 테스트는 새로 개발한 것 위주로 한다. 전체 회귀가 필요하면 사유를 밝히고 허가를 받은 뒤에만 돌린다.
+- 결과는 돌린 그대로 알린다: 실패가 나오면 고치기 전에 시나리오별 결과부터 보고하고, 돌리지 않은 것은 "미실행"으로 적는다.
+- 포매터를 돌리지 않는다.
 
 ## 5. 먼저 볼 문서
 
@@ -192,8 +267,8 @@ SPEC-003에서 남겨 둘 것:
 | 1 | [CLAUDE.md](CLAUDE.md) | 최우선 원칙, SDD 절차, 명령, UI/UX와 코드 규칙 |
 | 2 | 이 문서 | 현재 상태와 주의 사항 |
 | 3 | [docs/specs/README.md](docs/specs/README.md) | 스펙 목록과 상태, 스펙 간 충돌 지점, 작성 순서 |
-| 4 | [docs/specs/SPEC-001-preview.md](docs/specs/SPEC-001-preview.md) | 진행 중인 스펙 (구현 끝, 사용자 확인 대기) |
+| 4 | [docs/specs/SPEC-046-alt-radial-bar.md](docs/specs/SPEC-046-alt-radial-bar.md) | 가장 최근에 끝난 스펙. 그 바탕은 [SPEC-044](docs/specs/SPEC-044-radial-bar.md). 다음은 SPEC-039 (아직 초안 없음) |
 | 5 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 요구 사항 원문과 메모, 하지 않는 것 |
 | 6 | [docs/DECISIONS.md](docs/DECISIONS.md) | 왜 그렇게 정했는지 |
 | 7 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 기술 스택, 성능 예산과 실측 |
-| 필요할 때 | [tools/verify/](tools/verify/) | 배포 빌드 자동 확인 도우미 (`run.ps1`, `lib.ps1`, 예시 `highlight-modes.ps1`, `find-emphasis.ps1`, `paste-line-breaks.ps1`, `mojibake-repair.ps1`, `table-align.ps1`, `smart-paste.ps1`, `word-suggestion.ps1`, `word-suggestion-default.ps1`, `palette.ps1`, `preview.ps1`) |
+| 필요할 때 | [tools/verify/](tools/verify/) | 배포 빌드 자동 확인 도우미 (`run.ps1`, `lib.ps1`, 예시 `highlight-modes.ps1`, `find-emphasis.ps1`, `paste-line-breaks.ps1`, `mojibake-repair.ps1`, `table-align.ps1`, `smart-paste.ps1`, `word-suggestion.ps1`, `word-suggestion-default.ps1`, `palette.ps1`, `preview.ps1`, `search-all-tabs.ps1`, `line-marks.ps1`, `file-link.ps1`, `mode-hints.ps1`, `radial-bar.ps1`. 키와 마우스 없이 성능만 재는 `perf-idle.ps1`). **실행 전에 사용자 허락을 받는다** |
