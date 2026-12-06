@@ -3,10 +3,11 @@
 import type { EditorView } from "@codemirror/view";
 import { clearSuggestion } from "../editor/wordSuggest";
 import { resolve, type Entry } from "./commands";
+import type { SystemActions } from "./system";
 
 export interface Palette {
-  /** Opens the palette, or closes it when it is open. */
-  toggle(): void;
+  /** Opens the palette (with `text` in the input), or closes it when it is open. */
+  toggle(text?: string): void;
   close(): void;
   isOpen(): boolean;
 }
@@ -18,7 +19,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node;
 }
 
-export function createPalette(host: HTMLElement, view: EditorView): Palette {
+export function createPalette(host: HTMLElement, view: EditorView, system: SystemActions): Palette {
   const root = el("div", "palette");
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-label", "명령 팔레트");
@@ -53,17 +54,20 @@ export function createPalette(host: HTMLElement, view: EditorView): Palette {
     // The same text again (composing ended, a key that changed nothing): keep the choice.
     if (query === shownQuery) return;
     shownQuery = query;
-    const resolved = resolve(query, new Date());
+    const resolved = resolve(query, new Date(), system);
     entries = resolved.entries;
-    active = 0;
+    // SPEC-040: the first one that can be used, so that Enter does something.
+    active = Math.max(0, entries.findIndex((entry) => !entry.disabled));
     list.textContent = "";
     if (!entries.length) {
       list.append(el("div", "palette-empty", resolved.empty));
       return;
     }
+    const hint = resolved.hint;
     entries.forEach((entry, i) => {
-      const row = el("div", "palette-item");
+      const row = el("div", entry.disabled ? "palette-item palette-disabled" : "palette-item");
       row.setAttribute("role", "option");
+      if (entry.disabled) row.setAttribute("aria-disabled", "true");
       row.append(
         el("span", "palette-name", entry.name),
         el("span", "palette-key", entry.key),
@@ -71,7 +75,7 @@ export function createPalette(host: HTMLElement, view: EditorView): Palette {
       );
       // The mouse picks a line when it moves, not when the list changes under it.
       row.addEventListener("mousemove", () => {
-        if (active !== i) {
+        if (active !== i && !entry.disabled) {
           active = i;
           mark();
         }
@@ -84,6 +88,7 @@ export function createPalette(host: HTMLElement, view: EditorView): Palette {
       });
       list.append(row);
     });
+    if (hint) list.append(el("div", "palette-hint", hint));
     mark();
   };
 
@@ -102,17 +107,22 @@ export function createPalette(host: HTMLElement, view: EditorView): Palette {
 
   const accept = () => {
     const entry = entries[active];
-    if (!entry) return;
+    if (!entry || entry.disabled) return;
     close();
+    view.focus();
+    if (entry.run) {
+      // SPEC-040: with the palette closed and the focus back in the text, as for a shortcut.
+      entry.run();
+      return;
+    }
     const spec = entry.edit(view.state, new Date());
     if (spec) view.dispatch(view.state.update(spec));
-    view.focus();
   };
 
-  const show = () => {
+  const show = (text: string) => {
     open = true;
     clearSuggestion(view);
-    input.value = "";
+    input.value = text;
     shownQuery = null;
     render();
     list.scrollTop = 0;
@@ -153,7 +163,12 @@ export function createPalette(host: HTMLElement, view: EditorView): Palette {
       e.preventDefault();
       e.stopPropagation();
       if (!entries.length) return;
-      active = (active + (key === "ArrowDown" ? 1 : -1) + entries.length) % entries.length;
+      // Entries that cannot be used are passed over (unless there are no others).
+      const step = key === "ArrowDown" ? 1 : -1;
+      let next = active;
+      do next = (next + step + entries.length) % entries.length;
+      while (entries[next].disabled && next !== active);
+      active = next;
       mark();
     } else if (key === "Tab") {
       // The focus stays in the palette.
@@ -163,9 +178,9 @@ export function createPalette(host: HTMLElement, view: EditorView): Palette {
   });
 
   return {
-    toggle() {
+    toggle(text = "") {
       if (open) close();
-      else show();
+      else show(text);
     },
     close,
     isOpen: () => open,

@@ -87,9 +87,8 @@ describe("matchGlobalShortcut", () => {
     expect(matchGlobalShortcut(press("p", "KeyP", mods))).toEqual({ type: "toggleOnTop" });
     expect(matchGlobalShortcut(press("ㅔ", "KeyP", mods))).toEqual({ type: "toggleOnTop" });
     expect(matchGlobalShortcut(press("p", "", mods))).toEqual({ type: "toggleOnTop" });
-    // The key it had before, and Ctrl+Shift+P (kept for the command window, SPEC-040).
+    // The key it had before. (Ctrl+Shift+P is the command window, SPEC-040.)
     expect(matchGlobalShortcut(press("T", "KeyT", { ctrlKey: true, shiftKey: true }))).toBeNull();
-    expect(matchGlobalShortcut(press("P", "KeyP", { ctrlKey: true, shiftKey: true }))).toBeNull();
   });
 
   it("maps the find shortcuts", () => {
@@ -105,6 +104,11 @@ describe("matchGlobalShortcut", () => {
     expect(matchGlobalShortcut(press("Process", "Quote", { ctrlKey: true }))).toEqual({ type: "preview" });
     expect(matchGlobalShortcut(press("'", "Quote", { ctrlKey: true, shiftKey: true }))).toBeNull();
     expect(matchGlobalShortcut(press("'", "Quote"))).toBeNull();
+  });
+  it("maps Ctrl+Shift+P to the palette with > in it, and leaves Ctrl+P alone (SPEC-040)", () => {
+    expect(matchGlobalShortcut(press("P", "KeyP", { ctrlKey: true, shiftKey: true }))).toEqual({ type: "palette", system: true });
+    expect(matchGlobalShortcut(press("ㅖ", "KeyP", { ctrlKey: true, shiftKey: true }))).toEqual({ type: "palette", system: true });
+    expect(matchGlobalShortcut(press("p", "KeyP", { ctrlKey: true }))).toEqual({ type: "toggleOnTop" });
   });
   it("maps Ctrl+/ to the palette, also in 한글 input mode (SPEC-005)", () => {
     expect(matchGlobalShortcut(press("/", "Slash", { ctrlKey: true }))).toEqual({ type: "palette" });

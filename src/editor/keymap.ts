@@ -155,7 +155,7 @@ export type GlobalShortcut =
   | { type: "repair" }
   | { type: "locationBack" }
   | { type: "locationForward" }
-  | { type: "palette" }
+  | { type: "palette"; system?: true }
   | { type: "preview" }
   | { type: "searchTabs" };
 
@@ -195,6 +195,10 @@ export function matchGlobalShortcut(e: ShortcutKey): GlobalShortcut | null {
   // SPEC-032 3.4: search in all tabs.
   if (e.shiftKey && (e.code === "KeyF" || (!e.code && e.key.toLowerCase() === "f"))) {
     return { type: "searchTabs" };
+  }
+  // SPEC-040 3.3: the palette with `>` in it. No hint is shown for it (Ctrl+Shift, see below).
+  if (e.shiftKey && (e.code === "KeyP" || (!e.code && e.key.toLowerCase() === "p"))) {
+    return { type: "palette", system: true };
   }
 
   // SPEC-019 3.2: Ctrl++ (the `=` key, with or without Shift) and the number pad.

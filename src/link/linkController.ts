@@ -51,8 +51,14 @@ export interface LinkOptions {
 export interface LinkController {
   /** Ctrl+O: pick a file, then link it or only take its text. */
   open(): Promise<void>;
+  /** SPEC-039: the same question for a file that was dropped on the window. */
+  openPath(path: string): Promise<void>;
+  /** True while a flow the user started is going on (a dialog or a question is open). */
+  busy(): boolean;
   /** The link button: the choices of a memo tab, or those of a linked tab. */
   pressButton(): Promise<void>;
+  /** SPEC-040: "save to another file" of the linked tab shown, without the question before it. */
+  saveAs(): Promise<void>;
   /** The X of a tab. Resolves to true when the tab is unlinked. */
   unlink(id: number): Promise<boolean>;
   /** Ctrl+Z with nothing to undo, on a tab that was linked over a memo: offers the memo back. */
@@ -89,14 +95,18 @@ const ICON = {
 export function createLinkController(options: LinkOptions): LinkController {
   const { tabs, backend, ask, notify } = options;
   /** One flow at a time: a second Ctrl+O while a dialog is open does nothing. */
-  let busy = false;
-  const alone = async <T>(fallback: T, run: () => Promise<T>): Promise<T> => {
-    if (busy) return fallback;
-    busy = true;
+  let running: Promise<unknown> | null = null;
+  /** The flow going on was not started by the user (the look at the files from outside). */
+  let background = false;
+  const alone = async <T>(fallback: T, run: () => Promise<T>, quiet = false): Promise<T> => {
+    if (running) return fallback;
+    background = quiet;
+    const flow = run();
+    running = flow;
     try {
-      return await run();
+      return await flow;
     } finally {
-      busy = false;
+      running = null;
     }
   };
 
@@ -105,15 +115,17 @@ export function createLinkController(options: LinkOptions): LinkController {
   const linkedIds = () => tabs.order().filter((id) => tabs.link(id) !== null);
   const unsaved = () => linkedIds().filter((id) => tabs.isUnsaved(id));
 
-  const pickAndRead = async (): Promise<{ path: string; file: FileText } | null> => {
-    const path = await backend.pickOpen();
-    if (path === null) return null;
+  const readAt = async (path: string): Promise<{ path: string; file: FileText } | null> => {
     try {
       return { path, file: await backend.read(path) };
     } catch (error) {
       notify(readErrorNotice(error), true);
       return null;
     }
+  };
+  const pickAndRead = async (): Promise<{ path: string; file: FileText } | null> => {
+    const path = await backend.pickOpen();
+    return path === null ? null : readAt(path);
   };
 
   /** Writes the tab to its file (or to `path`). The text is taken before the write starts. */
@@ -270,22 +282,53 @@ export function createLinkController(options: LinkOptions): LinkController {
     notify(`${again ? "다시 링크됨" : "링크됨"}: ${fileName(path)}${file.encoding === "cp949" ? " (CP949)" : ""}`);
   };
 
+  /** SPEC-038 3.1: what to do with a file that was picked or dropped, and read. */
+  const offer = async (picked: { path: string; file: FileText }): Promise<void> => {
+    const name = fileName(picked.path);
+    const choice = await ask(name, [
+      { icon: ICON.link, label: "링크해서 열기", description: `이 탭을 ${name} 파일과 링크합니다. Ctrl+S로 그 파일에 저장합니다` },
+      { icon: ICON.take, label: "내용만 가져오기", description: `${name} 파일의 글을 커서 자리에 넣습니다. 이 탭은 메모 탭으로 남고 ${name} 파일은 바뀌지 않습니다` },
+    ]);
+    if (choice === 0) await linkShown(picked.path, picked.file);
+    else if (choice === 1) options.insert(picked.file.text);
+  };
+
+  /** SPEC-038 3.3: the text goes to a file picked now and the link moves there. */
+  const saveShownAs = async (): Promise<void> => {
+    const id = tabs.activeId();
+    const link = tabs.link(id);
+    if (!link) return;
+    const path = await backend.pickSave(link.path);
+    if (path === null) return;
+    if (linkedIds().some((tab) => tab !== id && samePath(tabs.link(tab)!.path, path))) {
+      notify("다른 탭에 링크된 파일입니다", true);
+      return;
+    }
+    if (await write(id, path)) {
+      options.changed(id);
+      notify(`다른 파일로 링크됨: ${fileName(path)}`);
+    }
+  };
+
   return {
     unsaved,
+    busy: () => running !== null && !background,
     open: () =>
       alone(undefined, async () => {
-        const id = tabs.activeId();
-        if (options.blocked(id)) return;
+        if (options.blocked(tabs.activeId())) return;
         const picked = await pickAndRead();
-        if (!picked) return;
-        const name = fileName(picked.path);
-        const choice = await ask(name, [
-          { icon: ICON.link, label: "링크해서 열기", description: `이 탭을 ${name} 파일과 링크합니다. Ctrl+S로 그 파일에 저장합니다` },
-          { icon: ICON.take, label: "내용만 가져오기", description: `${name} 파일의 글을 커서 자리에 넣습니다. 이 탭은 메모 탭으로 남고 ${name} 파일은 바뀌지 않습니다` },
-        ]);
-        if (choice === 0) await linkShown(picked.path, picked.file);
-        else if (choice === 1) options.insert(picked.file.text);
+        if (picked) await offer(picked);
       }),
+    openPath: async (path) => {
+      // The window comes to the front with the drop; the look at the linked files that
+      // starts then must not swallow the file.
+      if (running && background) await running.catch(() => undefined);
+      await alone(undefined, async () => {
+        if (options.blocked(tabs.activeId())) return;
+        const picked = await readAt(path);
+        if (picked) await offer(picked);
+      });
+    },
     pressButton: () =>
       alone(undefined, async () => {
         const id = tabs.activeId();
@@ -345,18 +388,9 @@ export function createLinkController(options: LinkOptions): LinkController {
           if (!options.blocked(id)) await release(id, true);
           return;
         }
-        if (choice !== 0) return;
-        const path = await backend.pickSave(link.path);
-        if (path === null) return;
-        if (linkedIds().some((tab) => tab !== id && samePath(tabs.link(tab)!.path, path))) {
-          notify("다른 탭에 링크된 파일입니다", true);
-          return;
-        }
-        if (await write(id, path)) {
-          options.changed(id);
-          notify(`다른 파일로 링크됨: ${fileName(path)}`);
-        }
+        if (choice === 0) await saveShownAs();
       }),
+    saveAs: () => alone(undefined, saveShownAs),
     unlink: (id) =>
       alone(false, async () => {
         if (options.blocked(id)) return false;
@@ -436,11 +470,15 @@ export function createLinkController(options: LinkOptions): LinkController {
         return true;
       }),
     checkOutside: () =>
-      alone(undefined, async () => {
-        for (const id of linkedIds()) {
-          if ((await look(id)) !== "changed" || tabs.isUnsaved(id)) continue;
-          if (await reload(id)) notify(`파일이 바뀌어 다시 읽었습니다: ${fileName(tabs.link(id)!.path)}`);
-        }
-      }),
+      alone(
+        undefined,
+        async () => {
+          for (const id of linkedIds()) {
+            if ((await look(id)) !== "changed" || tabs.isUnsaved(id)) continue;
+            if (await reload(id)) notify(`파일이 바뀌어 다시 읽었습니다: ${fileName(tabs.link(id)!.path)}`);
+          }
+        },
+        true,
+      ),
   };
 }

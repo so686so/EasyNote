@@ -11,7 +11,8 @@ export interface HelpText {
 }
 
 export interface HelpCard {
-  show(text: HelpText): void;
+  /** `tint` false: the box alone, the text area keeps its look (SPEC-039: nothing will happen). */
+  show(text: HelpText, tint?: boolean): void;
   hide(): void;
 }
 
@@ -36,7 +37,7 @@ export function createHelpCard(host: HTMLElement): HelpCard {
   };
 
   return {
-    show(text) {
+    show(text, tinted = true) {
       if (!tint || !card) {
         tint = document.createElement("div");
         tint.className = "help-tint";
@@ -62,7 +63,7 @@ export function createHelpCard(host: HTMLElement): HelpCard {
       // Always the middle of the text area, over whatever is there.
       card.style.left = `${Math.round(area.left + area.width / 2)}px`;
       card.style.top = `${Math.round(area.top + area.height / 2)}px`;
-      tint.classList.add("help-on");
+      tint.classList.toggle("help-on", tinted);
       card.classList.add("help-on");
     },
     hide() {

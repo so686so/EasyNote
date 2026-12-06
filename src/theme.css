@@ -831,6 +831,20 @@ button.statusbar-item:focus-visible {
   padding: 6px 10px;
   color: var(--fg-muted);
 }
+/* SPEC-040: a command that cannot be used now, and the line that tells about `>`. */
+.palette-item.palette-disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.palette-hint {
+  height: 24px;
+  padding: 0 10px;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 24px;
+  opacity: 0.7;
+}
 
 /* Search in all tabs (SPEC-032): a sidebar left of the text, inside the window. */
 :root {

@@ -105,6 +105,34 @@ function setup(answers: (number | null)[] = []) {
   return { controller, tabs, disk, put, picks, log, asked, answers, locked, type, content: (id: number) => docs[id].toString() };
 }
 
+/** A controller on the disk of `s` whose question stays open until `hold` lets it go. */
+function createHeldQuestion(s: ReturnType<typeof setup>, hold: (resolve: (choice: number | null) => void) => void) {
+  const asked: string[] = [];
+  const controller = createLinkController({
+    tabs: s.tabs,
+    backend: {
+      pickOpen: async () => null,
+      pickSave: async () => null,
+      read: async (path) => ({ text: s.disk.get(path)!.content, eol: "lf", bom: false, encoding: "utf8", stamp: s.disk.get(path)!.stamp }),
+      write: async (link) => s.disk.get(link.path)!.stamp,
+      stat: async (path) => s.disk.get(path)?.stamp ?? null,
+    },
+    ask: (about) => {
+      asked.push(about);
+      return new Promise<number | null>(hold);
+    },
+    notify: () => {},
+    blocked: () => false,
+    insert: () => {},
+    trim: () => 0,
+    clear: () => {},
+    stored: () => {},
+    changed: () => {},
+    setError: () => {},
+  });
+  return { controller, asked };
+}
+
 describe("opening a file (SPEC-038 3.1)", () => {
   it("links an empty tab to the file picked", async () => {
     const s = setup([0]);
@@ -360,6 +388,19 @@ describe("unlinking and linking to another file (SPEC-038 3.3, 3.4)", () => {
     expect(s.tabs.isUnsaved(0)).toBe(false);
   });
 
+  it("saves to another file without the question, for the palette (SPEC-040)", async () => {
+    const s = await linked();
+    s.type(0, "newer");
+    s.picks.push("C:/b.md");
+    await s.controller.saveAs();
+    expect(s.asked.length).toBe(0);
+    expect(s.tabs.link(0)?.path).toBe("C:/b.md");
+    expect(s.disk.get("C:/b.md")?.content).toBe("newer");
+    s.tabs.select(1);
+    await s.controller.saveAs();
+    expect(s.tabs.link(1)).toBeNull();
+  });
+
   it("unlinks with the second choice of the button", async () => {
     const s = await linked([1]);
     await s.controller.pressButton();
@@ -606,5 +647,69 @@ describe("back to the file after an unlink (SPEC-038 3.9)", () => {
     s.locked.add(0);
     expect(await s.controller.relink()).toBe(false);
     expect(s.tabs.link(0)).toBeNull();
+  });
+});
+
+describe("a file dropped on the window (SPEC-039)", () => {
+  it("asks the same question as Ctrl+O and links the tab", async () => {
+    const s = setup([0]);
+    s.put("C:/notes/a.md", "from the file");
+    await s.controller.openPath("C:/notes/a.md");
+    expect(s.asked).toEqual(["a.md"]);
+    expect(s.tabs.link(0)?.path).toBe("C:/notes/a.md");
+    expect(s.content(0)).toBe("from the file");
+  });
+
+  it("only takes the text when asked to", async () => {
+    const s = setup([1]);
+    s.put("C:/notes/a.md", " more");
+    s.type(0, "memo");
+    await s.controller.openPath("C:/notes/a.md");
+    expect(s.tabs.link(0)).toBeNull();
+    expect(s.content(0)).toBe("memo more");
+  });
+
+  it("does nothing on a locked tab and tells about a file that is not text", async () => {
+    const s = setup([0]);
+    s.put("C:/a.md", "text");
+    s.put("C:/a.png", "<binary>");
+    s.locked.add(0);
+    await s.controller.openPath("C:/a.md");
+    expect(s.asked).toEqual([]);
+    expect(s.log).toEqual(["locked"]);
+    s.locked.clear();
+    await s.controller.openPath("C:/a.png");
+    expect(s.asked).toEqual([]);
+    expect(s.log.at(-1)).toMatch(/^! 글로 읽을 수 없는 파일/);
+  });
+
+  it("is ignored while another question is open, and says so", async () => {
+    const s = setup();
+    s.put("C:/a.md", "text");
+    s.put("C:/b.md", "other");
+    let answer!: (choice: number | null) => void;
+    const held = createHeldQuestion(s, (resolve) => (answer = resolve));
+    const first = held.controller.openPath("C:/a.md");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(held.controller.busy()).toBe(true);
+    await held.controller.openPath("C:/b.md");
+    answer(null);
+    await first;
+    expect(held.asked).toEqual(["a.md"]);
+    expect(held.controller.busy()).toBe(false);
+  });
+
+  it("waits for the look at the linked files that the window coming to the front starts", async () => {
+    const s = setup([0, 1]);
+    s.put("C:/linked.md", "one");
+    s.put("C:/a.md", " dropped");
+    await s.controller.openPath("C:/linked.md");
+    s.tabs.select(1);
+    const look = s.controller.checkOutside();
+    expect(s.controller.busy()).toBe(false);
+    await s.controller.openPath("C:/a.md");
+    await look;
+    expect(s.content(1)).toBe(" dropped");
   });
 });

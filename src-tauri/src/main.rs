@@ -1,6 +1,7 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod dropped;
 mod link;
 mod preview;
 mod session;
@@ -110,6 +111,23 @@ async fn stat_linked(window: WebviewWindow, links: State<'_, link::Links>, path:
     Ok(link::stamp(&links.check(&path)?).ok())
 }
 
+/// SPEC-041: what the "정보" window shows.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppInfo {
+    version: String,
+    notes_dir: String,
+}
+
+#[tauri::command]
+fn app_info(app: AppHandle, window: WebviewWindow) -> Result<AppInfo, String> {
+    main_only(&window)?;
+    Ok(AppInfo {
+        version: app.package_info().version.to_string(),
+        notes_dir: session_dir(&app)?.to_string_lossy().into_owned(),
+    })
+}
+
 #[tauri::command]
 fn save_tab(app: AppHandle, window: WebviewWindow, id: usize, content: String) -> Result<(), String> {
     main_only(&window)?;
@@ -167,6 +185,8 @@ fn main() {
                 }
                 #[cfg(all(windows, not(debug_assertions)))]
                 disable_browser_shortcuts(&window);
+                // SPEC-039: files dropped on the window.
+                dropped::listen(&window);
             }
             Ok(())
         })
@@ -208,6 +228,7 @@ fn main() {
             read_linked,
             write_linked,
             stat_linked,
+            app_info,
             preview::open_preview,
             preview::show_preview,
             preview::close_preview,

@@ -15,6 +15,7 @@ import {
   StateField,
   type Text,
   type Transaction,
+  type TransactionSpec,
 } from "@codemirror/state";
 import {
   type Command,
@@ -160,6 +161,11 @@ function build(marks: readonly number[], pins: readonly number[]): Value {
 }
 
 const setLines = StateEffect.define<{ kind: LineKind; starts: number[] }>();
+/**
+ * The same, kept in the undo history: Ctrl+Z puts back what was there and Ctrl+Y takes it
+ * away again (SPEC-040: "clear all" can be taken back).
+ */
+const swapLines = StateEffect.define<{ kind: LineKind; starts: number[] }>();
 
 /**
  * Applied when an edit is undone (or done again): lines that lost their mark to that edit
@@ -232,7 +238,7 @@ const field = StateField.define<Value>({
       next[kind] = withLines(mapThrough(next[kind], tr), pastedLines(tr, kind), kind);
     }
     for (const effect of tr.effects) {
-      if (effect.is(setLines)) next[effect.value.kind] = effect.value.starts;
+      if (effect.is(setLines) || effect.is(swapLines)) next[effect.value.kind] = effect.value.starts;
       if (!effect.is(restoreLines)) continue;
       const { kind, add, drop } = effect.value;
       const lineStart = (pos: number) => tr.newDoc.lineAt(Math.min(pos, tr.newDoc.length)).from;
@@ -251,7 +257,10 @@ const field = StateField.define<Value>({
 // What an edit takes from the marks and pins comes back with Ctrl+Z, and goes again with
 // Ctrl+Y: the positions are kept with the edit in the undo history (a few numbers at most).
 const restoreOnUndo = invertedEffects.of((tr) => {
-  const value = tr.docChanged ? tr.startState.field(field, false) : undefined;
+  const before = tr.startState.field(field, false);
+  const swaps = before ? tr.effects.filter((effect) => effect.is(swapLines)) : [];
+  if (swaps.length) return swaps.map((effect) => swapLines.of({ kind: effect.value.kind, starts: [...before![effect.value.kind]] }));
+  const value = tr.docChanged ? before : undefined;
   if (!value || (!value.marks.length && !value.pins.length)) return [];
   const effects = [];
   for (const kind of KINDS) {
@@ -346,12 +355,21 @@ export function cursorLinesAllIn(state: EditorState, kind: LineKind): boolean {
 export const toggleMarkCommand: Command = (view) => toggleLineNumbers(view, "marks", selectedLines(view.state));
 export const togglePinCommand: Command = (view) => toggleLineNumbers(view, "pins", selectedLines(view.state));
 
-/** SPEC-022 3.3: "모두 해제". Returns how many pins there were. */
-export function clearPins(view: EditorView): number {
-  const count = pinCount(view.state);
-  if (count) view.dispatch({ effects: setLines.of({ kind: "pins", starts: [] }) });
+export const markCount = (state: EditorState): number => startsOf(state, "marks").length;
+
+/** Takes every mark or pin off the tab; Ctrl+Z puts them back. Returns how many there were. */
+export function clearLines(view: EditorView, kind: LineKind): number {
+  const count = startsOf(view.state, kind).length;
+  const spec = clearLinesSpec(view.state, kind);
+  if (spec) view.dispatch(spec);
   return count;
 }
+/** The transaction of `clearLines`; null when there is nothing to take off. */
+export function clearLinesSpec(state: EditorState, kind: LineKind): TransactionSpec | null {
+  return startsOf(state, kind).length ? { effects: swapLines.of({ kind, starts: [] }) } : null;
+}
+/** SPEC-022 3.3: "모두 해제". Returns how many pins there were. */
+export const clearPins = (view: EditorView): number => clearLines(view, "pins");
 
 /** SPEC-022 3.2: Ctrl+Alt+Down / Up, to the nearest pinned line below or above the cursor. */
 export const pinJumpCommand =

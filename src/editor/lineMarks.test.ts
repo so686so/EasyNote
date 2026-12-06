@@ -3,6 +3,7 @@ import { EditorSelection, EditorState, type StateCommand, type Transaction, type
 import { describe, expect, it } from "vitest";
 import {
   afterCut,
+  clearLinesSpec,
   LINE_LIMITS,
   lineMarks,
   mapLineStarts,
@@ -175,6 +176,20 @@ describe("marks and pins through edits (SPEC-022 3.1)", () => {
   const apply = (state: EditorState, command: StateCommand) => run(state, command).state;
   const cursor = (state: EditorState, line: number) =>
     state.update({ selection: { anchor: state.doc.line(line).from } }).state;
+
+  it("takes every mark off at once, and Ctrl+Z puts them back (SPEC-040)", () => {
+    let state = make("a\nbb\nccc\ndd", [2, 3], [3]);
+    state = state.update(clearLinesSpec(state, "marks")!).state;
+    expect(savedLines(state)).toEqual({ marks: [], pins: [3] });
+    expect(clearLinesSpec(state, "marks")).toBeNull();
+    state = apply(state, undo);
+    expect(savedLines(state)).toEqual({ marks: [2, 3], pins: [3] });
+    state = apply(state, redo);
+    expect(savedLines(state)).toEqual({ marks: [], pins: [3] });
+    state = state.update(clearLinesSpec(state, "pins")!).state;
+    expect(savedLines(state)).toEqual({ marks: [], pins: [] });
+    expect(savedLines(apply(state, undo))).toEqual({ marks: [], pins: [3] });
+  });
 
   it("gives a deleted line its mark and pin back on undo, and takes them again on redo", () => {
     let state = make("a\nbb\nccc\ndd", [2, 3], [3]);

@@ -8,6 +8,7 @@ import type { EditorState, TransactionSpec } from "@codemirror/state";
 import { calculate, looksLikeCalc } from "./calc";
 import { insertImage, insertLink, insertTable, insertText, tableSizeOf } from "./insert";
 import { hasHangul, toKeys } from "./jamo";
+import { searchSystem, SYSTEM_PREFIX, type SystemActions } from "./system";
 
 /** One line of the list. */
 export interface Entry {
@@ -20,12 +21,18 @@ export interface Entry {
   preview: string;
   /** The change to the text; null when there is nothing to change. */
   edit(state: EditorState, now: Date): TransactionSpec | null;
+  /** SPEC-040: a function of the app is run and the text is left alone. */
+  run?: () => void;
+  /** Shown faint; it cannot be picked (the preview says why). */
+  disabled?: boolean;
 }
 
 /** What the list shows for the typed text; `empty` is said when there are no entries. */
 export interface Resolved {
   entries: Entry[];
   empty: string;
+  /** A faint line under the entries. */
+  hint?: string;
 }
 
 /** A command found by its name. Words typed behind the name are its arguments. */
@@ -114,7 +121,16 @@ export function searchCommands(text: string, now: Date): Entry[] {
 }
 
 /** Reads the typed text as a whole; null when it is not this reader's kind of input. */
-type Reader = (text: string, now: Date) => Resolved | null;
+type Reader = (text: string, now: Date, system?: SystemActions) => Resolved | null;
+
+/** SPEC-040: behind `>`, the functions of the app by name. */
+const readSystem: Reader = (text, _now, system) => {
+  if (!system || !text.startsWith(SYSTEM_PREFIX)) return null;
+  const word = text.slice(SYSTEM_PREFIX.length);
+  let found = searchSystem(word, system);
+  if (!found.length && hasHangul(word)) found = searchSystem(toKeys(word), system);
+  return { entries: found.map((entry) => ({ ...entry, edit: () => null })), empty: "일치하는 명령이 없습니다" };
+};
 
 /** SPEC-006: a sum. Enter puts the result into the text. */
 const readCalc: Reader = (text) => {
@@ -135,21 +151,22 @@ const readCalc: Reader = (text) => {
 };
 
 const NO_MATCH = "일치하는 항목이 없습니다";
+export const SYSTEM_HINT = "> 앱 기능 실행";
 
 /** Commands by name; 한글 that finds nothing is read as the keys that typed it (SPEC-007). */
-const readCommands: Reader = (text, now) => {
+const readCommands: Reader = (text, now, system) => {
   let entries = searchCommands(text, now);
   if (!entries.length && hasHangul(text)) entries = searchCommands(toKeys(text), now);
-  return { entries, empty: NO_MATCH };
+  return { entries, empty: NO_MATCH, hint: text === "" && system ? SYSTEM_HINT : undefined };
 };
 
-const READERS: readonly Reader[] = [readCalc, readCommands];
+const READERS: readonly Reader[] = [readSystem, readCalc, readCommands];
 
-/** What the palette lists for `query`. */
-export function resolve(query: string, now: Date): Resolved {
+/** What the palette lists for `query`. Without `system` the commands behind `>` are left out. */
+export function resolve(query: string, now: Date, system?: SystemActions): Resolved {
   const text = query.trim();
   for (const read of READERS) {
-    const resolved = read(text, now);
+    const resolved = read(text, now, system);
     if (resolved) return resolved;
   }
   return { entries: [], empty: NO_MATCH };

@@ -2,10 +2,11 @@ import "./theme.css";
 import type { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEditor } from "./editor/editor";
 import { DEFAULT_FONT_SIZE, fontSizeLabel } from "./editor/fontSize";
-import { highlightModeNotice, nextHighlightMode } from "./editor/highlightMode";
+import { type HighlightMode, highlightModeNotice, nextHighlightMode } from "./editor/highlightMode";
 import { type HintGroup, matchGlobalShortcut, SHORTCUT_HINTS } from "./editor/keymap";
 import { protectGuard } from "./editor/protect";
 import { scrollMarks, selectionMarkSources } from "./editor/scrollMarks";
@@ -13,14 +14,18 @@ import { smartPaste } from "./editor/smartPaste";
 import { trimTrailingSpace } from "./editor/trailingSpace";
 import { linkFieldsActive } from "./editor/linkFields";
 import {
+  clearLines,
   clearPins,
   cursorLinesAllIn,
   isLineIn,
   lineMarks,
   lineMarksChanged,
   lineMarkSource,
+  markCount,
   pinCount,
   toggleLineNumbers,
+  toggleMarkCommand,
+  togglePinCommand,
 } from "./editor/lineMarks";
 import { pinBand } from "./editor/pinBand";
 import type { OptionPopup } from "./shell/optionPopup";
@@ -33,6 +38,7 @@ import {
   type SessionState,
 } from "./session/sessionState";
 import { blockWebviewDefaults } from "./shell/blockDefaults";
+import { type DroppedMessage, DROPPED_EVENT, dropNotice, sendToHost, watchFileDrops } from "./link/fileDrop";
 import {
   type Choice,
   createLinkController,
@@ -56,9 +62,11 @@ import { charCount, formatCursor } from "./statusbar/cursorText";
 import { createStatusBar } from "./statusbar/statusbar";
 import { TAB_COUNT } from "./tabs/tabNames";
 import { createFindPanel } from "./find/findPanel";
+import type { AboutKind, AboutPanel, AppInfo } from "./about/aboutPanel";
 import { createRepairPanel } from "./repair/repairPanel";
 import { createLocationNav, type LocationNav } from "./history/locationNav";
 import type { Palette } from "./palette/palette";
+import type { SystemActions } from "./palette/system";
 import { createPreviewController, type PreviewController } from "./preview/controller";
 import { toggleTaskAt } from "./preview/taskToggle";
 import { createPreviewButton } from "./shell/previewButton";
@@ -317,14 +325,14 @@ async function start() {
   // SPEC-031: lock button in the corner.
   const lockButton = createLockButton(() => toggleLock());
   // SPEC-004 3.2: highlight mode button above it; each press moves to the next mode.
-  const cycleMode = () => {
-    const mode = nextHighlightMode(editor.highlightMode());
+  const setMode = (mode: HighlightMode) => {
     editor.setHighlightMode(mode);
     modeButton.set(mode);
     toaster.show(highlightModeNotice(mode), { key: "highlightMode" });
     session?.markStateDirty();
     editor.view.focus();
   };
+  const cycleMode = () => setMode(nextHighlightMode(editor.highlightMode()));
   const modeButton = createModeButton(cycleMode);
   modeButton.set(editor.highlightMode());
   // SPEC-001 3.6: preview button to the left of that.
@@ -472,18 +480,20 @@ async function start() {
     }
   };
 
-  const togglePalette = () => {
+  // SPEC-040 3.3: `system` opens it with ">" in the input. That way it opens on a locked tab
+  // too: some of the functions behind ">" work there (unlocking it, for one).
+  const togglePalette = (system = false) => {
     if (palette?.isOpen()) {
       palette.close();
       return;
     }
-    if (editor.view.state.readOnly) {
+    if (editor.view.state.readOnly && !system) {
       showProtectedNotice(toaster);
       return;
     }
     const open = async () => {
-      palette ??= (await import("./palette/palette")).createPalette(editorHost, editor.view);
-      if (!editor.view.state.readOnly) palette.toggle();
+      palette ??= (await import("./palette/palette")).createPalette(editorHost, editor.view, systemActions);
+      if (system || !editor.view.state.readOnly) palette.toggle(system ? "> " : "");
     };
     // An unfinished 한글 composition is committed first (dropping focus does that).
     if (editor.view.composing) {
@@ -688,6 +698,54 @@ async function start() {
   }
   const activeSession = session;
 
+  // SPEC-041: the "정보" and "변경 기록" windows, loaded on first use.
+  let about: AboutPanel | undefined;
+  const showAbout = async (kind: AboutKind) => {
+    about ??= (await import("./about/aboutPanel")).createAboutPanel(
+      editorHost,
+      toaster,
+      () => invoke<AppInfo>("app_info"),
+      () => editor.view.focus(),
+    );
+    about.show(kind);
+  };
+
+  // SPEC-040: what the commands behind ">" in the palette do. Each one runs what its shortcut
+  // or button runs; the names are in palette/system.ts.
+  const lockedReason = () => (editor.view.state.readOnly ? "잠긴 탭입니다" : null);
+  const unlinkedReason = () => (activeTabs.link(activeTabs.activeId()) ? null : "링크된 탭이 아닙니다");
+  const syntax = (mode: HighlightMode) => ({
+    off: () => (editor.highlightMode() === mode ? "지금 모드입니다" : null),
+    run: () => setMode(mode),
+  });
+  const systemActions: SystemActions = {
+    mark: { on: () => cursorLinesAllIn(editor.view.state, "marks"), run: () => void toggleMarkCommand(editor.view) },
+    pin: { on: () => cursorLinesAllIn(editor.view.state, "pins"), run: () => void togglePinCommand(editor.view) },
+    clearMarks: {
+      off: () => (markCount(editor.view.state) ? null : "표시한 줄이 없습니다"),
+      run: () => toaster.show(`표시 ${clearLines(editor.view, "marks")}줄을 지웠습니다`, { key: "lineMarks" }),
+    },
+    clearPins: {
+      off: () => (pinCount(editor.view.state) ? null : "고정한 줄이 없습니다"),
+      run: () => toaster.show(`고정 ${clearPins(editor.view)}줄을 풀었습니다`, { key: "lineMarks" }),
+    },
+    openFile: { off: lockedReason, run: () => void activeLinks.open() },
+    saveAs: { off: unlinkedReason, run: () => void activeLinks.saveAs() },
+    unlink: { off: () => unlinkedReason() ?? lockedReason(), run: () => void activeLinks.unlink(activeTabs.activeId()) },
+    preview: { on: () => !!preview?.isOpen(), run: () => preview?.toggle() },
+    syntaxOff: syntax("off"),
+    syntaxMarkdown: syntax("markdown"),
+    syntaxCustom: syntax("custom"),
+    lock: { off: () => (activeTabs.isActiveProtected() ? "이미 잠긴 탭입니다" : null), run: () => toggleLock() },
+    unlock: { off: () => (activeTabs.isActiveProtected() ? null : "잠긴 탭이 아닙니다"), run: () => toggleLock() },
+    wrap: { on: () => editor.isLineWrapEnabled(), run: () => editor.toggleLineWrap() },
+    onTop: { on: () => alwaysOnTop, run: () => void toggleAlwaysOnTop() },
+    searchTabs: { run: () => void toggleSearch() },
+    repair: { off: lockedReason, run: () => repair.toggle() },
+    about: { run: () => void showAbout("about") },
+    patchLog: { run: () => void showAbout("log") },
+  };
+
   wrapButton.addEventListener("click", () => {
     editor.toggleLineWrap();
     editor.view.focus();
@@ -732,12 +790,18 @@ async function start() {
       if (!shortcut) return;
       e.preventDefault();
       e.stopPropagation();
+      // SPEC-041 3.6: while the window is up only the keys of the palette are heard; they
+      // close it and open the palette.
+      if (about?.isOpen()) {
+        if (shortcut.type !== "palette") return;
+        about.close();
+      }
       // SPEC-005 3.4: any other window shortcut closes the palette and then does its work.
       if (shortcut.type !== "palette") palette?.close();
       popup?.close();
       switch (shortcut.type) {
         case "palette":
-          togglePalette();
+          togglePalette(shortcut.system);
           break;
         case "preview":
           preview?.toggle();
@@ -949,8 +1013,21 @@ async function start() {
   // SPEC-044: the ring of actions around the mouse comes and goes with the Ctrl hints. The
   // split slice has no action until SPEC-012.
   const hintsBlocked = () =>
-    !!popup?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || activeTabs.isRenaming();
+    !!popup?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || activeTabs.isRenaming();
   const helpCard = createHelpCard(editorHost);
+  // SPEC-039: a file dragged onto the window. The Rust side answers a drop with its path.
+  watchFileDrops({
+    card: helpCard,
+    state: () =>
+      popup?.isOpen() || activeLinks.busy() ? "busy" : activeTabs.isActiveProtected() ? "locked" : "open",
+    send: sendToHost,
+  });
+  if (inTauri) {
+    void listen<DroppedMessage>(DROPPED_EVENT, ({ payload }) => {
+      if (payload.kind === "file") void activeLinks.openPath(payload.path);
+      else toaster.show(dropNotice(payload)!, { warn: true, key: "link", ms: 4000 });
+    });
+  }
   createRadialBar({
     host: editorHost,
     card: helpCard,
