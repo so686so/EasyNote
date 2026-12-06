@@ -141,4 +141,73 @@ Full-Shot "h2-last-column-last-row.png"
 Send-Keys "{UP}{UP}" 400
 Full-Shot "h3-header-last-column.png"
 
+# SPEC-040: the commands behind ">". The state is read back from session.json.
+function Session { Start-Sleep -Milliseconds 1600; [IO.File]::ReadAllText((Join-Path $dir "session.json")) | ConvertFrom-Json }
+function Tab-State($n) { (Session).tabs | Where-Object { $_.id -eq $n } }
+function System-Palette { Send-Keys "^+p" 600 }
+function Run-Command($name) { System-Palette; Send-Keys $name 500; Send-Keys "{ENTER}" 700 }
+
+# AC-1: ">" lists the functions of the app, not the insert commands.
+Send-Keys "^4" 600; Send-Keys "^{END}" 300
+Palette; Send-Keys ">" 500; Away; Full-Shot "s1-all.png"; Send-Keys "{ESC}" 400
+# AC-4: Ctrl+Shift+P opens it with ">" in the input; once more closes it. Ctrl+P is still "on top".
+System-Palette; Away; Full-Shot "s2-prefilled.png"
+System-Palette; Send-Keys "a" 300
+Expect "040 AC-4 Ctrl+Shift+P again closes the palette" (Saved 4) "[hi]()!a"
+Send-Keys "^p" 600
+Check "040 AC-4 Ctrl+P is still always on top" ((Session).settings.alwaysOnTop -eq $true)
+Send-Keys "^p" 600
+# AC-2: "> lock" locks the tab.
+Run-Command "lock"; Send-Keys "b" 300
+Check "040 AC-2 > lock: the tab is locked" ((Tab-State 4).protected -eq $true)
+# 3.4: on a locked tab the palette opens with Ctrl+Shift+P; what changes the text is faint.
+System-Palette; Away; Full-Shot "s3-locked-tab.png"
+Send-Keys "unlock" 500; Send-Keys "{ENTER}" 700; Send-Keys "c" 300
+Expect "040 3.4 > unlock from a locked tab, and nothing was typed while locked" (Saved 4) "[hi]()!ac"
+# AC-3: without ">" the name finds nothing.
+Palette; Send-Keys "lock" 500; Away; Full-Shot "s4-no-prefix.png"; Send-Keys "{ENTER}" 400; Send-Keys "{ESC}" 400
+Check "040 AC-3 lock without > does nothing" ((Tab-State 4).protected -eq $false)
+# AC-5: 한글 typed for the English name finds it.
+System-Palette; Toggle-Hangul; Send-Keys "lock" 700; Away; Full-Shot "s5-hangul.png"
+Send-Keys "{ENTER}" 800; Toggle-Hangul
+Check "040 AC-5 한글 keys of lock: the tab is locked" ((Tab-State 4).protected -eq $true)
+Run-Command "unlock"
+# AC-6: a command that cannot be used now is faint and Enter does nothing.
+System-Palette; Send-Keys "unlink" 500; Away; Full-Shot "s6-disabled.png"
+Send-Keys "{ENTER}" 500; Full-Shot "s6b-still-open.png"; Send-Keys "{ESC}" 400
+# AC-7: marks and pins of the tab are taken off at once; Ctrl+Z puts the marks back.
+Send-Keys "^h" 400; Send-Keys "^m" 400
+$t = Tab-State 4
+Check "040 AC-7 the line is marked and pinned first" ($t.marks.Count -eq 1 -and $t.pins.Count -eq 1)
+Run-Command "clear marks"; Away; Full-Shot "s7-cleared.png"
+Check "040 AC-7 > clear marks" ((Tab-State 4).marks.Count -eq 0)
+Send-Keys "^z" 500
+Check "040 AC-7 Ctrl+Z puts the marks back" ((Tab-State 4).marks.Count -eq 1)
+Run-Command "clear pins"
+$t = Tab-State 4
+Check "040 AC-7 > clear pins leaves the marks" ($t.pins.Count -eq 0 -and $t.marks.Count -eq 1)
+Run-Command "clear marks"
+# AC-8: the highlight mode by name; the mode in use is faint.
+# (session.json is written about a second after a change.)
+Run-Command "syntax none"; Start-Sleep -Milliseconds 1600
+Expect "040 AC-8 > syntax none" (Mode) "off"
+System-Palette; Send-Keys "syntax" 500; Away; Full-Shot "s8-syntax.png"; Send-Keys "{ESC}" 400
+# The mode in use is passed over: Enter takes the first one that can be used (markdown).
+System-Palette; Send-Keys "syntax" 500; Send-Keys "{ENTER}" 700; Start-Sleep -Milliseconds 1600
+Expect "040 AC-8 > syntax + Enter skips the mode in use" (Mode) "markdown"
+# AC-10: a switch shows its state and changes it.
+$wrap = (Session).settings.lineWrap
+System-Palette; Send-Keys "word" 500; Away; Full-Shot "s10-wrap-state.png"; Send-Keys "{ENTER}" 700
+Check "040 AC-10 > word wrap switches it" ((Session).settings.lineWrap -ne $wrap)
+Run-Command "word wrap"
+Check "040 AC-10 > word wrap again switches it back" ((Session).settings.lineWrap -eq $wrap)
+# The sidebar of the search opens by name.
+Run-Command "search all"; Away; Full-Shot "s11-search.png"; Send-Keys "^+f" 600
+# AC-9: > open file brings the file dialog of Ctrl+O.
+Run-Command "open file"; Start-Sleep -Milliseconds 1500
+Check "040 AC-9 > open file opens the file dialog" (-not (In-Front))
+[Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 800
+if (-not (In-Front)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 800 }
+Expect "040 the text of the tab after all of this" (Saved 4) "[hi]()!ac"
+
 Close-App; Hide-Backdrop
