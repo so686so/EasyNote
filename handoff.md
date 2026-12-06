@@ -92,7 +92,7 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 
 SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구문 강조, 008 테이블 정렬, 027 똑똑한 붙여넣기, 017 단어 자동 제안, 005 명령 팔레트, 006 팔레트 계산, 007 자모 역변환, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동, 036 강조 찾기, 001 미리보기, 022 줄 표시와 줄 고정, 032 전체 탭 검색, 038 파일 링크, 042 모드 색, 043 단축키 재배치와 안내, 044 원형 행동바, 045 버튼 즉석 도움말, 046 Alt 원형 행동바, 039 파일 끌어다 놓기, 040 명령창의 시스템 명령. (026 형광펜과 035는 폐기)
 
-### 지금 상태 (2026-12-06, 재택 PC. 아래를 모두 커밋하고 푸시했다): [SPEC-039](docs/specs/SPEC-039-file-drop.md)(파일 끌어다 놓기) Done. [SPEC-040](docs/specs/SPEC-040-system-commands.md)(명령창의 `>` 시스템 명령) Done. [SPEC-041](docs/specs/SPEC-041-about-patch-log.md)(정보와 변경 기록) 구현과 검증을 마쳤고 **사용자 확인을 기다린다** (In Progress)
+### 지금 상태 (2026-12-06 밤, 재택 PC. 모두 커밋하고 푸시했다. 다음은 회사 PC): [SPEC-039](docs/specs/SPEC-039-file-drop.md)(파일 끌어다 놓기) Done. [SPEC-040](docs/specs/SPEC-040-system-commands.md)(명령창의 `>` 시스템 명령) Done. [SPEC-041](docs/specs/SPEC-041-about-patch-log.md)(정보와 변경 기록) Done (2026-12-06 사용자 확인). [SPEC-024](docs/specs/SPEC-024-section-folding.md)(구역 접기)는 초안과 미결 질문 4개의 답까지 끝났고 **구현은 보류**다 (Draft. 구현 전 보고의 6개는 승인 전: 스펙 7절)
 
 - 사용자 지침 추가 (2026-12-04 밤, [CLAUDE.md](CLAUDE.md) "사용자와 일하는 규칙" 6, 7번): 구현 전에 ① 구현할 내용 ② 더 정할 사항과 권고안 ③ 선택지 상자(`이대로 진행` / 기타 입력)로 보고한다. 구현 뒤 테스트는 영향 범위만, 돌리기 전에 반드시 묻는다. 전체 테스트는 이유와 함께 허락을 받는다.
 - 코드: Rust `src-tauri/src/dropped.rs`(WebView2에서 놓은 파일의 경로를 받는다), `main.rs`의 `dropped::listen`. 웹 `src/link/fileDrop.ts`(끄는 동안의 안내, 놓기), `linkController.ts`의 `openPath`/`busy`, `helpCard.ts`의 `show(text, tint)`, `main.ts`.
@@ -105,7 +105,7 @@ SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구�
 - **SPEC-041**: 코드 `src/about/`(`aboutPanel.ts`, `about.css`, `changelog.ts`), Rust `app_info` 명령, `main.ts`의 `showAbout`, `system.ts`의 두 줄(명령 19개), 루트의 `CHANGELOG.md`, 시나리오 `tools/verify/about.ps1`. CLAUDE.md 작업 방식 4번에 "`Done`으로 바꿀 때 `CHANGELOG.md`에 한 줄"을 넣었다.
 - SPEC-041 확인: 단위 482개, Rust 35개, `about.ps1` 8건, `palette.ps1` 31건 통과. 초기 번들 151.34 KB, 설치 파일 1.37 MiB. 미실행: 닫기 버튼(×) 누르기, `perf-idle.ps1`.
 - **창 표시 시간을 다시 재야 한다**: 재택 PC의 시나리오 실행에서 1.3~2.45초가 나왔다 (예산 1.5초. 모두 빌드 직후이고 SPEC-039 전에도 1.15~1.41초였다). 조용한 상태에서 여러 번 재서 실제로 느려졌는지 가른다.
-- 사용자가 SPEC-041을 확인하면: 스펙과 `docs/specs/README.md`를 `Done`으로, README에 옮기고("구현 예정"에서 빼기), 다음은 SPEC-024(구역 접기) 초안.
+- **SPEC-024**: 사용자 답(모두 권고안): 접으면 구역의 첫 글자 줄과 구분선이 남는다, `Ctrl+Shift+[` 접기와 `Ctrl+Shift+]` 펼치기, 접힌 상태는 탭마다 세션에 저장, 접기 버튼은 마우스가 줄 번호 영역에 있을 때만(접힌 구역의 버튼은 늘). 코드는 아직 한 줄도 없다. 구현 때 볼 곳: `src/editor/editor.ts`의 `buildExtensions`(줄 번호 열), `lineMarks.ts`(줄 번호를 세션에 저장하고 되살리는 방식), `pinBand.ts`(고정 띠), `sessionState.ts`와 `tabs.ts`(`marks`, `pins` 옆에 `folds`), `palette/system.ts`.
 
 재택 PC 환경 확인 (2026-12-04 밤): `npm install`, `npm test` 460개, `cargo test` 33개, `npm run tauri build`(설치 파일 1.35 MiB) 모두 통과 (SPEC-039 구현 전). NSIS 단계 실패는 없었다.
 
@@ -235,7 +235,7 @@ SPEC-003에서 남겨 둘 것:
 
 ### 다음 순서
 
-**이어갈 때 (2026-12-06 이후)**: `git pull` → `npm install` → `npm test`(482) → `src-tauri`에서 `cargo test`(35) → `npm run tauri build`. 그다음 할 일은 아래 10번이다. 화면을 조작하는 `tools/verify` 시나리오는 돌리기 전에 매번 사용자에게 묻는다 ([CLAUDE.md](CLAUDE.md) 규칙 6, 7).
+**회사 PC에서 이어갈 때 (2026-12-07 이후)**: `git pull` → `npm install` → `npm test`(482) → `src-tauri`에서 `cargo test`(35) → `npm run tauri build`. 그다음 할 일은 아래 12번이다. SPEC-039, 040, 041의 시나리오(`file-drop.ps1`, `about.ps1`, `palette.ps1`의 SPEC-040 부분)는 **회사 PC(주 모니터 125%)에서 돌려 본 적이 없다**: 실패하면 앱보다 시나리오의 좌표를 먼저 의심한다. 화면을 조작하는 `tools/verify` 시나리오는 돌리기 전에 매번 사용자에게 묻는다 ([CLAUDE.md](CLAUDE.md) 규칙 6, 7).
 
 (2026-12-04 밤의 안내) 재택 PC에서만 겪은 것은 2절에 있다: Git Bash가 아니라 PowerShell에서 돌린다, NVIDIA 오버레이가 `Alt+Z`와 겹친다, 첫 빌드가 NSIS 단계에서 한 번 실패할 수 있다. 오늘 만든 시나리오(mode-hints, radial-bar, file-link, line-marks, search-all-tabs, readme-shots)는 **재택 PC에서 돌려 본 적이 없다**: 배율과 모니터 색 보정이 달라 좌표나 색 판정이 어긋날 수 있으니, 실패하면 앱보다 시나리오를 먼저 의심한다.
 
@@ -248,8 +248,9 @@ SPEC-003에서 남겨 둘 것:
 7. (끝남, 2026-12-04. 사용자가 초안으로 두기로 함) README 형식 변경: 핵심 기능 네 가지를 위에 두고 GIF와 화면을 넣었다. 이미지는 `tools/verify/readme-shots.ps1`로 찍는다 (`run.ps1`로 시작. 검사가 아니라 촬영이고, ffmpeg 없이 스크립트 안의 GIF 작성기로 묶는다. `README_SHOTS=wrap,table`처럼 일부만 다시 찍을 수 있다. 결과에서 고른 것을 `docs/images`로 손으로 복사한다). **남은 자리**: Custom Syntax 화면(SPEC-037 뒤), 도움말 화면(`F1`, `> help`. 도움말의 `F1` 키는 아직 요구 사항과 스펙에 없다: 만들 때 먼저 등록한다).
 8. (끝남, 2026-12-04) 오늘 작업을 네 단위로 커밋하고 푸시했다. 인계 방법 최종 점검은 사용자가 따로 지시하면 한다.
 9. (끝남, 2026-12-04) SPEC-039 `Done`. SPEC-040 `Done`. 다음은 SPEC-041 (구현 끝, 사용자 확인 대기). 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 038 → 039 → 040 → 041 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
-10. **SPEC-041 사용자 확인 받기** (`Ctrl+Shift+P` → `about`, `patch`. `CHANGELOG.md`의 표현도 함께). 확인되면 스펙과 `docs/specs/README.md`를 `Done`으로, README의 "구현 예정"에서 옮긴다. 이어서 **창 표시 시간 재측정** (허락을 받고 조용한 상태에서 여러 번. 재택 PC 시나리오에서 1.3~2.45초가 나왔다, 예산 1.5초)과 SPEC-024(구역 접기) 초안.
-11. (끝남, 2026-12-06) SPEC-039, 040, 041의 작업을 네 단위로 커밋하고 푸시했다 (코드, 시나리오, 문서, 인계).
+10. (끝남, 2026-12-06. SPEC-041 `Done`. 창 표시 시간 재측정은 사용자가 "재지 않음"을 골라 미실행으로 남았다) SPEC-041 사용자 확인 받기 (`Ctrl+Shift+P` → `about`, `patch`. `CHANGELOG.md`의 표현도 함께). 확인되면 스펙과 `docs/specs/README.md`를 `Done`으로, README의 "구현 예정"에서 옮긴다. 이어서 **창 표시 시간 재측정** (허락을 받고 조용한 상태에서 여러 번. 재택 PC 시나리오에서 1.3~2.45초가 나왔다, 예산 1.5초)과 SPEC-024(구역 접기) 초안.
+11. (끝남, 2026-12-06) SPEC-039, 040, 041의 작업을 네 단위로 커밋하고 푸시했다 (코드, 시나리오, 문서, 인계). 같은 날 밤 SPEC-041 `Done`과 SPEC-024 초안을 한 번 더 커밋하고 푸시했다.
+12. **SPEC-024 구현**: 스펙 7절의 "구현 전 보고에서 제안한 것" 여섯 가지를 선택지 상자로 다시 묻고(`이대로 진행` / 기타 입력) 승인을 받은 뒤 구현한다. 구현 뒤 시나리오는 돌리기 전에 묻는다. 창 표시 시간은 회사 PC에서 시나리오를 돌릴 때 나오는 값으로 본다 (회사 PC의 지난 값 0.76~0.80초).
 
 ### 나중으로 미뤄 둔 요구
 
