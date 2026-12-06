@@ -21,7 +21,7 @@
 ```powershell
 git pull
 npm install                 # node_modules는 저장소에 없다
-npm test                    # 단위 테스트 460개가 통과해야 한다 (Rust는 src-tauri에서 cargo test, 33개)
+npm test                    # 단위 테스트 482개가 통과해야 한다 (Rust는 src-tauri에서 cargo test, 35개)
 npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸린다
 ```
 
@@ -90,9 +90,24 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 
 ### 끝난 것 (Done)
 
-SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구문 강조, 008 테이블 정렬, 027 똑똑한 붙여넣기, 017 단어 자동 제안, 005 명령 팔레트, 006 팔레트 계산, 007 자모 역변환, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동, 036 강조 찾기, 001 미리보기, 022 줄 표시와 줄 고정, 032 전체 탭 검색, 038 파일 링크, 042 모드 색, 043 단축키 재배치와 안내, 044 원형 행동바, 045 버튼 즉석 도움말, 046 Alt 원형 행동바. (026 형광펜과 035는 폐기)
+SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구문 강조, 008 테이블 정렬, 027 똑똑한 붙여넣기, 017 단어 자동 제안, 005 명령 팔레트, 006 팔레트 계산, 007 자모 역변환, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동, 036 강조 찾기, 001 미리보기, 022 줄 표시와 줄 고정, 032 전체 탭 검색, 038 파일 링크, 042 모드 색, 043 단축키 재배치와 안내, 044 원형 행동바, 045 버튼 즉석 도움말, 046 Alt 원형 행동바, 039 파일 끌어다 놓기, 040 명령창의 시스템 명령. (026 형광펜과 035는 폐기)
 
-### 지금 상태 (2026-12-04 저녁): SPEC-046까지 모두 Done (사용자 확인 완료). 진행 중인 스펙 없음. 다음은 SPEC-039 초안
+### 지금 상태 (2026-12-06, 재택 PC. 아래를 모두 커밋하고 푸시했다): [SPEC-039](docs/specs/SPEC-039-file-drop.md)(파일 끌어다 놓기) Done. [SPEC-040](docs/specs/SPEC-040-system-commands.md)(명령창의 `>` 시스템 명령) Done. [SPEC-041](docs/specs/SPEC-041-about-patch-log.md)(정보와 변경 기록) 구현과 검증을 마쳤고 **사용자 확인을 기다린다** (In Progress)
+
+- 사용자 지침 추가 (2026-12-04 밤, [CLAUDE.md](CLAUDE.md) "사용자와 일하는 규칙" 6, 7번): 구현 전에 ① 구현할 내용 ② 더 정할 사항과 권고안 ③ 선택지 상자(`이대로 진행` / 기타 입력)로 보고한다. 구현 뒤 테스트는 영향 범위만, 돌리기 전에 반드시 묻는다. 전체 테스트는 이유와 함께 허락을 받는다.
+- 코드: Rust `src-tauri/src/dropped.rs`(WebView2에서 놓은 파일의 경로를 받는다), `main.rs`의 `dropped::listen`. 웹 `src/link/fileDrop.ts`(끄는 동안의 안내, 놓기), `linkController.ts`의 `openPath`/`busy`, `helpCard.ts`의 `show(text, tint)`, `main.ts`.
+- **웹뷰에서 Rust로 파일 객체를 넘길 때는 메시지를 문자열로 보낸다** (`chrome.webview.postMessageWithAdditionalObjects("...", files)`). 객체로 보내면 Tauri(wry)의 수신 처리가 실패하고 뒤에 단 수신 처리가 불리지 않는다 (스펙 6절). 배포 빌드에서 웹뷰 안을 볼 때 쓴 방법: 2절의 `--remote-debugging-port` + Node의 `WebSocket`으로 `Runtime.evaluate`.
+- 확인 (재택 PC): 단위 468개, Rust 35개, `file-drop.ps1` 22건, `file-link.ps1` 76건 통과. 그 밖의 시나리오와 `perf-idle.ps1`은 미실행. 초기 번들 150.61 KB, 설치 파일 1.36 MiB.
+- 자동으로 확인하지 못한 것: 미리보기 창에 놓기(코드 확인만), 경로 없는 파일의 토스트, 대기 메모리, 회사 PC(125%)에서의 `file-drop.ps1` (돌려 본 적 없다. 끌기 시작 창은 앱 창 오른쪽 30px에 뜬다: 화면이 좁으면 자리를 본다).
+- 시나리오에서 파일을 놓을 때는 창 가운데를 피한다: 팝업이 마우스 밑에 뜨면 마우스가 올라간 선택지가 골라진다 (`file-drop.ps1`의 `$dropY`).
+- **SPEC-040**: 코드 `src/palette/system.ts`(명령 17개의 목록과 찾기), `commands.ts`의 `readSystem`, `palette.ts`(흐린 줄은 건너뛴다), `main.ts`의 `systemActions`/`togglePalette(system)`, `keymap.ts`의 `Ctrl+Shift+P`, `lineMarks.ts`의 `clearLines`. 스펙과 달라져 스펙에 적은 것: 잠긴 탭에서 `Ctrl+/`는 그대로 안내만, `Ctrl+Shift+P`는 열린다. 모두 지우기 두 가지는 `Ctrl+Z`로 되돌릴 수 있다 (SPEC-022 팝업의 `모두 해제`도 함께).
+- SPEC-040 확인: 단위 478개, `palette.ps1` 31건 통과. 초기 번들 151.10 KB, 명령창 조각 4.14 KB, 설치 파일 1.36 MiB. 미실행: 링크된 탭에서의 `> save as`/`> unlink file`, `> preview`, `> always on top`의 화면 확인, `perf-idle.ps1`, 조용한 상태의 창 표시 시간 (시나리오에서 1.3~1.8초).
+- **SPEC-041**: 코드 `src/about/`(`aboutPanel.ts`, `about.css`, `changelog.ts`), Rust `app_info` 명령, `main.ts`의 `showAbout`, `system.ts`의 두 줄(명령 19개), 루트의 `CHANGELOG.md`, 시나리오 `tools/verify/about.ps1`. CLAUDE.md 작업 방식 4번에 "`Done`으로 바꿀 때 `CHANGELOG.md`에 한 줄"을 넣었다.
+- SPEC-041 확인: 단위 482개, Rust 35개, `about.ps1` 8건, `palette.ps1` 31건 통과. 초기 번들 151.34 KB, 설치 파일 1.37 MiB. 미실행: 닫기 버튼(×) 누르기, `perf-idle.ps1`.
+- **창 표시 시간을 다시 재야 한다**: 재택 PC의 시나리오 실행에서 1.3~2.45초가 나왔다 (예산 1.5초. 모두 빌드 직후이고 SPEC-039 전에도 1.15~1.41초였다). 조용한 상태에서 여러 번 재서 실제로 느려졌는지 가른다.
+- 사용자가 SPEC-041을 확인하면: 스펙과 `docs/specs/README.md`를 `Done`으로, README에 옮기고("구현 예정"에서 빼기), 다음은 SPEC-024(구역 접기) 초안.
+
+재택 PC 환경 확인 (2026-12-04 밤): `npm install`, `npm test` 460개, `cargo test` 33개, `npm run tauri build`(설치 파일 1.35 MiB) 모두 통과 (SPEC-039 구현 전). NSIS 단계 실패는 없었다.
 
 **커밋과 푸시를 마쳤다 (2026-12-04 저녁, `origin/main`).** 네 단위로 나눴다: 앱 코드(`5551c1f`. 기능들이 `main.ts`, `theme.css`, `keymap.ts`를 함께 고쳐서 파일 단위로 더 나눌 수 없었다), 검증 시나리오(`8bdb36e`), 스펙과 문서(`bbf37cf`), README와 이미지(`3f6fb73`). README는 사용자가 "초안"으로 두었다: 뒤에 고칠 수 있다.
 
@@ -220,7 +235,9 @@ SPEC-003에서 남겨 둘 것:
 
 ### 다음 순서
 
-**재택 PC에서 이어갈 때 (2026-12-04 밤 이후)**: `git pull` → `npm install` → `npm test`(460) → `npm run tauri build`. 그다음 할 일은 아래 9번(SPEC-039 초안)이다. 재택 PC에서만 겪은 것은 2절에 있다: Git Bash가 아니라 PowerShell에서 돌린다, NVIDIA 오버레이가 `Alt+Z`와 겹친다, 첫 빌드가 NSIS 단계에서 한 번 실패할 수 있다. 오늘 만든 시나리오(mode-hints, radial-bar, file-link, line-marks, search-all-tabs, readme-shots)는 **재택 PC에서 돌려 본 적이 없다**: 배율과 모니터 색 보정이 달라 좌표나 색 판정이 어긋날 수 있으니, 실패하면 앱보다 시나리오를 먼저 의심한다.
+**이어갈 때 (2026-12-06 이후)**: `git pull` → `npm install` → `npm test`(482) → `src-tauri`에서 `cargo test`(35) → `npm run tauri build`. 그다음 할 일은 아래 10번이다. 화면을 조작하는 `tools/verify` 시나리오는 돌리기 전에 매번 사용자에게 묻는다 ([CLAUDE.md](CLAUDE.md) 규칙 6, 7).
+
+(2026-12-04 밤의 안내) 재택 PC에서만 겪은 것은 2절에 있다: Git Bash가 아니라 PowerShell에서 돌린다, NVIDIA 오버레이가 `Alt+Z`와 겹친다, 첫 빌드가 NSIS 단계에서 한 번 실패할 수 있다. 오늘 만든 시나리오(mode-hints, radial-bar, file-link, line-marks, search-all-tabs, readme-shots)는 **재택 PC에서 돌려 본 적이 없다**: 배율과 모니터 색 보정이 달라 좌표나 색 판정이 어긋날 수 있으니, 실패하면 앱보다 시나리오를 먼저 의심한다.
 
 1. (끝남, 2026-12-04) 회사 PC에서 `npm install`, `npm test`, `npm run tauri build`가 되고 `tools/verify/preview.ps1`이 모두 통과하는 것을 확인했다 (주 모니터 125%, 둘째 모니터 100%. 배율이 다른 모니터 사이를 옮기는 경우 포함).
 2. (끝남, 2026-12-04) SPEC-001 `Done`. README의 미리보기를 구현된 기능으로 옮겼다. SPEC-032도 `Done`. SPEC-022를 구현했다: 사용자가 확인하면 `Done`으로 바꾸고 README의 "구현 예정"에서 옮긴 뒤 다음 스펙(SPEC-024 구역 접기) 초안을 쓴다.
@@ -230,7 +247,9 @@ SPEC-003에서 남겨 둘 것:
 6. (끝남, 2026-12-04) SPEC-046과 SPEC-038 3.9 `Done` (전체 시나리오 검수 뒤 사용자 확인).
 7. (끝남, 2026-12-04. 사용자가 초안으로 두기로 함) README 형식 변경: 핵심 기능 네 가지를 위에 두고 GIF와 화면을 넣었다. 이미지는 `tools/verify/readme-shots.ps1`로 찍는다 (`run.ps1`로 시작. 검사가 아니라 촬영이고, ffmpeg 없이 스크립트 안의 GIF 작성기로 묶는다. `README_SHOTS=wrap,table`처럼 일부만 다시 찍을 수 있다. 결과에서 고른 것을 `docs/images`로 손으로 복사한다). **남은 자리**: Custom Syntax 화면(SPEC-037 뒤), 도움말 화면(`F1`, `> help`. 도움말의 `F1` 키는 아직 요구 사항과 스펙에 없다: 만들 때 먼저 등록한다).
 8. (끝남, 2026-12-04) 오늘 작업을 네 단위로 커밋하고 푸시했다. 인계 방법 최종 점검은 사용자가 따로 지시하면 한다.
-9. SPEC-039 (파일 끌어다 놓기) 초안. 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 038 → 039 → 040 → 041 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
+9. (끝남, 2026-12-04) SPEC-039 `Done`. SPEC-040 `Done`. 다음은 SPEC-041 (구현 끝, 사용자 확인 대기). 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 038 → 039 → 040 → 041 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
+10. **SPEC-041 사용자 확인 받기** (`Ctrl+Shift+P` → `about`, `patch`. `CHANGELOG.md`의 표현도 함께). 확인되면 스펙과 `docs/specs/README.md`를 `Done`으로, README의 "구현 예정"에서 옮긴다. 이어서 **창 표시 시간 재측정** (허락을 받고 조용한 상태에서 여러 번. 재택 PC 시나리오에서 1.3~2.45초가 나왔다, 예산 1.5초)과 SPEC-024(구역 접기) 초안.
+11. (끝남, 2026-12-06) SPEC-039, 040, 041의 작업을 네 단위로 커밋하고 푸시했다 (코드, 시나리오, 문서, 인계).
 
 ### 나중으로 미뤄 둔 요구
 
@@ -244,6 +263,7 @@ SPEC-003에서 남겨 둘 것:
 
 ### 실측
 
+- **2026-12-05, 재택 PC 배포 빌드 (SPEC-041까지)**: 설치 파일 1.37 MiB, 초기 번들 151.34 KB(gzip), 단위 테스트 482개, Rust 35개. 창 표시는 빌드 직후 시나리오에서 1.3~2.45초 (다시 재야 한다), 대기 메모리 미측정.
 - **2026-12-04 저녁, 회사 PC 배포 빌드 (SPEC-046까지)**: 설치 파일 1.35 MiB, 초기 번들 149.91 KB(gzip) + CSS 4.48 KB, 창 표시 0.76~0.80초, 대기 메모리 107~120 MB, 단위 테스트 460개 통과.
 - 2026-12-03, 회사 PC: 설치 파일 1.21 MiB, 초기 번들 124.59 KB, 창 표시 0.8~1.0초, 단위 테스트 178개. SPEC-002 뒤(재택 PC): 번들 125.21 KB, 창 표시 1.15~1.41초. 창 표시는 PC가 달라 바로 견줄 수 없다.
 - 예산은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
@@ -275,4 +295,4 @@ SPEC-003에서 남겨 둘 것:
 | 5 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 요구 사항 원문과 메모, 하지 않는 것 |
 | 6 | [docs/DECISIONS.md](docs/DECISIONS.md) | 왜 그렇게 정했는지 |
 | 7 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 기술 스택, 성능 예산과 실측 |
-| 필요할 때 | [tools/verify/](tools/verify/) | 배포 빌드 자동 확인 도우미 (`run.ps1`, `lib.ps1`, 예시 `highlight-modes.ps1`, `find-emphasis.ps1`, `paste-line-breaks.ps1`, `mojibake-repair.ps1`, `table-align.ps1`, `smart-paste.ps1`, `word-suggestion.ps1`, `word-suggestion-default.ps1`, `palette.ps1`, `preview.ps1`, `search-all-tabs.ps1`, `line-marks.ps1`, `file-link.ps1`, `mode-hints.ps1`, `radial-bar.ps1`. 키와 마우스 없이 성능만 재는 `perf-idle.ps1`). **실행 전에 사용자 허락을 받는다** |
+| 필요할 때 | [tools/verify/](tools/verify/) | 배포 빌드 자동 확인 도우미 (`run.ps1`, `lib.ps1`, 예시 `highlight-modes.ps1`, `find-emphasis.ps1`, `paste-line-breaks.ps1`, `mojibake-repair.ps1`, `table-align.ps1`, `smart-paste.ps1`, `word-suggestion.ps1`, `word-suggestion-default.ps1`, `palette.ps1`, `preview.ps1`, `search-all-tabs.ps1`, `line-marks.ps1`, `file-link.ps1`, `mode-hints.ps1`, `radial-bar.ps1`, `file-drop.ps1`(파일 끌기를 시작해 주는 창 `drag-source.ps1`을 쓴다). 키와 마우스 없이 성능만 재는 `perf-idle.ps1`). **실행 전에 사용자 허락을 받는다** |
