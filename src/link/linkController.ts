@@ -439,8 +439,12 @@ export function createLinkController(options: LinkOptions): LinkController {
         return tabs.link(id) !== null;
       }),
     save: () => alone(false, saveShown),
-    confirmClose: () =>
-      alone(false, async () => {
+    confirmClose: async () => {
+      // 3.6: a press on the close button of a window without focus (always on top) also brings
+      // it to the front, which starts the look at the linked files; the close waits for that
+      // look instead of being dropped. A flow the user opened (a question) still keeps it open.
+      while (running && background) await running.catch(() => undefined);
+      return alone(false, async () => {
         const ids = unsaved();
         if (!ids.length) return true;
         tabs.select(ids[0]);
@@ -468,7 +472,8 @@ export function createLinkController(options: LinkOptions): LinkController {
           }
         }
         return true;
-      }),
+      });
+    },
     checkOutside: () =>
       alone(
         undefined,

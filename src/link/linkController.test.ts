@@ -596,6 +596,36 @@ describe("closing the window (SPEC-038 3.6)", () => {
     expect(await s.controller.confirmClose()).toBe(false);
     expect(s.disk.get("C:\\a.md")?.content).toBe("theirs");
   });
+
+  it("waits for the look at the linked files that the press on the close button starts", async () => {
+    // Always on top, another program in front: the press brings the window to the front first.
+    let s = await linked();
+    const look = s.controller.checkOutside();
+    expect(await s.controller.confirmClose()).toBe(true);
+    await look;
+
+    s = await linked([1]);
+    s.type(0, "edited");
+    const again = s.controller.checkOutside();
+    expect(await s.controller.confirmClose()).toBe(true);
+    expect(s.asked).toEqual(["저장하지 않은 링크 탭이 1개 있습니다"]);
+    await again;
+  });
+
+  it("stays open while a question the user opened is still on screen", async () => {
+    const s = setup();
+    s.put("C:/a.md", "text");
+    let answer!: (choice: number | null) => void;
+    const held = createHeldQuestion(s, (resolve) => (answer = resolve));
+    const first = held.controller.openPath("C:/a.md");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(held.controller.busy()).toBe(true);
+    expect(await held.controller.confirmClose()).toBe(false);
+    answer(null);
+    await first;
+    expect(await held.controller.confirmClose()).toBe(true);
+  });
 });
 
 describe("back to the file after an unlink (SPEC-038 3.9)", () => {
