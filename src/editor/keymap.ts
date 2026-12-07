@@ -15,6 +15,7 @@ import {
 import { EditorSelection } from "@codemirror/state";
 import { indentUnit } from "@codemirror/language";
 import type { Command, KeyBinding } from "@codemirror/view";
+import { addCursorCommand } from "./addCursor";
 import { toggleCheckbox } from "./checkbox";
 import { pinJumpCommand, toggleMarkCommand, togglePinCommand } from "./lineMarks";
 import { continueListCommand } from "./listContinue";
@@ -110,12 +111,15 @@ export function buildKeymap(actions: KeymapActions): readonly KeyBinding[] {
     { key: "Mod-b", run: wrapCommand(BOLD), preventDefault: true },
     { key: "Mod-i", run: wrapCommand(ITALIC), preventDefault: true },
     { key: "Mod-`", run: wrapCommand(CODE), preventDefault: true },
-    // SPEC-022 3.4: mark and pin the line(s) of the cursor; between pinned lines.
-    // (Ctrl+Alt+Left / Right are left free: they are meant for moving between tabs.)
+    // SPEC-022 3.4: mark and pin the line(s) of the cursor. SPEC-047 3.3: between pinned lines.
     { key: "Mod-h", run: toggleMarkCommand, preventDefault: true },
     { key: "Mod-m", run: togglePinCommand, preventDefault: true },
-    { key: "Mod-Alt-ArrowDown", run: pinJumpCommand(1), preventDefault: true },
-    { key: "Mod-Alt-ArrowUp", run: pinJumpCommand(-1), preventDefault: true },
+    { key: "Mod-PageDown", run: pinJumpCommand(1), preventDefault: true },
+    { key: "Mod-PageUp", run: pinJumpCommand(-1), preventDefault: true },
+    // SPEC-047 3.1: a cursor on the line below / above. (Ctrl+Alt+Left / Right are left free:
+    // they are meant for moving between tabs.)
+    { key: "Mod-Alt-ArrowDown", run: addCursorCommand(1), preventDefault: true },
+    { key: "Mod-Alt-ArrowUp", run: addCursorCommand(-1), preventDefault: true },
     // SPEC-024 3.3: fold and unfold the section of the cursor (as in VS Code). No hint tags:
     // Ctrl+Shift alone switches the input method (SPEC-043).
     { key: "Mod-Shift-[", run: foldSectionCommand, preventDefault: true },
@@ -257,10 +261,11 @@ export const SHORTCUT_HINTS = {
     onTop: "P",
     palette: "/",
     open: "O",
+    pinJump: "PgUp PgDn",
   },
   alt: { wrap: "Z", repair: "R", lock: "L", mode: "'" },
   // Left and right are kept for moving between the tabs of a split window (SPEC-012).
-  ctrlAlt: { pinJump: "↑ ↓", paneTabs: "← →" },
+  ctrlAlt: { addCursor: "↑ ↓", paneTabs: "← →" },
 } as const;
 
 /**

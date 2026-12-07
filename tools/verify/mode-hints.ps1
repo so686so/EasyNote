@@ -243,7 +243,8 @@ $d = Places $open $held
 Check "043 3.3 no hints while the find box is open ($(List $d))" (Hidden $d ("tabs", "tabkey", "preview", "link", "pin"))
 Send-Keys "{ESC}" 500
 
-# Ctrl+Alt: the arrows right of the cursor. Then a marked and pinned line (other words).
+# Ctrl+Alt: the arrows (add a cursor, SPEC-047) right of the cursor. Then a marked and pinned
+# line: other words, and PgUp PgDn no longer dim in the Ctrl hints.
 $base = Grab
 [K]::Down(0x11, 0x1D); [K]::Down(0x12, 0x38); Start-Sleep -Milliseconds 800; $held = Grab; Full-Shot "hints-ctrl-alt.png"
 [K]::Up(0x12, 0x38); [K]::Up(0x11, 0x1D); Start-Sleep -Milliseconds 400
@@ -251,8 +252,6 @@ $d = Places $base $held
 Check "043 AC-6 Ctrl+Alt: the arrows right of the cursor, nothing else ($(List $d))" ((Shown $d ("cursor")) -and (Hidden $d ("tabs", "tabkey", "top", "preview", "link", "mode", "lock", "pin")))
 Send-Keys "^h" 400; Send-Keys "^m" 400; Away
 [K]::Down(0x11, 0x1D); Start-Sleep -Milliseconds 800; Full-Shot "hints-ctrl-marked.png"; [K]::Up(0x11, 0x1D); Start-Sleep -Milliseconds 300
-[K]::Down(0x11, 0x1D); [K]::Down(0x12, 0x38); Start-Sleep -Milliseconds 800; Full-Shot "hints-ctrl-alt-pinned.png"
-[K]::Up(0x12, 0x38); [K]::Up(0x11, 0x1D); Start-Sleep -Milliseconds 400
 # Locked tab, cursor at the end of the first line: dimmed chips, and the chips out of each
 # other's way. Then a narrow window: the tab chips still fit.
 Send-Keys "%l" 500; Send-Keys "^{HOME}" 300; Send-Keys "{END}" 300; Away

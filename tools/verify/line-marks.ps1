@@ -144,24 +144,19 @@ Send-Keys "^z" 300
 Send-Keys "^{END}" 500; Send-Keys "{UP 40}" 800; Away
 Full-Shot "m13-cursor-below-band.png"
 
-# AC-9: Ctrl+Alt+Down / Up between pinned lines. Skipped when another program owns the keys
-# (some graphics drivers turn the screen with them).
-$free = [H]::RegisterHotKey([IntPtr]::Zero, 1, 3, 0x28)
-if ($free) { [void][H]::UnregisterHotKey([IntPtr]::Zero, 1) }
-if ($free) {
-  Send-Keys "^{HOME}" 300; Send-Keys "^%{DOWN}" 400; Send-Keys "A" 300
-  $t = Saved 1
-  Check "AC-9 Ctrl+Alt+Down from the top: line 12" ($t.Contains($LF + "Aline 12 text"))
-  Send-Keys "^z" 300; Send-Keys "^%{DOWN}" 400; Send-Keys "^%{DOWN}" 400; Send-Keys "^%{DOWN}" 400; Away
-  Full-Shot "m14-no-next-pin.png"
-  Send-Keys "B" 300
-  $t = Saved 1
-  Check "AC-9 three more: line 80, and no further" ($t.Contains($LF + "Bline 80 text"))
-  Send-Keys "^z" 300; Send-Keys "^%{UP}" 400; Send-Keys "C" 300
-  $t = Saved 1
-  Check "AC-9 Ctrl+Alt+Up: line 20" ($t.Contains($LF + "Cline 20 text"))
-  Send-Keys "^z" 300
-} else { "AC-9 NOT TRIED: Ctrl+Alt+Down is taken by another program on this PC" }
+# AC-9: Ctrl+PageDown / PageUp between pinned lines (keys moved by SPEC-047).
+Send-Keys "^{HOME}" 300; Send-Keys "^{PGDN}" 400; Send-Keys "A" 300
+$t = Saved 1
+Check "AC-9 Ctrl+PageDown from the top: line 12" ($t.Contains($LF + "Aline 12 text"))
+Send-Keys "^z" 300; Send-Keys "^{PGDN}" 400; Send-Keys "^{PGDN}" 400; Send-Keys "^{PGDN}" 400; Away
+Full-Shot "m14-no-next-pin.png"
+Send-Keys "B" 300
+$t = Saved 1
+Check "AC-9 three more: line 80, and no further" ($t.Contains($LF + "Bline 80 text"))
+Send-Keys "^z" 300; Send-Keys "^{PGUP}" 400; Send-Keys "C" 300
+$t = Saved 1
+Check "AC-9 Ctrl+PageUp: line 20" ($t.Contains($LF + "Cline 20 text"))
+Send-Keys "^z" 300
 
 # AC-10: 'release all' is for this tab only.
 Send-Keys "^2" 600; Send-Keys "^m" 400; Send-Keys "^1" 600
@@ -243,10 +238,8 @@ $t = Saved 4
 Check "AC-20 pressing the row at the bottom goes to line 50" ($t.Contains($LF + "Yitem 50"))
 Away; Full-Shot "m25-after-lower-band.png"
 Send-Keys "^z" 300
-if ($free) {
-  Send-Keys "^{HOME}" 500; Send-Keys "^%{DOWN}" 0; Full-Shot "m26-flash-after-key.png"
-  Start-Sleep -Milliseconds 400
-}
+Send-Keys "^{HOME}" 500; Send-Keys "^{PGDN}" 0; Full-Shot "m26-flash-after-key.png"
+Start-Sleep -Milliseconds 400
 
 # AC-21: D, A and F in the popup.
 Send-Keys "^{HOME}" 500
@@ -287,7 +280,8 @@ $sw = [Diagnostics.Stopwatch]::StartNew(); Send-Keys "{PGDN 30}" 0; "AC-14 30 pa
 Start-Sleep -Milliseconds 500; Away; Full-Shot "m19-long.png"
 "memory, after the long tab: $(App-Memory)"
 # The limit of pinned lines: 30.
-Send-Keys "^{HOME}" 500; Send-Keys "+{DOWN 30}" 800; Send-Keys "^m" 800
+# The tab is 50,000 lines long and was just typed in and paged: give the save time.
+Send-Keys "^{HOME}" 500; Send-Keys "+{DOWN 30}" 1500; Send-Keys "^m" 2000
 Check "AC-14 30 lines pinned at once" (((Lines-Of "pins" 3) -split ',').Count -eq 30)
 Send-Keys "{DOWN}" 200; Send-Keys "{DOWN}" 200; Send-Keys "^m" 600; Away
 Full-Shot "m28-pin-limit.png"

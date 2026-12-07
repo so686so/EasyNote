@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hintGroup, matchGlobalShortcut, type ShortcutKey } from "./keymap";
+import { buildKeymap, hintGroup, matchGlobalShortcut, SHORTCUT_HINTS, type ShortcutKey } from "./keymap";
 
 const press = (key: string, code: string, mods: Partial<ShortcutKey> = {}): ShortcutKey => ({
   key,
@@ -181,5 +181,18 @@ describe("matchGlobalShortcut", () => {
       matchGlobalShortcut(press("ArrowLeft", "ArrowLeft", { altKey: true, shiftKey: true })),
     ).toBeNull();
     expect(matchGlobalShortcut(press("ArrowUp", "ArrowUp", { altKey: true }))).toBeNull();
+  });
+});
+
+describe("editor keys of SPEC-047", () => {
+  const keys = buildKeymap({ toggleLineWrap: () => false, undoAtStart: () => false }).map((b) => b.key);
+  it("moves between pinned lines with Ctrl+PageUp / PageDown and adds cursors with Ctrl+Alt+Up / Down", () => {
+    expect(keys).toContain("Mod-PageUp");
+    expect(keys).toContain("Mod-PageDown");
+    expect(keys.filter((k) => k === "Mod-Alt-ArrowUp" || k === "Mod-Alt-ArrowDown")).toHaveLength(2);
+  });
+  it("shows the new keys in the hints", () => {
+    expect(SHORTCUT_HINTS.ctrl.pinJump).toBe("PgUp PgDn");
+    expect(SHORTCUT_HINTS.ctrlAlt.addCursor).toBe("↑ ↓");
   });
 });

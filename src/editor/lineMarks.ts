@@ -371,7 +371,7 @@ export function clearLinesSpec(state: EditorState, kind: LineKind): TransactionS
 /** SPEC-022 3.3: "모두 해제". Returns how many pins there were. */
 export const clearPins = (view: EditorView): number => clearLines(view, "pins");
 
-/** SPEC-022 3.2: Ctrl+Alt+Down / Up, to the nearest pinned line below or above the cursor. */
+/** SPEC-022 3.2 (keys from SPEC-047): Ctrl+PageDown / PageUp, to the nearest pinned line below or above the cursor. */
 export const pinJumpCommand =
   (direction: 1 | -1): Command =>
   (view) => {

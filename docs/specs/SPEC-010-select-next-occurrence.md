@@ -24,7 +24,7 @@
 **제외** (이번 스펙에서 하지 않는 것)
 
 - 일치 항목 전부 한 번에 선택 (`Ctrl+Shift+L`), 건너뛰기 (`Ctrl+K Ctrl+D`)
-- 커서를 위아래 줄에 추가 (`Ctrl+Alt+↑/↓`)
+- 커서를 위아래 줄에 추가 (`Ctrl+Alt+↑/↓`): [SPEC-047](SPEC-047-add-cursor-vertical.md)에서 만든다
 - 찾기/바꾸기 창: SPEC-015
 
 ## 3. 동작 명세

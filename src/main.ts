@@ -992,8 +992,10 @@ async function start() {
               key: keys.pin,
               label: cursorLinesAllIn(view.state, "pins") ? "행 고정 해제" : "행 고정",
             },
+            // SPEC-047 3.4: Ctrl+PageUp / PageDown, between pinned lines.
+            { key: keys.pinJump, label: "고정 줄 이동", dim: pinCount(view.state) === 0 },
           ],
-          250,
+          400,
         ),
         { chips: [{ key: keys.preview }], ...middle(previewButton.element) },
         {
@@ -1025,16 +1027,12 @@ async function start() {
         { chips: [{ key: keys.mode }], ...middle(modeButton.element) },
       ];
     }
-    // Ctrl+Alt: the jump between pinned lines, and the place kept for moving between the tabs
-    // of a split window (SPEC-012), which stays dim until that exists.
+    // Ctrl+Alt: cursors added above and below (SPEC-047), and the place kept for moving between
+    // the tabs of a split window (SPEC-012), which stays dim until that exists.
     const keys = SHORTCUT_HINTS.ctrlAlt;
     return besideCursor(
       [
-        {
-          key: keys.pinJump,
-          label: "고정 줄 이동",
-          dim: pinCount(view.state) === 0,
-        },
+        { key: keys.addCursor, label: "커서 추가" },
         { key: keys.paneTabs, label: "분할 탭 이동", dim: true },
       ],
       230,

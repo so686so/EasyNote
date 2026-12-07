@@ -13,6 +13,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
+import { addCursorGoal } from "./addCursor";
 import { colorSwatches } from "./colorSwatch";
 import { clampFontSize, DEFAULT_FONT_SIZE } from "./fontSize";
 import { DEFAULT_HIGHLIGHT_MODE, type HighlightMode } from "./highlightMode";
@@ -340,6 +341,8 @@ export function createEditor(options: EditorOptions): Editor {
     // SPEC-010: several selections at once, and a faint mark on other occurrences of
     // the selected text.
     EditorState.allowMultipleSelections.of(true),
+    // SPEC-047: the column the cursors added with Ctrl+Alt+Up / Down keep to.
+    addCursorGoal,
     // Alt+click adds a cursor (VS Code style). The engine default is Ctrl+click, which
     // SPEC-021 needs for opening paths.
     EditorView.clickAddsSelectionRange.of((event) => event.altKey),
