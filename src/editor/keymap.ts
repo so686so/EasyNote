@@ -19,6 +19,7 @@ import { toggleCheckbox } from "./checkbox";
 import { pinJumpCommand, toggleMarkCommand, togglePinCommand } from "./lineMarks";
 import { continueListCommand } from "./listContinue";
 import { BOLD, CODE, ITALIC, wrapCommand } from "./markdownWrap";
+import { foldSectionCommand, unfoldSectionCommand } from "./sectionFold";
 import { selectNextMatch } from "./selectNext";
 import { endLinkFields, nextLinkField, previousLinkField } from "./linkFields";
 import { acceptSuggestion, rejectSuggestion } from "./wordSuggest";
@@ -115,6 +116,10 @@ export function buildKeymap(actions: KeymapActions): readonly KeyBinding[] {
     { key: "Mod-m", run: togglePinCommand, preventDefault: true },
     { key: "Mod-Alt-ArrowDown", run: pinJumpCommand(1), preventDefault: true },
     { key: "Mod-Alt-ArrowUp", run: pinJumpCommand(-1), preventDefault: true },
+    // SPEC-024 3.3: fold and unfold the section of the cursor (as in VS Code). No hint tags:
+    // Ctrl+Shift alone switches the input method (SPEC-043).
+    { key: "Mod-Shift-[", run: foldSectionCommand, preventDefault: true },
+    { key: "Mod-Shift-]", run: unfoldSectionCommand, preventDefault: true },
     // SPEC-029 3.3: checkbox on the current line(s)
     { key: "Alt-c", run: toggleCheckbox, preventDefault: true },
     // SPEC-016: Enter continues a list. Other lines, and Shift+Enter, fall through to the

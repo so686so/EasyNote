@@ -24,6 +24,11 @@ export const SYSTEM_COMMANDS = [
   { id: "pin", name: "줄 고정", key: "pin line", shortcut: `Ctrl+${ctrl.pin}` },
   { id: "clearMarks", name: "표시 모두 지우기", key: "clear marks" },
   { id: "clearPins", name: "고정 모두 풀기", key: "clear pins" },
+  // SPEC-024
+  { id: "foldSection", name: "구역 접기", key: "fold section", shortcut: "Ctrl+Shift+[" },
+  { id: "unfoldSection", name: "구역 펼치기", key: "unfold section", shortcut: "Ctrl+Shift+]" },
+  { id: "foldAll", name: "모두 접기", key: "fold all" },
+  { id: "unfoldAll", name: "모두 펼치기", key: "unfold all" },
   { id: "openFile", name: "파일 열기", key: "open file", shortcut: `Ctrl+${ctrl.open}` },
   { id: "saveAs", name: "다른 파일로 저장", key: "save as" },
   { id: "unlink", name: "링크 해제", key: "unlink file" },

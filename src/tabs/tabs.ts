@@ -8,6 +8,7 @@ import type { EditorState, StateEffect, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { Editor } from "../editor/editor";
 import { savedLines, withSavedLines } from "../editor/lineMarks";
+import { savedFolds, withSavedFolds } from "../editor/sectionFold";
 import { type FileStamp, fileName, type SavedLink } from "../link/linkFile";
 import { CHAIN_ICON } from "../shell/linkButton";
 import {
@@ -65,6 +66,8 @@ export interface TabInit {
   /** Marked and pinned lines, 1-based (SPEC-022). */
   marks?: number[];
   pins?: number[];
+  /** Head lines of the folded sections (SPEC-024). */
+  folds?: number[];
   /** The linked file; `content` is then the text read from it (SPEC-038). */
   link?: (SavedLink & { stamp: FileStamp | null }) | null;
 }
@@ -77,6 +80,7 @@ export interface TabSnapshot {
   protected: boolean;
   marks: number[];
   pins: number[];
+  folds: number[];
   link: SavedLink | null;
 }
 
@@ -209,9 +213,9 @@ export function createTabs(options: TabsOptions): Tabs {
 
   const tabs: Tab[] = Array.from({ length: TAB_COUNT }, (_, id) => {
     const init = options.initial?.[id];
-    const state = withSavedLines(
-      editor.createState(init?.content ?? "", init?.cursor ?? 0, init?.protected ?? false),
-      init,
+    const state = withSavedFolds(
+      withSavedLines(editor.createState(init?.content ?? "", init?.cursor ?? 0, init?.protected ?? false), init),
+      init?.folds,
     );
     const scrollLine = init?.scrollLine ?? 1;
     const link: TabLink | null = init?.link ? { ...init.link, saved: state.doc } : null;
@@ -580,6 +584,7 @@ export function createTabs(options: TabsOptions): Tabs {
         scrollLine: id === active ? topVisibleLine() : tab.scrollLine,
         protected: (id === active ? view.state : tab.state).readOnly,
         ...savedLines(id === active ? view.state : tab.state),
+        folds: savedFolds(id === active ? view.state : tab.state),
         link: tab.link && {
           path: tab.link.path,
           eol: tab.link.eol,

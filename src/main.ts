@@ -28,6 +28,18 @@ import {
   togglePinCommand,
 } from "./editor/lineMarks";
 import { pinBand } from "./editor/pinBand";
+import {
+  foldAll,
+  foldAllOff,
+  foldSectionCommand,
+  foldSectionOff,
+  foldsChanged,
+  sectionFolding,
+  unfoldAll,
+  unfoldAllOff,
+  unfoldSectionCommand,
+  unfoldSectionOff,
+} from "./editor/sectionFold";
 import type { OptionPopup } from "./shell/optionPopup";
 import { acceptSuggestion, currentSuggestion, suggestionCount } from "./editor/wordSuggest";
 import { createSession, type Session } from "./session/session";
@@ -221,6 +233,8 @@ async function start() {
         onMenu: (view, line) => void openLineMenu(view, line),
       }),
       pinBand,
+      // SPEC-024: folding the sections between rule lines.
+      sectionFolding,
       // SPEC-031 3.3: say why nothing happened on a locked tab.
       protectGuard((kind) => showProtectedNotice(toaster, kind)),
     ],
@@ -239,8 +253,11 @@ async function start() {
         preview?.textChanged();
         sidebar?.refresh();
       }
-      // The cursor position is part of the saved state, and so are marked and pinned lines.
-      if (update.docChanged || update.selectionSet || lineMarksChanged(update)) session?.markStateDirty();
+      // The cursor position is part of the saved state, and so are marked and pinned lines and
+      // folded sections.
+      if (update.docChanged || update.selectionSet || lineMarksChanged(update) || foldsChanged(update)) {
+        session?.markStateDirty();
+      }
     },
     onLineWrapChange: (enabled) => {
       renderWrap(enabled);
@@ -365,6 +382,7 @@ async function start() {
         protected: tab.protected,
         marks: tab.marks,
         pins: tab.pins,
+        folds: tab.folds,
       };
     }),
     onUnlink: (id) => void links?.unlink(id),
@@ -621,6 +639,7 @@ async function start() {
       protected: tab.protected,
       marks: tab.marks,
       pins: tab.pins,
+      folds: tab.folds,
       link: tab.link,
     })),
     settings: {
@@ -728,6 +747,17 @@ async function start() {
     clearPins: {
       off: () => (pinCount(editor.view.state) ? null : "고정한 줄이 없습니다"),
       run: () => toaster.show(`고정 ${clearPins(editor.view)}줄을 풀었습니다`, { key: "lineMarks" }),
+    },
+    // SPEC-024 3.3
+    foldSection: { off: () => foldSectionOff(editor.view.state), run: () => void foldSectionCommand(editor.view) },
+    unfoldSection: { off: () => unfoldSectionOff(editor.view.state), run: () => void unfoldSectionCommand(editor.view) },
+    foldAll: {
+      off: () => foldAllOff(editor.view.state),
+      run: () => toaster.show(`구역 ${foldAll(editor.view)}개를 접었습니다`, { key: "sectionFold" }),
+    },
+    unfoldAll: {
+      off: () => unfoldAllOff(editor.view.state),
+      run: () => toaster.show(`구역 ${unfoldAll(editor.view)}개를 펼쳤습니다`, { key: "sectionFold" }),
     },
     openFile: { off: lockedReason, run: () => void activeLinks.open() },
     saveAs: { off: unlinkedReason, run: () => void activeLinks.saveAs() },

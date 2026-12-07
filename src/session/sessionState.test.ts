@@ -22,10 +22,34 @@ describe("parseSessionState", () => {
       settings: { lineWrap: false },
     });
     expect(state.activeTab).toBe(3);
-    expect(state.tabs[0]).toEqual({ id: 1, name: "업무", cursor: 12, scrollLine: 40, protected: false, marks: [], pins: [], link: null });
-    expect(state.tabs[2]).toEqual({ id: 3, name: null, cursor: 5, scrollLine: 2, protected: false, marks: [3, 7], pins: [2], link: { path: "C:\\n.md", eol: "crlf", bom: false, encoding: "utf8" } });
-    expect(state.tabs[1]).toEqual({ id: 2, name: null, cursor: 0, scrollLine: 1, protected: false, marks: [], pins: [], link: null });
+    expect(state.tabs[0]).toEqual({ id: 1, name: "업무", cursor: 12, scrollLine: 40, protected: false, marks: [], pins: [], folds: [], link: null });
+    expect(state.tabs[2]).toEqual({ id: 3, name: null, cursor: 5, scrollLine: 2, protected: false, marks: [3, 7], pins: [2], folds: [], link: { path: "C:\\n.md", eol: "crlf", bom: false, encoding: "utf8" } });
+    expect(state.tabs[1]).toEqual({ id: 2, name: null, cursor: 0, scrollLine: 1, protected: false, marks: [], pins: [], folds: [], link: null });
     expect(state.settings.lineWrap).toBe(false);
+  });
+
+  it("reads folded sections; a session without them reads as before (SPEC-024)", () => {
+    const state = parseSessionState({
+      tabs: [
+        { id: 1, folds: [12, 3, 3, 0, "x"] },
+        { id: 2, cursor: 4 },
+        { id: 3, folds: "bad" },
+      ],
+    });
+    expect(state.tabs[0].folds).toEqual([3, 12]);
+    expect(state.tabs[1].folds).toEqual([]);
+    expect(state.tabs[1].cursor).toBe(4);
+    expect(state.tabs[2].folds).toEqual([]);
+  });
+
+  it("keeps folded sections through a save and a read", () => {
+    const saved = defaultSessionState();
+    saved.tabs[4].folds = [1, 20];
+    saved.tabs[4].marks = [5];
+    const back = parseSessionState(JSON.parse(JSON.stringify(saved)));
+    expect(back.tabs[4].folds).toEqual([1, 20]);
+    expect(back.tabs[4].marks).toEqual([5]);
+    expect(back).toEqual(saved);
   });
 
   it("reads the tab lock; anything but true means unlocked (SPEC-031)", () => {

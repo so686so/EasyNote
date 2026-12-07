@@ -2,6 +2,7 @@
 // missing or invalid fields fall back to defaults, so later specs can add settings.
 import { DEFAULT_FONT_SIZE, parseFontSize } from "../editor/fontSize";
 import { parseSavedLines } from "../editor/lineMarks";
+import { parseSavedFolds } from "../editor/sectionFold";
 import {
   DEFAULT_HIGHLIGHT_MODE,
   type HighlightMode,
@@ -33,6 +34,8 @@ export interface TabState {
   /** Marked and pinned lines, 1-based (SPEC-022). */
   marks: number[];
   pins: number[];
+  /** Head lines (1-based) of the folded sections (SPEC-024). */
+  folds: number[];
   /** The file this tab is linked to (SPEC-038), or null for a plain memo tab. */
   link: SavedLink | null;
 }
@@ -74,6 +77,7 @@ export function defaultSessionState(): SessionState {
       protected: false,
       marks: [],
       pins: [],
+      folds: [],
       link: null,
     })),
     settings: { lineWrap: true, fontSize: DEFAULT_FONT_SIZE, alwaysOnTop: false,
@@ -107,6 +111,7 @@ export function parseSessionState(raw: unknown): SessionState {
       tab.protected = item.protected === true;
       tab.marks = parseSavedLines(item.marks, "marks");
       tab.pins = parseSavedLines(item.pins, "pins");
+      tab.folds = parseSavedFolds(item.folds);
       tab.link = parseSavedLink(item.link);
     }
   }

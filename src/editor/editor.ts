@@ -173,6 +173,24 @@ const editorTheme = EditorView.theme(
       border: "none",
     },
     ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 16px", cursor: "default" },
+    // SPEC-024 3.4: the fold buttons beside the line numbers. The open ones only show while the
+    // mouse is over the gutters; a folded one always does.
+    ".cm-foldGutter .cm-gutterElement": { width: "14px", padding: "0", textAlign: "center", cursor: "pointer" },
+    ".cm-foldMarker": { color: "var(--fg-line-number)" },
+    ".cm-foldMarker:hover": { color: "var(--fg-text)" },
+    ".cm-gutters:not(:hover) .cm-foldMarker-open": { visibility: "hidden" },
+    ".cm-foldMarker-closed": { color: "var(--fg-line-active)" },
+    // SPEC-024 3.2: "… 12줄" behind the head of a folded section.
+    ".cm-foldPlaceholder": {
+      marginLeft: "0.6em",
+      padding: "0 4px",
+      border: "none",
+      borderRadius: "3px",
+      backgroundColor: "rgb(255 255 255 / 6%)",
+      color: "var(--fg-muted)",
+      cursor: "pointer",
+    },
+    ".cm-foldPlaceholder:hover": { color: "var(--fg-text)" },
     ".cm-activeLineGutter": {
       backgroundColor: "transparent",
       color: "var(--fg-line-active)",

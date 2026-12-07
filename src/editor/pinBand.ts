@@ -3,6 +3,7 @@
 // down. Both lie over the text; nothing is pushed away.
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { goToPinnedLine, pinnedStarts } from "./lineMarks";
+import { isFolded } from "./sectionFold";
 
 /** Longest text kept for one row; the band cuts what does not fit. */
 const ROW_CHARS = 400;
@@ -73,7 +74,8 @@ const plugin = ViewPlugin.fromClass(
       view.requestMeasure({
         key: this,
         read: () => {
-          const pins = pinnedStarts(view.state);
+          // SPEC-024 3.5: a pinned line hidden in a folded section is not shown in the bands.
+          const pins = pinnedStarts(view.state).filter((pos) => !isFolded(view.state, pos));
           if (!pins.length) return null;
           const rowHeight = view.defaultLineHeight;
           const scroller = view.scrollDOM;
