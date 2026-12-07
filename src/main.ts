@@ -91,6 +91,8 @@ import { createToaster } from "./toast/toast";
 if (import.meta.env.PROD) blockWebviewDefaults();
 
 const inTauri = "__TAURI_INTERNALS__" in window;
+/** SPEC-028 3.3 */
+const HOTKEY_TAKEN = "전역 단축키 Win+Shift+N을 쓸 수 없습니다 (다른 프로그램이 쓰고 있습니다)";
 
 interface LoadedTab {
   content: string;
@@ -1065,6 +1067,10 @@ async function start() {
     void listen<DroppedMessage>(DROPPED_EVENT, ({ payload }) => {
       if (payload.kind === "file") void activeLinks.openPath(payload.path);
       else toaster.show(dropNotice(payload)!, { warn: true, key: "link", ms: 4000 });
+    });
+    // SPEC-028 3.3: another program has Win+Shift+N: said once, the rest of the app as usual.
+    void invoke<boolean>("hotkey_registered").then((ok) => {
+      if (!ok) toaster.show(HOTKEY_TAKEN, { warn: true, key: "hotkey", ms: 6000 });
     });
   }
   createRadialBar({

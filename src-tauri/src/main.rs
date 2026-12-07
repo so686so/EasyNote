@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod dropped;
+mod hotkey;
 mod link;
 mod path_open;
 mod preview;
@@ -179,6 +180,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(preview::Preview::default())
         .manage(link::Links::default())
+        .manage(hotkey::Registered::default())
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(dir) = session_dir(app.handle()) {
@@ -189,6 +191,8 @@ fn main() {
                 // SPEC-039: files dropped on the window.
                 dropped::listen(&window);
             }
+            // SPEC-028: Win+Shift+N from any program.
+            hotkey::start(app.handle(), app.state::<hotkey::Registered>().inner().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -239,7 +243,8 @@ fn main() {
             preview::open_link,
             path_open::inspect_path,
             path_open::reveal_path,
-            path_open::open_address
+            path_open::open_address,
+            hotkey::hotkey_registered
         ])
         .run(tauri::generate_context!())
         .expect("error while running EasyNote");
