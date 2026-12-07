@@ -53,7 +53,7 @@ src-tauri/        Rust: 세션 저장(session.rs), 창 상태(window_state.rs), 
 src/
   editor/         CodeMirror 설정, 키맵, 확장(테이블 정렬 등)
   palette/        Ctrl+/ 팔레트: 명령(표, 링크, 이미지, 지금), 계산, 자모 역변환. 처음 열 때 읽는다
-  preview/        마크다운 미리보기. 두 번째 창의 페이지(page.ts, render.ts, scrollMap.ts)와 LucidNote 창 쪽 연결(controller.ts)
+  preview/        마크다운 미리보기. 두 번째 창의 페이지(page.ts, render.ts, scrollMap.ts)와 EasyNote 창 쪽 연결(controller.ts)
   tabs/           고정 탭 5개, 화면 분할
   link/           파일 링크 (SPEC-038): 링크, 저장, 해제와 되돌리기. 파일 창과 디스크는 Rust 명령 뒤에 있다
   shell/          창 틀의 부품: 오른쪽 아래 버튼들, 선택지 팝업, 단축키 꼬리표(keyHints), 원형 행동바(radialBar, radialGeometry), 설명 상자(helpCard), 버튼 즉석 도움말(instantHelp)
@@ -84,7 +84,7 @@ docs/             요구 사항, 스펙, 결정 기록
 
 ## 창과 권한
 
-웹뷰 창은 둘이다. `main`(LucidNote 창)과, 열려 있는 동안만 있는 `preview`(SPEC-001). 권한 묶음은 창마다 따로다: `capabilities/default.json`은 `main`, `capabilities/preview.json`은 `preview`에 이벤트 듣기와 보내기만 허용한다. 세션을 읽고 쓰는 명령은 Rust에서 `main` 창이 불렀는지도 확인한다. 콘텐츠 보안 정책은 미리보기의 웹 이미지를 위해 `img-src`만 `https: http:`로 열었고 스크립트와 그 밖의 요청은 막혀 있다.
+웹뷰 창은 둘이다. `main`(EasyNote 창)과, 열려 있는 동안만 있는 `preview`(SPEC-001). 권한 묶음은 창마다 따로다: `capabilities/default.json`은 `main`, `capabilities/preview.json`은 `preview`에 이벤트 듣기와 보내기만 허용한다. 세션을 읽고 쓰는 명령은 Rust에서 `main` 창이 불렀는지도 확인한다. 콘텐츠 보안 정책은 미리보기의 웹 이미지를 위해 `img-src`만 `https: http:`로 열었고 스크립트와 그 밖의 요청은 막혀 있다.
 
 ## 플랫폼
 

@@ -1,4 +1,4 @@
-# LucidNote
+# EasyNote
 
 가볍고, **핵심 기능만** 쓰기 편한 마크다운 메모장.
 
@@ -14,7 +14,7 @@
 > 탭 5개의 내용은 앱이 알아서 보존한다.
 
 1. *기울임*, **굵게**, ~~취소선~~
-2. 링크: [저장소](https://github.com/so686so/LucidNote)
+2. 링크: [저장소](https://github.com/so686so/EasyNote)
 
 ---
 
@@ -24,5 +24,5 @@
 | Alt+L  | 탭 잠금     |
 
 ```
-LucidNote_0.1.0_x64-setup.exe
+EasyNote_0.1.0_x64-setup.exe
 ```

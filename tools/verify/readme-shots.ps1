@@ -21,7 +21,7 @@ public static class P {
       uint p; GetWindowThreadProcessId(h, out p);
       if (p != pid || h == main) return true;
       var s = new StringBuilder(200); GetWindowText(h, s, 200);
-      if (s.ToString().StartsWith("LucidNote ")) { found = h; return false; }
+      if (s.ToString().StartsWith("EasyNote ")) { found = h; return false; }
       return true;
     }, IntPtr.Zero);
     return found;
@@ -184,7 +184,7 @@ function Wait-Preview([bool]$shown, $ms = 6000) {
 }
 
 Seed-Tab 1 @'
-# LucidNote 메모
+# EasyNote 메모
 
 가볍고 **핵심 기능만** 쓰기 편한 *마크다운* 메모장.
 
@@ -291,7 +291,7 @@ Region 0 31 600 160
 Frame "table" 50
 Type-Text "table" "| Name | Note |" 2 12
 Key "table" "{ENTER}" 80 400
-Type-Text "table" "LucidNote" 3 12; Key "table" "{TAB}" 60 400
+Type-Text "table" "EasyNote" 3 12; Key "table" "{TAB}" 60 400
 Type-Text "table" "light and fast" 3 12; Key "table" "{TAB}" 90 400
 Type-Text "table" "Notepad" 3 12; Key "table" "{TAB}" 50 400
 Type-Text "table" "built in" 3 12; Frame "table" 70

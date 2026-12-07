@@ -11,10 +11,10 @@ function suggest(marked: string): string | null {
 
 describe("suggestionAt (SPEC-017 3.2)", () => {
   it("suggests the rest of a word after two characters", () => {
-    expect(suggest("LucidNote\nLu^")).toBe("cidNote");
-    expect(suggest("LucidNote\nL^")).toBeNull();
-    expect(suggest("LucidNote\nLuc^")).toBe("idNote");
-    expect(suggest("Lu^ 그리고 LucidNote")).toBe("cidNote");
+    expect(suggest("EasyNote\nEa^")).toBe("syNote");
+    expect(suggest("EasyNote\nE^")).toBeNull();
+    expect(suggest("EasyNote\nEas^")).toBe("yNote");
+    expect(suggest("Ea^ 그리고 EasyNote")).toBe("syNote");
   });
   it("suggests nothing without a longer word, and never the word being typed", () => {
     expect(suggest("Lux\nLux^")).toBeNull();
@@ -23,25 +23,25 @@ describe("suggestionAt (SPEC-017 3.2)", () => {
     expect(suggest("")).toBeNull();
   });
   it("finds words whatever their case and keeps the rest as it is written", () => {
-    expect(suggest("LucidNote lu^")).toBe("cidNote");
-    expect(suggest("lucidnote LU^")).toBe("cidnote");
-    expect(suggest("LUCID 가나다 lucidNote lu^")).toBe("cidNote");
+    expect(suggest("EasyNote ea^")).toBe("syNote");
+    expect(suggest("easynote EA^")).toBe("synote");
+    expect(suggest("EASY 가나다 easyNote ea^")).toBe("syNote");
   });
   it("only matches whole words from their start", () => {
-    expect(suggest("preLucid Lu^")).toBeNull();
+    expect(suggest("preEasy Ea^")).toBeNull();
     expect(suggest("user_name us^")).toBe("er_name");
     expect(suggest("user-name na^")).toBe("me");
   });
   it("suggests nothing in the middle of a word", () => {
-    expect(suggest("LucidNote Lu^x")).toBeNull();
-    expect(suggest("LucidNote Lu^ x")).toBe("cidNote");
-    expect(suggest("LucidNote Lu^.")).toBe("cidNote");
+    expect(suggest("EasyNote Ea^x")).toBeNull();
+    expect(suggest("EasyNote Ea^ x")).toBe("syNote");
+    expect(suggest("EasyNote Ea^.")).toBe("syNote");
   });
   it("takes the nearest word, the one before the cursor at the same distance", () => {
-    expect(suggest("Lucid 가나다라마바사 Lu^ Lunar")).toBe("nar");
-    expect(suggest("Lucid Lu^ 가나다라마바사 Lunar")).toBe("cid");
-    expect(suggest("Lucid Lu^ Lunar")).toBe("cid");
-    expect(suggest("Lunar\nLucid\nLu^")).toBe("cid");
+    expect(suggest("Easy 가나다라마바사 Ea^ Eagle")).toBe("gle");
+    expect(suggest("Easy Ea^ 가나다라마바사 Eagle")).toBe("sy");
+    expect(suggest("Easy Ea^ Eagle")).toBe("sy");
+    expect(suggest("Eagle\nEasy\nEa^")).toBe("sy");
   });
   it("works with 한글, particles included", () => {
     expect(suggest("프로젝트를 시작\n프로^")).toBe("젝트를");
@@ -63,15 +63,15 @@ describe("suggestionAt (SPEC-017 3.2)", () => {
 describe("suggestionsAt (SPEC-017 3.3)", () => {
   const all = (marked: string) => suggestionsAt(marked.replace("^", ""), marked.indexOf("^"));
   it("lists every candidate, the nearest first", () => {
-    expect(all("Lunar Lucid Lu^ Luminous")).toEqual(["cid", "minous", "nar"]);
+    expect(all("Eagle Easy Ea^ Earnest")).toEqual(["sy", "rnest", "gle"]);
     expect(all("프로젝트는 프로그램 프로젝트를\n프로^")).toEqual(["젝트를", "그램", "젝트는"]);
   });
   it("counts words that put the same characters in once", () => {
-    expect(all("Lucid lucid LUCID Lu^ Lucid")).toEqual(["CID", "cid"]);
+    expect(all("Easy easy EASY Ea^ Easy")).toEqual(["SY", "sy"]);
   });
   it("is empty when there is nothing to suggest", () => {
     expect(all("abc Lu^")).toEqual([]);
-    expect(all("Lucid L^")).toEqual([]);
+    expect(all("Easy E^")).toEqual([]);
   });
 });
 
@@ -80,13 +80,13 @@ describe("languages switched on and off (SPEC-017 3.6)", () => {
     suggestionsAt(marked.replace("^", ""), marked.indexOf("^"), languages);
   it("suggests English only by default", () => {
     expect(DEFAULT_SUGGEST_LANGUAGES).toEqual({ english: true, hangul: false });
-    expect(at("LucidNote Lu^")).toEqual(["cidNote"]);
+    expect(at("EasyNote Ea^")).toEqual(["syNote"]);
     expect(at("프로젝트 프로^")).toEqual([]);
   });
   it("follows each switch on its own", () => {
     expect(at("프로젝트 프로^", { english: false, hangul: true })).toEqual(["젝트"]);
-    expect(at("LucidNote Lu^", { english: false, hangul: true })).toEqual([]);
-    expect(at("LucidNote Lu^", { english: false, hangul: false })).toEqual([]);
+    expect(at("EasyNote Ea^", { english: false, hangul: true })).toEqual([]);
+    expect(at("EasyNote Ea^", { english: false, hangul: false })).toEqual([]);
   });
   it("takes a word with any 한글 in it as 한글, everything else as English", () => {
     expect(suggestLanguageOf("API문")).toBe("hangul");
@@ -125,30 +125,30 @@ describe("the suggestion in the editor state (SPEC-017 3.1)", () => {
   };
 
   it("appears while typing and follows the typed characters", () => {
-    let state = start("LucidNote Lunar\n");
-    state = type(state, "L");
+    let state = start("EasyNote Eagle\n");
+    state = type(state, "E");
     expect(currentSuggestion(state)).toBe("");
-    state = type(state, "u");
-    expect(currentSuggestion(state)).toBe("nar");
-    state = type(state, "c");
-    expect(currentSuggestion(state)).toBe("idNote");
+    state = type(state, "a");
+    expect(currentSuggestion(state)).toBe("gle");
+    state = type(state, "s");
+    expect(currentSuggestion(state)).toBe("yNote");
     state = type(state, "x");
     expect(currentSuggestion(state)).toBe("");
     state = backspace(state);
-    expect(currentSuggestion(state)).toBe("idNote");
+    expect(currentSuggestion(state)).toBe("yNote");
   });
 
   it("counts the candidates and goes round them", () => {
-    let state = type(start("Lunar Lucid Luminous\nL"), "u");
-    expect(currentSuggestion(state)).toBe("minous");
+    let state = type(start("Eagle Easy Earnest\nE"), "a");
+    expect(currentSuggestion(state)).toBe("rnest");
     expect(suggestionCount(state)).toEqual({ shown: 1, of: 3 });
     const next = (s: EditorState) => s.update({ effects: nextCandidate() }).state;
     state = next(state);
-    expect([currentSuggestion(state), suggestionCount(state).shown]).toEqual(["cid", 2]);
+    expect([currentSuggestion(state), suggestionCount(state).shown]).toEqual(["sy", 2]);
     state = next(next(state));
-    expect([currentSuggestion(state), suggestionCount(state).shown]).toEqual(["minous", 1]);
+    expect([currentSuggestion(state), suggestionCount(state).shown]).toEqual(["rnest", 1]);
     // Typing on starts again from the nearest.
-    state = type(next(state), "n");
+    state = type(next(state), "g");
     expect(suggestionCount(state)).toEqual({ shown: 1, of: 1 });
     expect(suggestionCount(type(start("abc\nL"), "u"))).toEqual({ shown: 0, of: 0 });
   });
@@ -159,20 +159,20 @@ describe("the suggestion in the editor state (SPEC-017 3.1)", () => {
   });
 
   it("goes away when the cursor moves and after other changes", () => {
-    const shown = type(start("LucidNote\nL"), "u");
-    expect(currentSuggestion(shown)).toBe("cidNote");
+    const shown = type(start("EasyNote\nE"), "a");
+    expect(currentSuggestion(shown)).toBe("syNote");
     expect(currentSuggestion(shown.update({ selection: { anchor: 0 } }).state)).toBe("");
     expect(currentSuggestion(type(shown, " "))).toBe("");
-    expect(currentSuggestion(type(start("LucidNote\n"), "Lu", "input.paste"))).toBe("");
+    expect(currentSuggestion(type(start("EasyNote\n"), "Ea", "input.paste"))).toBe("");
     expect(currentSuggestion(shown.update({ changes: { from: 0, insert: "x" } }).state)).toBe("");
   });
 
   it("is not made with several cursors, a selection or a locked tab", () => {
-    const two = start("LucidNote\nL\nL").update({
-      selection: EditorSelection.create([EditorSelection.cursor(11), EditorSelection.cursor(13)]),
+    const two = start("EasyNote\nE\nE").update({
+      selection: EditorSelection.create([EditorSelection.cursor(10), EditorSelection.cursor(12)]),
     }).state;
-    expect(currentSuggestion(type(two, "u"))).toBe("");
-    const locked = start("LucidNote\nL", [EditorState.readOnly.of(true)] as never[]);
-    expect(currentSuggestion(type(locked, "u"))).toBe("");
+    expect(currentSuggestion(type(two, "a"))).toBe("");
+    const locked = start("EasyNote\nE", [EditorState.readOnly.of(true)] as never[]);
+    expect(currentSuggestion(type(locked, "a"))).toBe("");
   });
 });

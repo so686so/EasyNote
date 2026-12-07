@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 
-/// SPEC-014 3.3: `%APPDATA%\com.lucidnote.app\session`
+/// SPEC-014 3.3: `%APPDATA%\com.easynote.app\session`
 fn session_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_data_dir()
@@ -238,5 +238,5 @@ fn main() {
             preview::open_link
         ])
         .run(tauri::generate_context!())
-        .expect("error while running LucidNote");
+        .expect("error while running EasyNote");
 }

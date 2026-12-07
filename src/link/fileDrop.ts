@@ -95,5 +95,5 @@ export function sendToHost(files: FileList): void {
   // A string, although the IPC of Tauri listens to the same channel and logs one line about a
   // message it cannot read: after a message that is not a string its listener fails, and
   // the one for the files is not called any more (seen in the release build).
-  host?.postMessageWithAdditionalObjects?.("lucidnote-drop", files);
+  host?.postMessageWithAdditionalObjects?.("easynote-drop", files);
 }

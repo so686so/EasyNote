@@ -1,4 +1,4 @@
-# LucidNote
+# EasyNote
 
 가볍고, 핵심 기능만 쓰기 편한 마크다운 메모장 데스크톱 앱. 고정 탭 5개의 내용을 앱 내부 세션으로 보존한다. 파일은 탭과 파일 하나를 연동하는 "링크"(SPEC-038, 2026-12-04 사용자 결정)로만 다룬다.
 
@@ -64,10 +64,11 @@ Tauri 2 (Rust) + CodeMirror 6 + TypeScript/Vite. 상세와 색상 컨셉(VS Code
 | 단위 테스트 (Rust) | `cargo test` (`src-tauri` 폴더에서) |
 | 프런트만 타입 검사와 빌드 | `npm run build` |
 
-- 설치 파일 위치: `src-tauri/target/release/bundle/nsis/LucidNote_<버전>_x64-setup.exe`
-- 실행 파일 위치: `src-tauri/target/release/lucidnote.exe`
+- 설치 파일 위치: `src-tauri/target/release/bundle/nsis/EasyNote_<버전>_x64-setup.exe`
+- 실행 파일 위치: `src-tauri/target/release/easynote.exe`
 - 새 터미널에서 `cargo`를 못 찾으면 `%USERPROFILE%\.cargo\bin`이 PATH에 있는지 확인한다.
-- 사용자의 메모는 `%APPDATA%\com.lucidnote.app\session`에 있다. **개발 실행과 배포 빌드가 같은 폴더를 쓴다.** 테스트로 앱을 실행하기 전에 이 폴더에 실제 메모가 있는지 확인하고, 있으면 건드리지 않는다 (다른 곳에 복사해 두고 끝난 뒤 되돌린다).
+- 사용자의 메모는 `%APPDATA%\com.easynote.app\session`에 있다. **개발 실행과 배포 빌드가 같은 폴더를 쓴다.** 테스트로 앱을 실행하기 전에 이 폴더에 실제 메모가 있는지 확인하고, 있으면 건드리지 않는다 (다른 곳에 복사해 두고 끝난 뒤 되돌린다).
+- 2026-12-07에 이름을 LucidNote에서 EasyNote로 바꾸면서 식별자도 `com.lucidnote.app`에서 `com.easynote.app`으로 바뀌었다. 예전 이름으로 쓴 메모는 사용자가 직접 옮기기 전까지 `%APPDATA%\com.lucidnote.app\session`에 남아 있다. 이 폴더도 건드리지 않는다.
 - 웹뷰 기본 단축키 차단(F5 등)은 배포 빌드에만 적용된다. 개발 실행에서는 새로 고침과 개발자 도구를 쓸 수 있다.
 
 ## UI/UX 규칙

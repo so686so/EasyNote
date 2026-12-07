@@ -14,20 +14,20 @@ $LF = [string][char]10
 function Lines { $args -join $LF }
 function Toggle-Hangul { [K]::Press(0x15, 0); Start-Sleep -Milliseconds 400 }
 
-Seed-Tab 1 (Lines "LucidNote 프로젝트" "")
+Seed-Tab 1 (Lines "EasyNote 프로젝트" "")
 
 Show-Backdrop
 $ms = Start-App; "start: $ms ms"; Park 1000 720
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 
-Send-Keys "^{END}" 300; Send-Keys "Lu" 400; Send-Keys "{TAB}" 400; Send-Keys "{ENTER}" 300
+Send-Keys "^{END}" 300; Send-Keys "Ea" 400; Send-Keys "{TAB}" 400; Send-Keys "{ENTER}" 300
 Toggle-Hangul
 Send-Keys "vmfh" 500
 Full-Shot "d1-hangul-no-suggestion.png"
 Send-Keys "{TAB}" 500; Send-Keys "r" 400
 Toggle-Hangul
 Send-Keys "^s" 500
-$ok = (Tab 1) -ceq (Lines "LucidNote 프로젝트" "LucidNote" "프로    ㄱ")
+$ok = (Tab 1) -ceq (Lines "EasyNote 프로젝트" "EasyNote" "프로    ㄱ")
 Check "AC-20 default: English is suggested, 한글 is not (Tab indents)" $ok
 if (-not $ok) { Tab 1 }
 

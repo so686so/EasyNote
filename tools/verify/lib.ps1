@@ -36,7 +36,7 @@ using System; using System.Runtime.InteropServices;
 public static class Dpi { [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context); }
 "@
 [void][Dpi]::SetThreadDpiAwarenessContext([IntPtr](-4))
-$dir = Join-Path $env:APPDATA "com.lucidnote.app\session"
+$dir = Join-Path $env:APPDATA "com.easynote.app\session"
 $script:p = $null
 
 function Start-App {
@@ -77,7 +77,7 @@ function Save-Shot($name) {
 }
 function Close-App {
   [void]$script:p.CloseMainWindow()
-  if (-not $script:p.WaitForExit(6000)) { Get-Process lucidnote -ErrorAction SilentlyContinue | Stop-Process -Force }
+  if (-not $script:p.WaitForExit(6000)) { Get-Process easynote -ErrorAction SilentlyContinue | Stop-Process -Force }
   Start-Sleep -Milliseconds 600
 }
 function Tab($n) { $f = Join-Path $dir "tab-$n.md"; if (Test-Path $f) { [IO.File]::ReadAllText($f) } else { "<missing>" } }

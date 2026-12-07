@@ -20,14 +20,14 @@ public static class P {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
-  // The other top-level window of the app whose title starts with "LucidNote".
+  // The other top-level window of the app whose title starts with "EasyNote".
   public static IntPtr Other(uint pid, IntPtr main) {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
       if (p != pid || h == main) return true;
       var s = new StringBuilder(200); GetWindowText(h, s, 200);
-      if (s.ToString().StartsWith("LucidNote ")) { found = h; return false; }
+      if (s.ToString().StartsWith("EasyNote ")) { found = h; return false; }
       return true;
     }, IntPtr.Zero);
     return found;
@@ -112,7 +112,7 @@ function Timed-Close($tag) {
     $g = [Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
     $bmp.Save((Join-Path $ShotDir "hang-$tag.png"))
     "  close hangs ($tag): main visible=$([W]::IsWindowVisible((Main))) preview shown=$(Preview-Shown)"
-    if (-not $script:p.WaitForExit(4000)) { Get-Process lucidnote -ErrorAction SilentlyContinue | Stop-Process -Force; "  ended by force" }
+    if (-not $script:p.WaitForExit(4000)) { Get-Process easynote -ErrorAction SilentlyContinue | Stop-Process -Force; "  ended by force" }
   }
   $ms = $sw.ElapsedMilliseconds
   Start-Sleep -Milliseconds 800
@@ -421,7 +421,7 @@ Both-Shot "v14d-link-declined.png"
 $closed = Timed-Close "open"
 "close with the preview open: $closed ms"
 Check "AC-8 the app closes at once with the preview open" ($closed[-1] -lt 2000)
-Check "AC-8 closing the main window ends the app" (-not (Get-Process lucidnote -ErrorAction SilentlyContinue))
+Check "AC-8 closing the main window ends the app" (-not (Get-Process easynote -ErrorAction SilentlyContinue))
 $ms = Start-App; "start (preview open): $ms ms"
 [void](Wait-Preview $true)
 Check "AC-10 open again after a restart" (Preview-Shown)

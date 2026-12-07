@@ -290,7 +290,7 @@ pub async fn open_preview(app: AppHandle, width: u32, side: Side, pinned: bool) 
     *state.wide.lock().unwrap() = false;
 
     let window = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("preview.html".into()))
-        .title("LucidNote 미리보기")
+        .title("EasyNote 미리보기")
         .decorations(false)
         .shadow(false)
         .resizable(false)

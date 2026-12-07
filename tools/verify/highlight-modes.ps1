@@ -8,7 +8,7 @@ $ms = Start-App; "start: $ms ms"; Park 1000 720
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 [void][W]::SetCursorPos(1200, 900); Start-Sleep -Milliseconds 400
 Full-Shot "screenshot-main.png"
-Send-Keys "^f" 400; Send-Keys "LucidNote" 500; [void][W]::SetCursorPos(1200, 900); Start-Sleep -Milliseconds 300
+Send-Keys "^f" 400; Send-Keys "EasyNote" 500; [void][W]::SetCursorPos(1200, 900); Start-Sleep -Milliseconds 300
 Full-Shot "screenshot-find.png"; Send-Keys "{ESC}" 300
 Click-Mode; Click-Mode
 Close-App

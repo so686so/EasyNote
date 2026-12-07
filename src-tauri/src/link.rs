@@ -239,7 +239,7 @@ pub fn read(path: &Path) -> Result<FileText, String> {
 /// The bytes go to a temp file next to the target first, which then takes its place.
 pub fn write(path: &Path, text: &str, eol: Eol, bom: bool, encoding: Encoding) -> Result<Stamp, String> {
     let name = path.file_name().ok_or("no file name")?.to_string_lossy();
-    let tmp = path.with_file_name(format!(".{name}.lucidnote-tmp"));
+    let tmp = path.with_file_name(format!(".{name}.easynote-tmp"));
     // Before anything is created: text that does not fit the encoding leaves the file alone.
     let bytes = encode(text, eol, bom, encoding)?;
     let result = (|| {
@@ -265,7 +265,7 @@ mod tests {
 
     fn temp_dir() -> PathBuf {
         let n = COUNTER.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!("lucidnote-link-test-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("easynote-link-test-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

@@ -14,7 +14,7 @@ function Expect($label, $actual, $expected) {
   if (-not $ok) { "--- got ---"; $actual; "--- expected ---"; $expected }
 }
 
-$t1 = Lines "| 이름 | 설명 |" "|---|---|" "| LucidNote | 가벼운 메모장 |"
+$t1 = Lines "| 이름 | 설명 |" "|---|---|" "| EasyNote | 가벼운 메모장 |"
 $t2 = Lines "|a|b|" "|-|-|" "|1|2|"
 $t3 = Lines "|왼쪽|가운데|오른쪽|" "|:--|:-:|--:|" "|a|b|c|" "|한글 값|bbbbb|1,000원|"
 Seed-Tab 1 $t1
@@ -38,7 +38,7 @@ Send-Keys "{TAB}" 300; Send-Keys "{TAB}" 400; Send-Keys "a" 200; Send-Keys "{TAB
 Send-Keys "{ENTER}" 400; Away
 Full-Shot "t3-row-added-by-enter.png"
 Send-Keys "{ENTER}" 400; Send-Keys "end" 300
-Expect "AC-1/2/3/9/10 Tab, new rows, leaving the table" (Saved 1) (Lines "| 이름      | X             |" "| --------- | ------------- |" "| LucidNote | 가벼운 메모장 |" "| a         | b             |" "end")
+Expect "AC-1/2/3/9/10 Tab, new rows, leaving the table" (Saved 1) (Lines "| 이름     | X             |" "| -------- | ------------- |" "| EasyNote | 가벼운 메모장 |" "| a        | b             |" "end")
 
 # AC-8: one undo. AC-4: Shift+Tab.
 Send-Keys "^{TAB}" 600; Send-Keys "^{HOME}" 300; Send-Keys "{RIGHT}{RIGHT}" 300

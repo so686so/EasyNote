@@ -46,7 +46,7 @@ Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 400
 Expect "AC-2 the folder of the notes is copied" (Copied) $dir
 Full-Shot "a2-copied.png"
 Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 400
-Expect "AC-2 the address of the repository is copied" (Copied) "https://github.com/so686so/LucidNote"
+Expect "AC-2 the address of the repository is copied" (Copied) "https://github.com/so686so/EasyNote"
 # 3.6: Tab stays inside the window: two more Tabs are back on the last button.
 # AC-4: its Enter changes the window to the change log.
 Send-Keys "{TAB}" 300; Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 700

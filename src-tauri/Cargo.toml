@@ -1,5 +1,5 @@
 [package]
-name = "lucidnote"
+name = "easynote"
 version = "0.1.0"
 description = "Lightweight markdown notepad"
 edition = "2021"

@@ -35,8 +35,8 @@ const text = (...lines: string[]) => lines.join("\n");
 
 describe("Tab in a table (SPEC-008 3.1)", () => {
   it("lines the table up and selects the next cell", () => {
-    expect(tab(text("| 이름^ | 설명 |", "|---|---|", "| LucidNote | 가벼운 메모장 |"))).toBe(
-      text("| 이름      | ^설명^          |", "| --------- | ------------- |", "| LucidNote | 가벼운 메모장 |"),
+    expect(tab(text("| 이름^ | 설명 |", "|---|---|", "| EasyNote | 가벼운 메모장 |"))).toBe(
+      text("| 이름     | ^설명^          |", "| -------- | ------------- |", "| EasyNote | 가벼운 메모장 |"),
     );
   });
 

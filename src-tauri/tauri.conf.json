@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "LucidNote",
+  "productName": "EasyNote",
   "version": "0.1.0",
-  "identifier": "com.lucidnote.app",
+  "identifier": "com.easynote.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "LucidNote",
+        "title": "EasyNote",
         "width": 1000,
         "height": 700,
         "minWidth": 480,

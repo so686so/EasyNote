@@ -134,9 +134,9 @@ describe("pasting a table (SPEC-027 3.1, 3.3)", () => {
 describe("pasting a URL over a selection (SPEC-027 3.2, 3.3)", () => {
   const URL = "https://example.com/a";
   it("makes a link, the cursor behind it", () => {
-    const result = paste("보기: ^LucidNote 저장소^ 끝", URL);
+    const result = paste("보기: ^EasyNote 저장소^ 끝", URL);
     expect(result.kind).toBe("link");
-    expect(result.after).toBe(`보기: [LucidNote 저장소](${URL})^ 끝`);
+    expect(result.after).toBe(`보기: [EasyNote 저장소](${URL})^ 끝`);
     expect(result.undone).toBe(`보기: ${URL} 끝`);
   });
   it("makes a link of every selection", () => {

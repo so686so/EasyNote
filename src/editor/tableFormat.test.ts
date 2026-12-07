@@ -69,10 +69,10 @@ describe("formatTable (SPEC-008 3.2)", () => {
   const format = (...lines: string[]) => formatTable(lines).lines;
 
   it("lines up the sample of the spec, 한글 counted as two columns", () => {
-    expect(format("| 이름 | 설명 |", "|---|---|", "| LucidNote | 가벼운 메모장 |")).toEqual([
-      "| 이름      | 설명          |",
-      "| --------- | ------------- |",
-      "| LucidNote | 가벼운 메모장 |",
+    expect(format("| 이름 | 설명 |", "|---|---|", "| EasyNote | 가벼운 메모장 |")).toEqual([
+      "| 이름     | 설명          |",
+      "| -------- | ------------- |",
+      "| EasyNote | 가벼운 메모장 |",
     ]);
   });
 
@@ -111,7 +111,7 @@ describe("formatTable (SPEC-008 3.2)", () => {
   });
 
   it("leaves an aligned table as it is", () => {
-    const aligned = ["| 이름      | 설명 |", "| :-------- | ---: |", "| LucidNote |   가 |"];
+    const aligned = ["| 이름     | 설명 |", "| :------- | ---: |", "| EasyNote |   가 |"];
     expect(format(...aligned)).toEqual(aligned);
   });
 

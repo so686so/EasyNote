@@ -20,7 +20,7 @@ export interface AboutPanel {
   isOpen(): boolean;
 }
 
-export const REPOSITORY = "github.com/so686so/LucidNote";
+export const REPOSITORY = "github.com/so686so/EasyNote";
 const INTRO = "가볍고 빠른 마크다운 메모장";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ""): HTMLElementTagNameMap[K] {
@@ -103,7 +103,7 @@ export function createAboutPanel(
     const foot = el("div", "about-foot");
     foot.append(toLog);
     panel.append(
-      head("LucidNote", true),
+      head("EasyNote", true),
       el("div", "about-version", `버전 ${app.version}`),
       el("div", "about-intro", INTRO),
       field("저장소", REPOSITORY, `https://${REPOSITORY}`, "주소를 복사했습니다"),
