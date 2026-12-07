@@ -69,6 +69,7 @@ import { createLinkButton } from "./shell/linkButton";
 import { createLockButton } from "./shell/lockButton";
 import { createModeButton } from "./shell/modeButton";
 import { createPinButton } from "./shell/pinButton";
+import { type Inspected, pathClick, pathHovered } from "./shell/pathClick";
 import { showProtectedNotice } from "./shell/protectedNotice";
 import { charCount, formatCursor } from "./statusbar/cursorText";
 import { createStatusBar } from "./statusbar/statusbar";
@@ -237,6 +238,16 @@ async function start() {
       sectionFolding,
       // SPEC-031 3.3: say why nothing happened on a locked tab.
       protectGuard((kind) => showProtectedNotice(toaster, kind)),
+      // SPEC-021: Ctrl+click on a path or address: the choices to open it.
+      pathClick({
+        inspect: (candidates, base) => invoke<Inspected>("inspect_path", { candidates, base }),
+        reveal: (path) => invoke("reveal_path", { path }),
+        openAddress: (url) => invoke("open_address", { url }),
+        copy: (text) => navigator.clipboard.writeText(text),
+        linkedPath: () => (tabs ? (tabs.link(tabs.activeId())?.path ?? null) : null),
+        popup: async () => (popup ??= (await import("./shell/optionPopup")).createOptionPopup(editorHost)),
+        notify: (text, warn = false) => toaster.show(text, { warn, key: "pathClick", ms: warn ? 4000 : undefined }),
+      }),
     ],
     lineWrap: restored.settings.lineWrap,
     fontSize: restored.settings.fontSize,
@@ -1059,7 +1070,8 @@ async function start() {
   createRadialBar({
     host: editorHost,
     card: helpCard,
-    blocked: hintsBlocked,
+    // SPEC-021 3.7: not over a path or address that Ctrl has coloured.
+    blocked: () => hintsBlocked() || pathHovered(),
     rings: {
       // SPEC-046: the ring of Alt, the link above and the lock below.
       alt: {

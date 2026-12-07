@@ -1105,6 +1105,45 @@ button.statusbar-item:focus-visible {
 .option-note-line.option-note-on {
   visibility: visible;
 }
+/* SPEC-021 3.4: the path or address under the mouse while Ctrl is held. */
+.cm-path-hover,
+.cm-path-hover * {
+  color: var(--mode-edge) !important;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* SPEC-021 3.7: recognized, but it cannot be opened. */
+.cm-path-bad,
+.cm-path-bad * {
+  color: var(--warning-edge) !important;
+}
+/* SPEC-021 3.3: what the choices act on: its kind, then the path or address in the mode colour. */
+.option-target {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 6px 4px 0;
+  border-top: 1px solid var(--border);
+  line-height: 1.45;
+}
+.option-target[hidden] {
+  display: none;
+}
+.option-target-kind {
+  margin-right: 6px;
+  color: var(--fg-muted);
+}
+.option-target-text {
+  color: var(--mode-edge);
+  font-weight: 600;
+  word-break: break-all;
+}
+/* With a target above, the line between them is enough. */
+.option-target:not([hidden]) + .option-note {
+  margin-top: 2px;
+  border-top: none;
+}
 /* What a choice destroys for good. */
 .option-warn {
   color: var(--warning-edge);

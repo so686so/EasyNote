@@ -3,6 +3,7 @@
 
 mod dropped;
 mod link;
+mod path_open;
 mod preview;
 mod session;
 mod window_state;
@@ -235,7 +236,10 @@ fn main() {
             preview::set_preview_width,
             preview::flip_preview,
             preview::toggle_preview_wide,
-            preview::open_link
+            preview::open_link,
+            path_open::inspect_path,
+            path_open::reveal_path,
+            path_open::open_address
         ])
         .run(tauri::generate_context!())
         .expect("error while running EasyNote");

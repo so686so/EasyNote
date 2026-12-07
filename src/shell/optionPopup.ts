@@ -19,6 +19,11 @@ export interface PopupRequest {
   /** What the choices are about (read out by screen readers; shown if no choice is picked). */
   about: string;
   options: PopupOption[];
+  /**
+   * SPEC-021 3.3: what the choices act on, shown above the descriptions all the time: a kind
+   * ("이미지 파일") and the path or address, drawn in the mode colour.
+   */
+  target?: { kind: string; text: string };
   /** Called after the popup closed, whichever way. */
   onClose?: () => void;
 }
@@ -39,7 +44,9 @@ export function createOptionPopup(host: HTMLElement): OptionPopup {
   const note = document.createElement("div");
   note.className = "option-note";
   note.setAttribute("aria-live", "polite");
-  root.append(row, note);
+  const target = document.createElement("div");
+  target.className = "option-target";
+  root.append(row, target, note);
   host.append(root);
 
   let current: PopupRequest | null = null;
@@ -131,12 +138,22 @@ export function createOptionPopup(host: HTMLElement): OptionPopup {
       row.replaceChildren(...buttons);
       lines = [...request.options.map((option) => noteLine(option.description, option.warn)), noteLine(request.about)];
       note.replaceChildren(...lines);
+      target.hidden = !request.target;
+      if (request.target) {
+        const kind = document.createElement("span");
+        kind.className = "option-target-kind";
+        kind.textContent = request.target.kind;
+        const text = document.createElement("span");
+        text.className = "option-target-text";
+        text.textContent = request.target.text;
+        target.replaceChildren(kind, text);
+      }
       describe(null);
       root.inert = false;
       void root.offsetWidth; // the closed look is applied before the transition starts
       root.classList.add("option-open");
-      // The first choice is picked, so the keyboard can go on from there.
-      buttons[0]?.focus();
+      // The first choice that can be taken is picked, so the keyboard can go on from there.
+      (buttons.find((_, index) => !request.options[index].disabled) ?? buttons[0])?.focus();
       document.addEventListener("mousedown", onOutside, true);
     },
     close,
