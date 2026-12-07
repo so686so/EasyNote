@@ -1,10 +1,10 @@
-# LucidNote
+# EasyNote
 
 가볍고, 핵심 기능만 쓰기 편한 마크다운 메모장 데스크톱 앱 (Windows).
 
 고정된 탭 5개가 항상 열려 있고, 내용은 앱이 알아서 보존한다. 켜면 어제 쓰던 그대로다. 설치 파일 1.35 MB, 실행부터 창이 뜨기까지 0.8초.
 
-![LucidNote 화면](docs/images/screenshot-main.png)
+![EasyNote 화면](docs/images/screenshot-main.png)
 
 ## 핵심 기능
 
@@ -92,6 +92,7 @@ VS Code에서 손에 익은 편집을 그대로 쓴다. Windows 메모장에서�
 - `Ctrl+F` 찾기와 바꾸기, `Ctrl+G` 줄 이동, 스크롤 바의 일치 위치 눈금, 강조한 곳만 찾기
 - 전체 탭 검색 (`Ctrl+Shift+F`): 5개 탭을 한 번에 찾는다
 - 줄 표시 (`Ctrl+H`)와 줄 고정 (`Ctrl+M`): 고정한 줄은 스크롤해도 화면 위아래에 남는다
+- 구역 접기: `---`, `===`, `***` 줄로 나눈 구역을 줄 번호 옆 버튼이나 `Ctrl+Shift+[`로 접고 `Ctrl+Shift+]`로 펼친다. 명령창의 `> fold all`, `> unfold all`. 접힌 상태는 탭마다 기억한다
 - 원형 행동바: `Ctrl`을 누르고 있으면 마우스 둘레에 도넛 메뉴(맨 위로, 맨 아래로, 미리보기), `Alt`는 파일 링크와 탭 잠금. 조각 위에서 키를 떼면 실행한다
 
 **보기**
@@ -128,7 +129,7 @@ VS Code에서 손에 익은 편집을 그대로 쓴다. Windows 메모장에서�
 
 - 도움말 화면 (`F1`, `> help`), 설정 창 (글꼴, 색상, 기능 켜기/끄기)
 - 커스텀 텍스트 구문 강조, 코드 블록 언어별 구문 강조
-- 구역 접기, 경로 `Ctrl+클릭`으로 탐색기 열기
+- 경로 `Ctrl+클릭`으로 탐색기 열기
 - 전역 단축키로 창 불러오기/숨기기, 화면 좌우 2분할, 탭 간 내용 비교
 - 자동 업데이트, 설치 파일 배포와 코드 서명. 다른 OS는 요구가 생기면 검토한다
 
@@ -144,14 +145,14 @@ VS Code에서 손에 익은 편집을 그대로 쓴다. Windows 메모장에서�
 **빌드**
 
 ```powershell
-git clone https://github.com/so686so/LucidNote.git
-cd LucidNote
+git clone https://github.com/so686so/EasyNote.git
+cd EasyNote
 npm install
 npm run tauri build
 ```
 
-- 설치 파일: `src-tauri/target/release/bundle/nsis/LucidNote_<버전>_x64-setup.exe`
-- 설치 없이 실행: `src-tauri/target/release/lucidnote.exe`
+- 설치 파일: `src-tauri/target/release/bundle/nsis/EasyNote_<버전>_x64-setup.exe`
+- 설치 없이 실행: `src-tauri/target/release/easynote.exe`
 
 **개발**
 
@@ -162,7 +163,7 @@ npm run tauri build
 | 단위 테스트 (Rust) | `cargo test` (`src-tauri` 폴더에서) |
 | 프런트만 타입 검사와 빌드 | `npm run build` |
 
-메모는 `%APPDATA%\com.lucidnote.app\session`에 저장된다. 개발 실행과 배포 빌드가 같은 폴더를 쓰므로, 실제 메모가 있는 PC에서 시험할 때는 주의한다. 배포 빌드를 자동으로 조작하는 확인은 `tools/verify/run.ps1`을 거치면 메모 폴더를 옮겨 두었다가 되돌린다.
+메모는 `%APPDATA%\com.easynote.app\session`에 저장된다. 개발 실행과 배포 빌드가 같은 폴더를 쓰므로, 실제 메모가 있는 PC에서 시험할 때는 주의한다. 배포 빌드를 자동으로 조작하는 확인은 `tools/verify/run.ps1`을 거치면 메모 폴더를 옮겨 두었다가 되돌린다.
 
 ## 개발 방식
 

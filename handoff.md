@@ -1,6 +1,6 @@
 # 작업 인계 (handoff)
 
-다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-04 저녁 회사 PC에서 SPEC-046까지 끝내고 전부 푸시한 시점 기준이다 (작업 폴더에 남은 변경 없음. 같은 날 새로 받은 사본에서 `npm install`, `npm test`, `npm run build`가 되는 것을 확인했다). 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
+다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 2026-12-07 회사 PC 기준이다: SPEC-024(구역 접기) 구현과 자동 검증, 이름 변경(LucidNote → EasyNote)까지 끝냈고 **아직 커밋하지 않았다** (마지막 푸시는 `5e09f9b`). 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다.
 
 ## 1. 받은 뒤 준비할 환경
 
@@ -21,18 +21,18 @@
 ```powershell
 git pull
 npm install                 # node_modules는 저장소에 없다
-npm test                    # 단위 테스트 482개가 통과해야 한다 (Rust는 src-tauri에서 cargo test, 35개)
+npm test                    # 단위 테스트 507개가 통과해야 한다 (Rust는 src-tauri에서 cargo test, 35개)
 npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸린다
 ```
 
 - 새 터미널에서 `cargo`를 못 찾으면 `%USERPROFILE%\.cargo\bin`을 PATH에 넣는다. 한 번만 쓰려면 `$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"`.
 - 개발 실행은 `npm run tauri dev`, 나머지 명령은 [CLAUDE.md](CLAUDE.md)의 표에 있다.
-- **받은 뒤에는 꼭 다시 빌드한다.** `tools/verify`의 시나리오는 `src-tauri/target/release/lucidnote.exe`를 쓰는데, 이 파일은 저장소에 없어서 그 PC에 남아 있는 것은 옛 버전이다 (옛 빌드로 돌리면 새 기능 검사가 전부 실패한다).
+- **받은 뒤에는 꼭 다시 빌드한다.** `tools/verify`의 시나리오는 `src-tauri/target/release/easynote.exe`를 쓰는데, 이 파일은 저장소에 없어서 그 PC에 남아 있는 것은 옛 버전이다 (옛 빌드로 돌리면 새 기능 검사가 전부 실패한다).
 - Claude에게 이어서 시킬 때는 "handoff.md를 읽고 이어서 진행해"라고 하면 된다. 일하는 규칙(제어권은 먼저 묻기, 선택지 상자로 묻기, 전체 테스트는 허락받기)은 [CLAUDE.md](CLAUDE.md)에 있어 따로 말하지 않아도 된다.
 
 ### PC마다 따로인 것 (저장소로 넘어오지 않는다)
 
-- **메모 내용**: `%APPDATA%\com.lucidnote.app\session`에 있고 PC마다 따로다. 회사 PC의 메모는 재택 PC에 없다. 옮기려면 그 폴더를 직접 복사한다.
+- **메모 내용**: `%APPDATA%\com.easynote.app\session`에 있고 PC마다 따로다. 회사 PC의 메모는 재택 PC에 없다. 옮기려면 그 폴더를 직접 복사한다. 2026-12-07 이름 변경(LucidNote → EasyNote) 전에 쓴 메모는 `%APPDATA%\com.lucidnote.app\session`에 있다. 옛 앱을 닫은 채 그 폴더를 `%APPDATA%\com.easynote.app\session`으로 복사하면 새 앱에서 보인다. 회사 PC에서는 2026-12-07에 사용자가 복사했다 (옛 폴더는 그대로 남겨 두었다). 재택 PC에서는 아직이다. 옛 LucidNote 설치본이 있으면 따로 지운다 (새 설치 파일은 다른 프로그램으로 설치된다. 회사 PC에는 설치본이 없었다).
 - **Windows 스마트 앱 컨트롤**: 켜져 있으면 서명 없는 빌드 도구와 산출물이 막힌다. 회사 PC에서는 사용자가 직접 껐다. 재택 PC에서도 막히면 사용자가 판단해서 끈다 (Claude가 보안 설정을 우회하지 않는다).
 - **Claude Code의 기억과 대화 기록**: PC의 사용자 폴더에 있어 넘어오지 않는다. 그래서 작업 규칙은 이 문서와 [CLAUDE.md](CLAUDE.md)에 적어 두었다.
 - **자동 확인용 임시 파일과 캡처**: 임시 폴더에 있었다. 다시 쓸 도우미만 `tools/verify/`로 옮겼다.
@@ -54,6 +54,8 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - 도구를 막 설치한 PC에서는 VS Code를 다시 켜기 전까지 터미널이 `node`, `cargo`를 못 찾는다. `$env:PATH = "$env:USERPROFILE\.cargo\bin;C:\Program Files\nodejs;$env:PATH"`를 앞에 붙인다.
 
 - 재택 PC에서는 Git Bash에서 `npm test`, `npm run tauri build`를 돌리면 모든 테스트 파일과 번들이 실패한다 (원인은 확인하지 못했다). PowerShell에서 돌린다.
+- **`src-tauri/icons/icon.ico`만 바꾸고 빌드하면 실행 파일의 아이콘은 그대로다.** Cargo가 아이콘 변경을 알아채지 못해 아이콘을 넣는 빌드 단계(`target/release/build/easynote/*/out/resource.lib`)를 다시 돌리지 않는다. `src-tauri/build.rs`의 수정 시각을 바꾸고(`(Get-Item src-tauri\build.rs).LastWriteTime = Get-Date`) 다시 빌드한다 (2026-12-07에 겪었다). 확인은 `[System.Drawing.Icon]::ExtractAssociatedIcon("...\easynote.exe")`로 꺼내 본다.
+- 프로젝트 폴더 이름을 바꿀 때 "다른 프로그램에서 사용 중"이 뜨면, 예전에 띄워 둔 개발 서버(`npx vite --port 5173`)가 남아 있는지 먼저 본다 (회사 PC, 2026-12-07: 12월 2일부터 남은 프로세스가 폴더를 잡고 있었다). 폴더 이름을 바꾸면 Claude Code의 기억 폴더(`%USERPROFILE%\.claude\projects\c--<경로>\memory`)도 새 경로 이름으로 복사해야 한다.
 - 재택 PC에는 NVIDIA 오버레이가 있어 `Alt+Z`(자동 줄바꿈)를 스크립트로 보내면 오버레이가 열린다. 확인 스크립트에서는 하단 바의 줄바꿈 표시를 클릭해서 바꾼다. 사용자가 직접 누를 때도 겹칠 수 있다 (사용자에게 알렸다).
 
 ### 자동 확인 스크립트 (PowerShell 5.1)
@@ -66,10 +68,13 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - `SendKeys`로 보낸 키는 웹뷰에 글쇠 코드(`event.code`) 없이 올 수 있다. 글쇠 코드로 알아보는 단축키는 `keybd_event`에 스캔 코드를 넣어 보낸다 (`tools/verify/preview.ps1`의 `Ctrl-Key`).
 - **배율과 모니터** (회사 PC: 주 모니터 125%, 둘째 모니터 100%): 시나리오의 창 배치는 CSS px로 적고 배율을 곱해 쓴다 (`preview.ps1`의 `Place`. 물리 픽셀로 적으면 125%에서 화면이 1536px 폭이라 자리가 모자란다). `lib.ps1`은 스레드를 모니터별 배율 인식으로 바꾼다. 그러지 않으면 배율이 다른 모니터의 좌표가 늘어나 보여(1920px 모니터가 2400px로) 창 옮기기와 끌기가 어긋난다. 이런 실패는 앱 버그처럼 보이므로 먼저 스크립트의 좌표를 의심한다.
 - 캡처는 임시 폴더에 저장하고 저장소에는 README용만 `docs/images/`에 둔다.
+- `session.json`은 Rust가 키를 **알파벳 순서**로 쓴다 (`folds`가 `id`보다 앞에 온다). 시나리오에서 세션 값을 볼 때는 정규식이 아니라 `ConvertFrom-Json`으로 읽는다 (`folding.ps1`의 `Folds-Of`. 2026-12-07에 정규식으로 짰다가 17건이 거짓 실패했다).
+- 시험 글의 길이에 맞춘 값(키 입력 횟수, 표의 열 너비, 커서 위치)이 시나리오에 박혀 있다. 시험 글을 바꾸면 이런 값도 함께 본다 (이름 변경 때 `smart-paste.ps1`의 선택 글자 수 13 → 12).
 
 ### PowerShell로 파일을 고칠 때
 
 - PowerShell 5.1의 `Get-Content` / `Set-Content`는 한글 파일을 깨뜨릴 수 있다. `[IO.File]::ReadAllText` / `WriteAllText`에 BOM 없는 UTF-8을 지정해서 쓴다.
+- 단, **PowerShell 5.1이 실행하는 `.ps1`** 은 BOM이 있는 UTF-8로 저장한다. BOM이 없으면 ANSI로 읽어 스크립트 안의 한글이 깨진다 (`tools/verify`의 스크립트는 한글이 없는 `find-emphasis.ps1`을 빼고 모두 BOM이 있다. 문서와 소스는 BOM 없이).
 - Claude Code의 편집 도구와 셸 명령에 역슬래시 u 이스케이프(줄 구분자 U+2028 등)를 적으면 실제 문자로 바뀌어 파일에 들어갈 수 있다. 정규식 안에 들어가면 빌드가 깨진다. 스크립트에서 역슬래시를 문자 코드(92)로 만들어 붙이고, 결과를 `cat -A`로 확인한다.
 - 큰따옴표 문자열 안의 백틱은 PowerShell의 이스케이프 문자다. 마크다운 백틱이 든 글은 작은따옴표 문자열로 쓰거나 편집 도구를 쓴다.
 - `2>$null`을 붙이면 `npm run tauri build`의 출력이 통째로 사라진다. `cmd /c "npm run tauri build 2>&1"`로 받는다.
@@ -82,7 +87,7 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - 코드의 "locked"는 저장 파일을 읽지 못해 저장하지 않는 탭(SPEC-014)이고, 탭 잠금(SPEC-031)은 `protected`다. 서로 다른 개념이다.
 - 탭 잠금은 에디터의 읽기 전용 상태다. 문서를 바꾸는 기능을 새로 만들면 잠긴 탭에서 동작하지 않는지 확인한다. 에디터 엔진을 거치지 않고 문서를 바꾸는 코드는 직접 확인해야 한다 (찾기 창의 바꾸기가 그랬다).
 - 창 단위 단축키는 [src/editor/keymap.ts](src/editor/keymap.ts)의 `matchGlobalShortcut` 한곳에서만 선언한다. 단축키를 더하거나 바꾸면 같은 파일의 `SHORTCUT_HINTS`와 `main.ts`의 `hintsFor`(누르고 있을 때의 안내)도 본다.
-- 웹뷰 창이 둘이다 (LucidNote 창 `main`, 미리보기 창 `preview`). **창을 만드는 Tauri 명령은 `async`로 쓴다.** 동기 명령 안에서 창을 만들면 Windows에서 멈춘다. 새 명령을 만들면 미리보기 창이 불러도 되는지 본다 (세션 명령은 `main_only`로 막았다).
+- 웹뷰 창이 둘이다 (EasyNote 창 `main`, 미리보기 창 `preview`). **창을 만드는 Tauri 명령은 `async`로 쓴다.** 동기 명령 안에서 창을 만들면 Windows에서 멈춘다. 새 명령을 만들면 미리보기 창이 불러도 되는지 본다 (세션 명령은 `main_only`로 막았다).
 - **웹뷰의 접근성 정보**: 창을 한 번 누르면 Windows가 접근성 정보를 묻기 시작하고, 그 뒤로는 웹뷰가 그리는 요소마다 정보를 만든다. 요소가 수십만 개인 페이지를 통째로 다시 그리면 앱 전체의 입력이 십수 초 멈춘다 (미리보기 1 MB에서 겪었다. `--disable-renderer-accessibility`로는 막히지 않았고 `aria-hidden`으로 막았다, SPEC-001 3.7). 큰 내용을 한꺼번에 그리는 화면을 만들면 "창을 누른 뒤"의 상태로 확인한다.
 - 웹뷰 안을 들여다볼 때는 환경 변수 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`을 주고 앱을 띄우면 배포 빌드에도 개발자 도구 프로토콜로 붙을 수 있다 (멈춤의 원인을 이 방법으로 찾았다).
 
@@ -92,20 +97,80 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 
 SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구문 강조, 008 테이블 정렬, 027 똑똑한 붙여넣기, 017 단어 자동 제안, 005 명령 팔레트, 006 팔레트 계산, 007 자모 역변환, 009 줄 편집, 010 `Ctrl+D`, 011 고정 탭, 014 세션 복원, 015 찾기/바꾸기, 016 목록 이어쓰기, 018 탭 바, 019 글자 크기, 020 항상 맨 위와 배경 비침, 029 마크다운 감싸기, 030 줄 끝 공백, 031 탭 잠금, 033 위치 이동, 036 강조 찾기, 001 미리보기, 022 줄 표시와 줄 고정, 032 전체 탭 검색, 038 파일 링크, 042 모드 색, 043 단축키 재배치와 안내, 044 원형 행동바, 045 버튼 즉석 도움말, 046 Alt 원형 행동바, 039 파일 끌어다 놓기, 040 명령창의 시스템 명령. (026 형광펜과 035는 폐기)
 
-### 지금 상태 (2026-12-06 밤, 재택 PC. 모두 커밋하고 푸시했다. 다음은 회사 PC): [SPEC-039](docs/specs/SPEC-039-file-drop.md)(파일 끌어다 놓기) Done. [SPEC-040](docs/specs/SPEC-040-system-commands.md)(명령창의 `>` 시스템 명령) Done. [SPEC-041](docs/specs/SPEC-041-about-patch-log.md)(정보와 변경 기록) Done (2026-12-06 사용자 확인). [SPEC-024](docs/specs/SPEC-024-section-folding.md)(구역 접기)는 초안과 미결 질문 4개의 답까지 끝났고 **구현은 보류**다 (Draft. 구현 전 보고의 6개는 승인 전: 스펙 7절)
+### 지금 상태 (2026-12-07, 회사 PC. 커밋하지 않았다)
+
+[SPEC-024](docs/specs/SPEC-024-section-folding.md)(구역 접기)는 **Done**이다 (사용자 확인). 이어서 이름을 LucidNote에서 EasyNote로 바꾸고 아이콘을 사용자가 준 파일로 바꿨다. 같은 날 초창기부터 있던 "X를 두 번 눌러야 닫힘" 버그를 고쳤다 (아래 "닫기 버튼"). 모두 작업 폴더에만 있다 (커밋 전).
+
+#### 작업 분할: Opus와 Fable (2026-12-07 사용자 결정)
+
+Fable 주간 사용량이 초기화되기 전까지 Opus로 아래 표를 차례로 진행하고, 초기화 뒤 Fable 몫으로 넘어간다. Opus 진행 지시 (사용자 원문 그대로):
+
+- 위의 "구현 예정 (Opus 사용)" 표를 1번부터 순서대로 진행해.
+- 스펙 하나가 끝날 때마다 커밋하지 말고 결과만 보고한 뒤 다음으로 넘어가.
+- 세션 저장이나 링크 파일 쓰기 코드를 고칠 때는, 고치기 전에 무엇을 왜 바꾸는지 먼저 보고하고, 관련 단위 테스트를 더한 뒤 진행해.
+
+| # | 구현 예정 (Opus 사용) | 상태 |
+| --- | --- | --- |
+| 1 | 회사 PC 환경 확인 (설치, 테스트, 빌드) | 끝남. 단위 482개, Rust 35개, 배포 빌드 |
+| 2 | SPEC-039~041 시나리오와 `perf-idle` (회사 PC 125%) | 끝남. `file-drop` 22건, `about` 8건, `palette` 31건 통과. 시작 0.78~0.94초, 대기 메모리 105~115 MB |
+| 3 | SPEC-024 구역 접기 | 끝남. Done (사용자 확인) |
+| — | (사이에 끼운 일) 이름 EasyNote, 아이콘, 저장소 이름 | 끝남. 아래 "이름 변경" |
+| 4 | SPEC-021 경로 `Ctrl+클릭`으로 탐색기 열기 | **다음 차례**. 스펙 미작성 |
+| 5 | SPEC-028 전역 단축키 | 스펙 미작성. Tauri 플러그인 하나, 크기를 잰다 |
+| 6 | SPEC-013 도움말 (`F1`, `> help`) | 스펙 미작성. 끝나면 README의 도움말 화면 자리를 채운다 |
+| 7 | SPEC-025 설정 창의 틀과 단순 항목 | 스펙 미작성. 커스텀 색상 탭은 뺀다. 뒤로 미뤄도 된다 |
+| 8 | SPEC-034 코드 블록 언어별 강조 | 스펙 미작성. 시점은 사용자가 정한다. 뒤로 미뤄도 된다 |
+| 수시 | README 다듬기, 문서 갱신, 시나리오 좌표 수정 | — |
+
+| 구현 예정 (Fable 사용) | 이유 |
+| --- | --- |
+| SPEC-012 화면 좌우 2분할 | 가장 큰 구조 변경 (탭, 세션 형식, 찾기, 고정 띠, 미리보기, 사이드바, 원형 행동바) |
+| SPEC-037 커스텀 구문 강조 | 규칙 문법을 새로 설계하고 1 MB에서도 느려지지 않아야 한다. 설정 창의 커스텀 색상 탭도 이때 |
+| 자동 업데이트, 설치 파일 배포, 코드 서명 | 서명 키와 네트워크가 걸린 보안 설계. 요구 사항 등록부터 |
+| SPEC-023 탭 간 내용 비교 | 012 뒤에 |
+
+세션 저장이나 링크 파일 쓰기를 고치는 일은 Opus로 해도 된다 (위 지시대로 먼저 보고한다). Fable로 남길 것은 저장 **구조 자체**를 바꾸는 일이다 (SPEC-012).
+
+#### SPEC-024 구역 접기 (2026-12-07)
+
+- 승인: 미결 질문 4개와 구현 전 보고 6개 모두 권고안. 세션에 `folds`를 더하는 것은 고치기 전에 보고했다.
+- 코드: `src/editor/sectionFold.ts`(구역 판별, 명령, 세션 값, 지우기 전에 펼치기. CodeMirror 내장 접기를 쓴다, 새 의존성 없음), `keymap.ts`(`Ctrl+Shift+[`, `Ctrl+Shift+]`), `palette/system.ts`(명령 23개), `main.ts`, `pinBand.ts`(접힌 고정 줄 빼기), `editor.ts`(버튼과 `… N줄`), 세션 `sessionState.ts`·`tabs.ts`(`folds`. 이 값이 없는 옛 세션 파일도 그대로 읽힌다). 시나리오 `tools/verify/folding.ps1`.
+- 확인: 단위 505개(새로 23개), `folding` 26건(첫 실행 18건 실패는 시나리오 탓, 앱은 고치지 않음), `line-marks` 65건, `palette` 31건 통과. 시작 0.75~0.82초, 대기 메모리 106~117 MB. 초기 번들 151.34 → 154.35 KB(+3.01 KB), 설치 파일 1.37 MiB 그대로. 미실행은 스펙 8절.
+- 사용자 확인 (2026-12-07, 배포 빌드를 직접 써 봄) → `Done`. `CHANGELOG.md`에 한 줄, README의 "구현 예정인 기능"에서 "찾기와 이동"으로 옮겼다.
+
+#### 이름 변경: LucidNote → EasyNote (2026-12-07)
+
+- 사용자 결정: 식별자를 `com.easynote.app`으로 바꾸고 옛 메모는 사용자가 직접 복사한다 (앱에 옮기는 코드를 넣지 않는다). 로컬 폴더와 GitHub 저장소 이름은 사용자가 직접 바꾼다. 시험 글의 예시 단어는 모두 `EasyNote`, `Ea…`로 바꾼다. 기록은 [docs/DECISIONS.md](docs/DECISIONS.md).
+- 바꾼 것: 창 제목, 식별자, 실행 파일 `easynote.exe`, 설치 파일 `EasyNote_0.1.0_x64-setup.exe`, 정보 화면의 이름과 저장소 주소, 미리보기 창 제목, 아이콘, 모든 문서, 시나리오의 실행 파일·프로세스·메모 폴더·창 제목, 시험 글. README 그림 9개를 다시 찍었다.
+- 남겨 둔 것: 단위 테스트의 `Lux`, `abc Lu^`, `Lu^` (프로그램 이름이 아니라 "맞는 단어가 없는 경우"의 시험 글). 옛 메모 폴더 `%APPDATA%\com.lucidnote.app\session`과 `C:\TEMP_PERSONAL\lucidnote_export_test`, `…test2`, `…test3` 파일 (12-04에 링크의 내보내기를 시험한 결과로 보이고, `test3`은 실제 메모 `tab-3.md`와 크기가 같다. 실제 메모일 수 있어 건드리지 않았다).
+- 지운 것 (2026-12-07, 사용자 요청): 빌드 폴더의 옛 이름 산출물 12개 (`release`/`debug`의 `lucidnote.exe`·`.pdb`·`.d`, `build/lucidnote`, `incremental/lucidnote-*`, `LucidNote_0.1.0_x64-setup.exe`, 약 1.1 GB), `%LOCALAPPDATA%\com.lucidnote.app`(옛 앱의 웹뷰 캐시 58 MB). `target`의 Cargo 의존성 정보 파일에는 옛 폴더 경로가 남아 있지만 다음 빌드 때 Cargo가 다시 만든다. 탐색기 아이콘 캐시는 `ie4uinit.exe -show`로 새로 고쳤다.
+- 확인: 단위 505개, Rust 35개, 배포 빌드. 시나리오 7개(`smart-paste`, `table-align`, `word-suggestion`, `word-suggestion-default`, `highlight-modes`, `about`, `preview`) 통과. `smart-paste`는 첫 실행에서 2건 실패했다 (선택 글자 수가 옛 이름 길이에 맞춰져 있었다). 고친 뒤 다시 돌려 통과했다.
+- 아이콘: 처음에는 Windows 메모장 모양을 VS Code Dark 색으로 그렸다. 같은 날 사용자가 준 `EasyNoteIcon.ico`(16~256px, 모두 PNG 프레임)로 바꿨다. `src-tauri/icons/icon.ico`는 그 파일 그대로이고, `icon.png`(정보 화면, `aboutPanel.ts`가 읽는다)는 그 안의 256px 그림을 꺼낸 것이다. 원본은 저장소 루트에서 지웠다 (`icon.ico`와 같은 파일). README 그림의 제목 표시줄에는 아직 앞의 아이콘이 보인다.
+- 사용자가 마친 것 (회사 PC): 폴더 `c:\TEMP_PERSONAL\EasyNote`로 이름 바꾸기, Claude 기억 폴더 복사, 메모 폴더 복사, GitHub 저장소 이름 `so686so/EasyNote` (원격 주소도 바꿨다).
+
+#### 닫기 버튼: X를 두 번 눌러야 닫힘 (2026-12-07 고침, SPEC-038 3.6, AC-25)
+
+- 증상 (사용자 보고, 초창기부터): X를 한 번 눌러서는 닫히지 않고 두 번 이상 눌러야 닫혔다. 사용자가 직접 확인한 조건은 항상 맨 위 + 다른 프로그램에 포커스였다.
+- 원인: 항상 맨 위인 창은 포커스 없이 보이므로 X를 누르는 클릭이 창도 앞으로 가져온다. 창이 앞으로 오면 `checkOutside`(링크 파일이 밖에서 바뀌었는지 Rust에 묻는 배경 검사)가 시작되고, 바로 뒤의 `confirmClose`가 `alone()` 안에서 "다른 흐름이 도는 중"이라 `false`를 돌려 닫기를 버렸다. 두 번째 클릭 때는 창이 이미 앞이라 검사가 없어 닫혔다.
+- 재현 (진단 스크립트, 실제 마우스): 항상 맨 위 + 링크 탭 2개 + 작업 표시줄에 포커스면 네 번 눌러도 안 닫힘 (매번 작업 표시줄을 다시 앞에 둠). 링크가 없거나 앱이 앞이면 한 번에 닫힘. 링크 기능(12-04) 전의 증상은 이번에 재현되지 않았다.
+- 고침: [linkController.ts](src/link/linkController.ts)의 `confirmClose`가 돌고 있는 흐름이 배경 검사면 끝날 때까지 기다린 뒤 이어 간다 (`openPath`가 이미 쓰던 방식). 사용자가 연 흐름(선택지 팝업)이 떠 있으면 지금처럼 닫지 않는다 (사용자 결정: 모두 권고안). 파일을 쓰는 코드는 바꾸지 않았다.
+- 확인: 단위 507개 (새 테스트 2개, 하나는 고치기 전 코드에서 실패하는 것을 확인), 새 시나리오 `tools/verify/close-button.ps1` 4건, `file-link.ps1` 76건 통과.
+- 진단 중에 알게 된 것: `window.__TAURI_INTERNALS__.invoke`는 덮어써지지 않아 개발자 도구 연결로 호출을 가로채 기록할 수 없었다 (덮어쓰기가 조용히 무시된다). 호출을 보려면 앱 코드에 기록을 넣어야 한다. 시나리오에서 `$script:p.MainWindowHandle`이 엉뚱한 창을 가리킨 일이 한 번 있었다 (창 크기가 0으로 읽힘): `close-button.ps1`은 창 크기를 확인하고 누른다.
+
+### 이전 상태 (2026-12-06 밤, 재택 PC. 모두 커밋하고 푸시했다): [SPEC-039](docs/specs/SPEC-039-file-drop.md)(파일 끌어다 놓기) Done. [SPEC-040](docs/specs/SPEC-040-system-commands.md)(명령창의 `>` 시스템 명령) Done. [SPEC-041](docs/specs/SPEC-041-about-patch-log.md)(정보와 변경 기록) Done (2026-12-06 사용자 확인). [SPEC-024](docs/specs/SPEC-024-section-folding.md)(구역 접기)는 그때 초안과 미결 질문 4개의 답까지였다 (2026-12-07에 구현: 위 "지금 상태")
 
 - 사용자 지침 추가 (2026-12-04 밤, [CLAUDE.md](CLAUDE.md) "사용자와 일하는 규칙" 6, 7번): 구현 전에 ① 구현할 내용 ② 더 정할 사항과 권고안 ③ 선택지 상자(`이대로 진행` / 기타 입력)로 보고한다. 구현 뒤 테스트는 영향 범위만, 돌리기 전에 반드시 묻는다. 전체 테스트는 이유와 함께 허락을 받는다.
 - 코드: Rust `src-tauri/src/dropped.rs`(WebView2에서 놓은 파일의 경로를 받는다), `main.rs`의 `dropped::listen`. 웹 `src/link/fileDrop.ts`(끄는 동안의 안내, 놓기), `linkController.ts`의 `openPath`/`busy`, `helpCard.ts`의 `show(text, tint)`, `main.ts`.
 - **웹뷰에서 Rust로 파일 객체를 넘길 때는 메시지를 문자열로 보낸다** (`chrome.webview.postMessageWithAdditionalObjects("...", files)`). 객체로 보내면 Tauri(wry)의 수신 처리가 실패하고 뒤에 단 수신 처리가 불리지 않는다 (스펙 6절). 배포 빌드에서 웹뷰 안을 볼 때 쓴 방법: 2절의 `--remote-debugging-port` + Node의 `WebSocket`으로 `Runtime.evaluate`.
 - 확인 (재택 PC): 단위 468개, Rust 35개, `file-drop.ps1` 22건, `file-link.ps1` 76건 통과. 그 밖의 시나리오와 `perf-idle.ps1`은 미실행. 초기 번들 150.61 KB, 설치 파일 1.36 MiB.
-- 자동으로 확인하지 못한 것: 미리보기 창에 놓기(코드 확인만), 경로 없는 파일의 토스트, 대기 메모리, 회사 PC(125%)에서의 `file-drop.ps1` (돌려 본 적 없다. 끌기 시작 창은 앱 창 오른쪽 30px에 뜬다: 화면이 좁으면 자리를 본다).
+- 자동으로 확인하지 못한 것: 미리보기 창에 놓기(코드 확인만), 경로 없는 파일의 토스트, 대기 메모리. 회사 PC(125%)에서의 `file-drop.ps1`은 2026-12-07에 22건 모두 통과했다 (끌기 시작 창은 앱 창 오른쪽 30px에 뜬다: 화면이 좁으면 자리를 본다).
 - 시나리오에서 파일을 놓을 때는 창 가운데를 피한다: 팝업이 마우스 밑에 뜨면 마우스가 올라간 선택지가 골라진다 (`file-drop.ps1`의 `$dropY`).
 - **SPEC-040**: 코드 `src/palette/system.ts`(명령 17개의 목록과 찾기), `commands.ts`의 `readSystem`, `palette.ts`(흐린 줄은 건너뛴다), `main.ts`의 `systemActions`/`togglePalette(system)`, `keymap.ts`의 `Ctrl+Shift+P`, `lineMarks.ts`의 `clearLines`. 스펙과 달라져 스펙에 적은 것: 잠긴 탭에서 `Ctrl+/`는 그대로 안내만, `Ctrl+Shift+P`는 열린다. 모두 지우기 두 가지는 `Ctrl+Z`로 되돌릴 수 있다 (SPEC-022 팝업의 `모두 해제`도 함께).
 - SPEC-040 확인: 단위 478개, `palette.ps1` 31건 통과. 초기 번들 151.10 KB, 명령창 조각 4.14 KB, 설치 파일 1.36 MiB. 미실행: 링크된 탭에서의 `> save as`/`> unlink file`, `> preview`, `> always on top`의 화면 확인, `perf-idle.ps1`, 조용한 상태의 창 표시 시간 (시나리오에서 1.3~1.8초).
 - **SPEC-041**: 코드 `src/about/`(`aboutPanel.ts`, `about.css`, `changelog.ts`), Rust `app_info` 명령, `main.ts`의 `showAbout`, `system.ts`의 두 줄(명령 19개), 루트의 `CHANGELOG.md`, 시나리오 `tools/verify/about.ps1`. CLAUDE.md 작업 방식 4번에 "`Done`으로 바꿀 때 `CHANGELOG.md`에 한 줄"을 넣었다.
 - SPEC-041 확인: 단위 482개, Rust 35개, `about.ps1` 8건, `palette.ps1` 31건 통과. 초기 번들 151.34 KB, 설치 파일 1.37 MiB. 미실행: 닫기 버튼(×) 누르기, `perf-idle.ps1`.
-- **창 표시 시간을 다시 재야 한다**: 재택 PC의 시나리오 실행에서 1.3~2.45초가 나왔다 (예산 1.5초. 모두 빌드 직후이고 SPEC-039 전에도 1.15~1.41초였다). 조용한 상태에서 여러 번 재서 실제로 느려졌는지 가른다.
-- **SPEC-024**: 사용자 답(모두 권고안): 접으면 구역의 첫 글자 줄과 구분선이 남는다, `Ctrl+Shift+[` 접기와 `Ctrl+Shift+]` 펼치기, 접힌 상태는 탭마다 세션에 저장, 접기 버튼은 마우스가 줄 번호 영역에 있을 때만(접힌 구역의 버튼은 늘). 코드는 아직 한 줄도 없다. 구현 때 볼 곳: `src/editor/editor.ts`의 `buildExtensions`(줄 번호 열), `lineMarks.ts`(줄 번호를 세션에 저장하고 되살리는 방식), `pinBand.ts`(고정 띠), `sessionState.ts`와 `tabs.ts`(`marks`, `pins` 옆에 `folds`), `palette/system.ts`.
+- **창 표시 시간** (해소, 2026-12-07): 재택 PC의 시나리오 실행에서 1.3~2.45초가 나왔었다 (예산 1.5초). 회사 PC의 `perf-idle.ps1`에서는 0.75~0.94초로 예산 안이다. 재택 PC 값은 빌드 직후 첫 실행과 PC 차이로 본다.
+- **SPEC-024**: 사용자 답(모두 권고안): 접으면 구역의 첫 글자 줄과 구분선이 남는다, `Ctrl+Shift+[` 접기와 `Ctrl+Shift+]` 펼치기, 접힌 상태는 탭마다 세션에 저장, 접기 버튼은 마우스가 줄 번호 영역에 있을 때만(접힌 구역의 버튼은 늘). 구현은 위 "지금 상태".
 
 재택 PC 환경 확인 (2026-12-04 밤): `npm install`, `npm test` 460개, `cargo test` 33개, `npm run tauri build`(설치 파일 1.35 MiB) 모두 통과 (SPEC-039 구현 전). NSIS 단계 실패는 없었다.
 
@@ -168,18 +233,18 @@ SPEC-000 앱 골격, 002 줄바꿈 정상화, 003 깨진 문자 복구, 004 구�
 
 [SPEC-001](docs/specs/SPEC-001-preview.md)을 사용자가 승인했고 (2026-12-04: 글자 줄 아래의 `---`, `===`는 표준대로 제목, 체크박스는 누를 수 있게, 나머지는 권고안) 구현과 자동 확인을 마쳤다. **회사 PC에서 두 가지(옮기기 버튼 규칙, 넓게 보기 버튼)를 더 반영한 뒤 사용자가 확인해 `Done`이 됐다.** 다음 스펙 [SPEC-032](docs/specs/SPEC-032-search-all-tabs.md)(전체 탭 검색)는 사용자가 권고안대로 승인해 구현했고 사용자가 확인해 `Done`이 됐다. 그다음 스펙 [SPEC-022](docs/specs/SPEC-022-line-marks-pins.md)(줄 표시와 줄 고정)는 사용자가 다섯 가지를 바꿔 승인했고(본문 줄도 칠하기, 고정 줄 위아래 선, `Ctrl+H` 줄 표시·`Ctrl+M` 줄 고정·`Ctrl+Alt+↑/↓` 고정 줄 이동, 화면 가운데의 공통 선택지 팝업 REQ-64, **`Ctrl+H`를 바꾸기에서 뗌**) 구현과 자동 확인을 마쳐 **사용자 확인을 기다린다**. 코드: `src/editor/lineMarks.ts`(상태, 장식, 명령), `src/editor/pinBand.ts`(띠), `src/shell/optionPopup.ts`(공통 팝업, 처음 열 때 읽는다. 뒤의 스펙에서 메뉴가 필요하면 이것을 쓴다), `main.ts`의 `openLineMenu`, 세션의 `tabs[].marks`/`pins`. 확인: `tools/verify/line-marks.ps1`. `Ctrl+Alt+←/→`는 탭 사이 이동에 쓸 예정이라 비워 둔다 (사용자 예고). (SPEC-032의 코드: `src/search/searchTabs.ts`, `src/search/sidebar.ts`(처음 열 때 읽는다), `main.ts`의 `goToResult`, `locationNav.ts`의 `during`, `tabs.ts`의 `doc`/`name`, `index.html`의 `#body`. 확인: `tools/verify/search-all-tabs.ps1`). 회사 PC의 변경은 아직 커밋하지 않았다. (그 전 기록: 재택 PC에서 써 보며 세 가지를 더 요청했고 모두 반영했다. "확인 완료"라는 말은 아직 없다). 여기까지 커밋하고 푸시했다 (2026-12-04).
 
-- 코드 (Rust): `src-tauri/src/preview.rs`(창 만들기·보이기·닫기·너비, 자리 계산 `place`), `main.rs`(LucidNote 창이 움직이면 `relayout`, 닫히면 미리보기도 닫기, `main_only`), `capabilities/preview.json`, `tauri.conf.json`(CSP `img-src`).
-- 코드 (웹): `preview.html`, `src/preview/`의 `page.ts`(미리보기 창의 페이지), `render.ts`(markdown-it 설정, 줄 번호, 체크박스, 이미지), `scrollMap.ts`, `messages.ts`(창 사이 이벤트), `controller.ts`(LucidNote 창 쪽), `editorScroll.ts`, `taskToggle.ts`, `previewSettings.ts`. `src/shell/previewButton.ts`, `keymap.ts`(`Ctrl+'`), `sessionState.ts`(`settings.preview`), `main.ts`, `vite.config.ts`(입구 둘).
+- 코드 (Rust): `src-tauri/src/preview.rs`(창 만들기·보이기·닫기·너비, 자리 계산 `place`), `main.rs`(EasyNote 창이 움직이면 `relayout`, 닫히면 미리보기도 닫기, `main_only`), `capabilities/preview.json`, `tauri.conf.json`(CSP `img-src`).
+- 코드 (웹): `preview.html`, `src/preview/`의 `page.ts`(미리보기 창의 페이지), `render.ts`(markdown-it 설정, 줄 번호, 체크박스, 이미지), `scrollMap.ts`, `messages.ts`(창 사이 이벤트), `controller.ts`(EasyNote 창 쪽), `editorScroll.ts`, `taskToggle.ts`, `previewSettings.ts`. `src/shell/previewButton.ts`, `keymap.ts`(`Ctrl+'`), `sessionState.ts`(`settings.preview`), `main.ts`, `vite.config.ts`(입구 둘).
 - 자동 확인: `tools/verify/preview.ps1` 모두 통과 (한글 입력, 창 따라다니기, 체크박스, 너비 끌기, 1 MB, 이미지, 링크, 다시 켜기 포함). 기존 시나리오(팔레트, 강조 모드, 표 정렬, 단어 제안) 실패 없음. 단위 테스트 349개, Rust 테스트 22개 통과.
 - 실측: 초기 번들 135.39 KB + 함께 쓰는 조각 1.75 KB, 미리보기 페이지 49.64 KB, 설치 파일 1.28 MiB. 창 표시 1.1~1.25초 (연 채로 시작해도 같다), 미리보기 열기 0.10~0.15초, 1 MB 0.3~0.4초. 메모리 닫힘 96~97 MB, 열림 130~134 MB.
-- 스펙에 더한 것 (사용자에게 알렸다): 15만 자 이상은 화면에 보이는 300줄을 먼저 그린 뒤 전체를 그린다. 2만 자 이상은 미리보기를 접근성 정보에서 뺀다 (이유는 2절 "코드에서 알아 둘 것"과 스펙 3.7). 세션 명령은 LucidNote 창만 부를 수 있다.
+- 스펙에 더한 것 (사용자에게 알렸다): 15만 자 이상은 화면에 보이는 300줄을 먼저 그린 뒤 전체를 그린다. 2만 자 이상은 미리보기를 접근성 정보에서 뺀다 (이유는 2절 "코드에서 알아 둘 것"과 스펙 3.7). 세션 명령은 EasyNote 창만 부를 수 있다.
 - 사용자가 확인하다 요청한 것 (2026-12-04, 구현하고 자동 확인함): 웹 링크를 누르면 확인 창을 띄우고 허락하면 기본 브라우저로 연다 (`open_link`, Rust에서 `http(s)`인지 다시 확인하고 `ShellExecuteW`로 넘긴다. `src/preview/links.ts`), 띠에 닫기 버튼과 반대쪽으로 옮기기 버튼(고른 쪽은 `settings.preview.side`, Rust의 `set_preview_side`와 `place`의 `prefer`), 너비를 한 번 끈 뒤에는 다시 바뀌지 않던 버그 수정 (`page.ts`의 `sendWidth`. 사용자는 "모니터를 옮긴 뒤"라고 알렸지만 모니터와는 무관했다). `열기`는 브라우저를 띄우므로 시나리오에 넣지 않고 한 번 따로 확인했다.
-- 회사 PC에서 더한 것 (2026-12-04, 사용자 요청. 구현하고 자동 확인함, 커밋 전): **옮기기 버튼은 자리가 없어도 옮긴다.** 버튼을 누르면 지금 있는 쪽의 반대쪽으로 가고, 바깥에 자리가 없으면 그쪽 화면 끝에 맞춰 LucidNote 창 위에 겹친다. 버튼으로 고른 쪽은 창을 옮겨도 지킨다 (`settings.preview.pinned`). 버튼을 누른 적이 없으면 예전대로 자리가 없을 때 반대쪽으로 간다. Rust: `place(..., pinned)`, `flip_target`, 명령 `flip_preview`(`set_preview_side`를 대체), `Side::OverRight`(`over-right`). 스펙 3.2, AC-22, AC-23.
-- 같은 날 더한 것 (사용자 요청, 자동 확인함, 커밋 전): **넓게 보기 버튼(⇗)**. 띠의 옮기기 버튼 왼쪽. 누르면 미리보기가 LucidNote 창을 덮는 데까지 넓어지고 다시 누르면 돌아온다. 기억하지 않는다 (닫으면 풀린다). Rust: `widen`, 상태 `wide`, 명령 `toggle_preview_wide`. 스펙 3.2, AC-24.
+- 회사 PC에서 더한 것 (2026-12-04, 사용자 요청. 구현하고 자동 확인함, 커밋 전): **옮기기 버튼은 자리가 없어도 옮긴다.** 버튼을 누르면 지금 있는 쪽의 반대쪽으로 가고, 바깥에 자리가 없으면 그쪽 화면 끝에 맞춰 EasyNote 창 위에 겹친다. 버튼으로 고른 쪽은 창을 옮겨도 지킨다 (`settings.preview.pinned`). 버튼을 누른 적이 없으면 예전대로 자리가 없을 때 반대쪽으로 간다. Rust: `place(..., pinned)`, `flip_target`, 명령 `flip_preview`(`set_preview_side`를 대체), `Side::OverRight`(`over-right`). 스펙 3.2, AC-22, AC-23.
+- 같은 날 더한 것 (사용자 요청, 자동 확인함, 커밋 전): **넓게 보기 버튼(⇗)**. 띠의 옮기기 버튼 왼쪽. 누르면 미리보기가 EasyNote 창을 덮는 데까지 넓어지고 다시 누르면 돌아온다. 기억하지 않는다 (닫으면 풀린다). Rust: `widen`, 상태 `wide`, 명령 `toggle_preview_wide`. 스펙 3.2, AC-24.
 - `lib.ps1`의 `Park`는 창 크기를 CSS px로 받는다 (배율을 곱한다). 시나리오의 누를 자리가 100%와 125%에서 같아지게 하려는 것이다.
 - `tools/verify/*.ps1`은 **BOM이 있는 UTF-8**로 저장해야 한다. BOM이 없으면 PowerShell 5.1이 한글을 잘못 읽어 구문 오류가 난다.
-- 겹쳐 있을 때 알아 둘 것: 오른쪽 화면 끝에 겹치면 미리보기가 LucidNote 창의 제목 표시줄 버튼(최소화, 최대화, 닫기)과 오른쪽 아래 버튼들을 가린다. 사용자에게 알렸다.
-- 사용자가 봐야 하는 것: 스크롤이 서로 따라오는 느낌(떨림, 어긋남), LucidNote 창을 끌 때 미리보기가 따라오는 모습, 가장자리를 끌어 너비 바꾸기, GitHub 다크 모양, 1 MB에서 고친 것이 2~3초 뒤에 보이는 것.
+- 겹쳐 있을 때 알아 둘 것: 오른쪽 화면 끝에 겹치면 미리보기가 EasyNote 창의 제목 표시줄 버튼(최소화, 최대화, 닫기)과 오른쪽 아래 버튼들을 가린다. 사용자에게 알렸다.
+- 사용자가 봐야 하는 것: 스크롤이 서로 따라오는 느낌(떨림, 어긋남), EasyNote 창을 끌 때 미리보기가 따라오는 모습, 가장자리를 끌어 너비 바꾸기, GitHub 다크 모양, 1 MB에서 고친 것이 2~3초 뒤에 보이는 것.
 - 사용자가 확인하면: 스펙과 [docs/specs/README.md](docs/specs/README.md)를 `Done`으로, README의 "구현 예정"에 있는 미리보기를 구현된 기능으로 옮긴다.
 
 ### 직전에 끝난 것: SPEC-005, 006, 007 명령 팔레트
@@ -235,7 +300,7 @@ SPEC-003에서 남겨 둘 것:
 
 ### 다음 순서
 
-**회사 PC에서 이어갈 때 (2026-12-07 이후)**: `git pull` → `npm install` → `npm test`(482) → `src-tauri`에서 `cargo test`(35) → `npm run tauri build`. 그다음 할 일은 아래 12번이다. SPEC-039, 040, 041의 시나리오(`file-drop.ps1`, `about.ps1`, `palette.ps1`의 SPEC-040 부분)는 **회사 PC(주 모니터 125%)에서 돌려 본 적이 없다**: 실패하면 앱보다 시나리오의 좌표를 먼저 의심한다. 화면을 조작하는 `tools/verify` 시나리오는 돌리기 전에 매번 사용자에게 묻는다 ([CLAUDE.md](CLAUDE.md) 규칙 6, 7).
+**다른 PC에서 이어갈 때 (2026-12-07 이후)**: 먼저 회사 PC의 작업이 커밋·푸시됐는지 확인한다 (2026-12-07 현재 커밋 전). 그다음 `git pull` → `npm install` → `npm test`(507) → `src-tauri`에서 `cargo test`(35) → `npm run tauri build`. 할 일은 아래 15번부터다. 이름이 바뀌었으니 재택 PC에서는 로컬 폴더 이름, Claude 기억 폴더, 메모 폴더(`com.lucidnote.app` → `com.easynote.app`)도 회사 PC처럼 옮긴다 (1절, 2절). 화면을 조작하는 `tools/verify` 시나리오는 돌리기 전에 매번 사용자에게 묻는다 ([CLAUDE.md](CLAUDE.md) 규칙 6, 7).
 
 (2026-12-04 밤의 안내) 재택 PC에서만 겪은 것은 2절에 있다: Git Bash가 아니라 PowerShell에서 돌린다, NVIDIA 오버레이가 `Alt+Z`와 겹친다, 첫 빌드가 NSIS 단계에서 한 번 실패할 수 있다. 오늘 만든 시나리오(mode-hints, radial-bar, file-link, line-marks, search-all-tabs, readme-shots)는 **재택 PC에서 돌려 본 적이 없다**: 배율과 모니터 색 보정이 달라 좌표나 색 판정이 어긋날 수 있으니, 실패하면 앱보다 시나리오를 먼저 의심한다.
 
@@ -250,7 +315,10 @@ SPEC-003에서 남겨 둘 것:
 9. (끝남, 2026-12-04) SPEC-039 `Done`. SPEC-040 `Done`. 다음은 SPEC-041 (구현 끝, 사용자 확인 대기). 그 뒤는 [docs/specs/README.md](docs/specs/README.md)의 "권장 작성 순서"를 따른다: 038 → 039 → 040 → 041 → 024, 021 → 028 → 012 → 013 → 025 → 037 → 023.
 10. (끝남, 2026-12-06. SPEC-041 `Done`. 창 표시 시간 재측정은 사용자가 "재지 않음"을 골라 미실행으로 남았다) SPEC-041 사용자 확인 받기 (`Ctrl+Shift+P` → `about`, `patch`. `CHANGELOG.md`의 표현도 함께). 확인되면 스펙과 `docs/specs/README.md`를 `Done`으로, README의 "구현 예정"에서 옮긴다. 이어서 **창 표시 시간 재측정** (허락을 받고 조용한 상태에서 여러 번. 재택 PC 시나리오에서 1.3~2.45초가 나왔다, 예산 1.5초)과 SPEC-024(구역 접기) 초안.
 11. (끝남, 2026-12-06) SPEC-039, 040, 041의 작업을 네 단위로 커밋하고 푸시했다 (코드, 시나리오, 문서, 인계). 같은 날 밤 SPEC-041 `Done`과 SPEC-024 초안을 한 번 더 커밋하고 푸시했다.
-12. **SPEC-024 구현**: 스펙 7절의 "구현 전 보고에서 제안한 것" 여섯 가지를 선택지 상자로 다시 묻고(`이대로 진행` / 기타 입력) 승인을 받은 뒤 구현한다. 구현 뒤 시나리오는 돌리기 전에 묻는다. 창 표시 시간은 회사 PC에서 시나리오를 돌릴 때 나오는 값으로 본다 (회사 PC의 지난 값 0.76~0.80초).
+12. (끝남, 2026-12-07 회사 PC) SPEC-024 구현과 자동 검증 (승인은 모두 권고안). 같은 날 SPEC-039~041 시나리오와 `perf-idle.ps1`을 회사 PC에서 처음 돌려 모두 통과했다 (창 표시 0.75~0.94초).
+13. (끝남, 2026-12-07 회사 PC) 이름 변경 LucidNote → EasyNote와 아이콘. 사용자가 로컬 폴더, 기억 폴더, 메모 폴더, GitHub 저장소 이름을 옮겼다.
+14. (끝남, 2026-12-07) SPEC-024 사용자 확인 → `Done`, `CHANGELOG.md` 한 줄, README 옮기기. 아이콘을 사용자의 `EasyNoteIcon.ico`로 바꿨다. 닫기 버튼 버그를 고쳤다 (SPEC-038 AC-25). 커밋은 사용자가 요청할 때 (이름 변경과 아이콘, SPEC-024, 닫기 버그, 인계 문서로 나누는 것을 권한다).
+15. **SPEC-021 경로 `Ctrl+클릭`**: 위 "작업 분할"의 4번. 스펙 초안부터 쓰고, 구현 전 보고(규칙 6)를 거친다. 그 뒤 5번 SPEC-028, 6번 SPEC-013 순서.
 
 ### 나중으로 미뤄 둔 요구
 
@@ -264,7 +332,8 @@ SPEC-003에서 남겨 둘 것:
 
 ### 실측
 
-- **2026-12-05, 재택 PC 배포 빌드 (SPEC-041까지)**: 설치 파일 1.37 MiB, 초기 번들 151.34 KB(gzip), 단위 테스트 482개, Rust 35개. 창 표시는 빌드 직후 시나리오에서 1.3~2.45초 (다시 재야 한다), 대기 메모리 미측정.
+- **2026-12-07, 회사 PC 배포 빌드 (SPEC-024와 이름 변경까지)**: 설치 파일 1.37 MiB, 초기 번들 154.35 KB(gzip) + CSS 4.51 KB, 창 표시 0.75~0.94초, 대기 메모리 105~117 MB (`perf-idle.ps1` 두 번, 세 번씩), 단위 테스트 505개, Rust 35개.
+- **2026-12-05, 재택 PC 배포 빌드 (SPEC-041까지)**: 설치 파일 1.37 MiB, 초기 번들 151.34 KB(gzip), 단위 테스트 482개, Rust 35개. 창 표시는 빌드 직후 시나리오에서 1.3~2.45초 (2026-12-07 회사 PC 측정으로 해소: 위 줄), 대기 메모리 미측정.
 - **2026-12-04 저녁, 회사 PC 배포 빌드 (SPEC-046까지)**: 설치 파일 1.35 MiB, 초기 번들 149.91 KB(gzip) + CSS 4.48 KB, 창 표시 0.76~0.80초, 대기 메모리 107~120 MB, 단위 테스트 460개 통과.
 - 2026-12-03, 회사 PC: 설치 파일 1.21 MiB, 초기 번들 124.59 KB, 창 표시 0.8~1.0초, 단위 테스트 178개. SPEC-002 뒤(재택 PC): 번들 125.21 KB, 창 표시 1.15~1.41초. 창 표시는 PC가 달라 바로 견줄 수 없다.
 - 예산은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
