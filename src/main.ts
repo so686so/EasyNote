@@ -76,6 +76,7 @@ import { createStatusBar } from "./statusbar/statusbar";
 import { TAB_COUNT } from "./tabs/tabNames";
 import { createFindPanel } from "./find/findPanel";
 import type { AboutKind, AboutPanel, AppInfo } from "./about/aboutPanel";
+import type { HelpPanel } from "./help/helpPanel";
 import { createRepairPanel } from "./repair/repairPanel";
 import { createLocationNav, type LocationNav } from "./history/locationNav";
 import type { Palette } from "./palette/palette";
@@ -742,6 +743,14 @@ async function start() {
     about.show(kind);
   };
 
+  // SPEC-013: the help window, loaded on the first F1 or `> help`.
+  let help: HelpPanel | undefined;
+  const toggleHelp = async () => {
+    help ??= (await import("./help/helpPanel")).createHelpPanel(editorHost, toaster, () => editor.view.focus());
+    about?.close();
+    help.toggle();
+  };
+
   // SPEC-040: what the commands behind ">" in the palette do. Each one runs what its shortcut
   // or button runs; the names are in palette/system.ts.
   const lockedReason = () => (editor.view.state.readOnly ? "잠긴 탭입니다" : null);
@@ -787,6 +796,7 @@ async function start() {
     repair: { off: lockedReason, run: () => repair.toggle() },
     about: { run: () => void showAbout("about") },
     patchLog: { run: () => void showAbout("log") },
+    help: { run: () => void toggleHelp() },
   };
 
   wrapButton.addEventListener("click", () => {
@@ -836,8 +846,13 @@ async function start() {
       // SPEC-041 3.6: while the window is up only the keys of the palette are heard; they
       // close it and open the palette.
       if (about?.isOpen()) {
-        if (shortcut.type !== "palette") return;
+        if (shortcut.type !== "palette" && shortcut.type !== "help") return;
         about.close();
+      }
+      // SPEC-013 3.3: the same goes for the help; F1 closes it again.
+      if (help?.isOpen()) {
+        if (shortcut.type !== "palette" && shortcut.type !== "help") return;
+        if (shortcut.type === "palette") help.close();
       }
       // SPEC-005 3.4: any other window shortcut closes the palette and then does its work.
       if (shortcut.type !== "palette") palette?.close();
@@ -845,6 +860,9 @@ async function start() {
       switch (shortcut.type) {
         case "palette":
           togglePalette(shortcut.system);
+          break;
+        case "help":
+          void toggleHelp();
           break;
         case "preview":
           preview?.toggle();
@@ -1054,7 +1072,7 @@ async function start() {
   // SPEC-044: the ring of actions around the mouse comes and goes with the Ctrl hints. The
   // split slice has no action until SPEC-012.
   const hintsBlocked = () =>
-    !!popup?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || activeTabs.isRenaming();
+    !!popup?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || !!help?.isOpen() || activeTabs.isRenaming();
   const helpCard = createHelpCard(editorHost);
   // SPEC-039: a file dragged onto the window. The Rust side answers a drop with its path.
   watchFileDrops({

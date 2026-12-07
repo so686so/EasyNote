@@ -121,6 +121,11 @@ describe("matchGlobalShortcut", () => {
     expect(matchGlobalShortcut(press("F2", "F2"))).toEqual({ type: "renameTab" });
   });
 
+  it("maps F1 to the help (SPEC-013)", () => {
+    expect(matchGlobalShortcut(press("F1", "F1"))).toEqual({ type: "help" });
+    expect(matchGlobalShortcut({ ...press("F1", "F1"), ctrlKey: true })).toBeNull();
+  });
+
   it("ignores plain Tab, plain digits and Alt combinations", () => {
     expect(matchGlobalShortcut(press("Tab", "Tab"))).toBeNull();
     expect(matchGlobalShortcut(press("Tab", "Tab", { shiftKey: true }))).toBeNull();

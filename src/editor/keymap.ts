@@ -166,7 +166,8 @@ export type GlobalShortcut =
   | { type: "locationForward" }
   | { type: "palette"; system?: true }
   | { type: "preview" }
-  | { type: "searchTabs" };
+  | { type: "searchTabs" }
+  | { type: "help" };
 
 export interface ShortcutKey {
   key: string;
@@ -191,6 +192,8 @@ export function matchGlobalShortcut(e: ShortcutKey): GlobalShortcut | null {
     return null;
   }
 
+  // SPEC-013 3.3
+  if (e.key === "F1" && !e.ctrlKey && !e.shiftKey) return { type: "help" };
   // SPEC-011 3.5
   if (e.key === "F2" && !e.ctrlKey && !e.shiftKey) return { type: "renameTab" };
   // SPEC-015 3.4

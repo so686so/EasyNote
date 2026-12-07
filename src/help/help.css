@@ -1,0 +1,317 @@
+/* SPEC-013: the help window. Loaded with its code, on first use. "hw-" keeps clear of the
+   instant help (.help-card, .help-tint in shell/helpCard.ts). */
+.hw-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgb(0 0 0 / 30%);
+  opacity: 0;
+  transition: opacity var(--motion-slide) ease;
+}
+.hw-backdrop.hw-shown {
+  opacity: 1;
+}
+.hw-panel {
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+  max-width: 900px;
+  height: 100%;
+  max-height: 640px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
+  color: var(--fg-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+  transform: translateY(12px);
+  transition: transform var(--motion-slide) ease;
+}
+.hw-shown .hw-panel {
+  transform: translateY(0);
+}
+.hw-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.hw-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.hw-total {
+  flex: 1 1 auto;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.hw-axis {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.hw-axis button {
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.hw-axis button + button {
+  border-left: 1px solid var(--border);
+}
+.hw-axis button.hw-on {
+  background: color-mix(in srgb, var(--mode) 35%, transparent);
+  color: var(--fg-text);
+}
+.hw-fold {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.hw-fold:hover:not(:disabled) {
+  background: rgb(255 255 255 / 10%);
+  color: var(--fg-text);
+}
+.hw-fold:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.hw-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.hw-close:hover,
+.hw-axis button:hover {
+  background: rgb(255 255 255 / 10%);
+  color: var(--fg-text);
+}
+.hw-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hw-tree {
+  flex: 0 0 250px;
+  padding: 6px 0;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.hw-tree button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--fg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hw-tree button:hover {
+  background: rgb(255 255 255 / 6%);
+}
+.hw-tree button.hw-on {
+  border-left-color: var(--mode-edge);
+  background: color-mix(in srgb, var(--mode) 25%, transparent);
+}
+.hw-l1 {
+  font-weight: 600;
+}
+.hw-tree .hw-l2 {
+  padding-left: 30px;
+  color: var(--fg-muted);
+}
+.hw-tree .hw-l2.hw-on {
+  color: var(--fg-text);
+}
+.hw-twisty {
+  flex: 0 0 12px;
+  color: var(--fg-muted);
+  font-size: 10px;
+}
+.hw-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hw-count {
+  flex: 0 0 auto;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 8%);
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 400;
+  text-align: center;
+}
+.hw-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 14px 16px;
+  overflow-y: auto;
+  overflow-anchor: none;
+}
+.hw-crumb {
+  margin-bottom: 6px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.hw-crumb b {
+  color: var(--fg-text);
+  font-weight: 600;
+}
+.hw-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.hw-card {
+  margin-bottom: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+}
+.hw-card:hover {
+  background: rgb(255 255 255 / 4%);
+}
+.hw-card:focus-visible {
+  border-color: var(--mode-edge);
+}
+.hw-card.hw-open {
+  border-color: color-mix(in srgb, var(--mode-edge) 60%, var(--border));
+}
+.hw-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+/* Feedback 2026-12-07: the name in the mode color, the summary bright, the detail grey. */
+.hw-card-name {
+  color: var(--mode-edge);
+  font-weight: 600;
+}
+.hw-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-left: auto;
+}
+.hw-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.hw-key kbd {
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 5%);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.hw-key kbd.hw-mod {
+  border-color: color-mix(in srgb, var(--mode-edge) 50%, var(--border));
+  color: var(--mode-edge);
+}
+.hw-how {
+  margin-left: 2px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.hw-summary {
+  margin-top: 2px;
+  color: #ffffff;
+}
+.hw-detail {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  cursor: auto;
+  user-select: text;
+}
+.hw-text {
+  margin: 0 0 8px;
+  color: color-mix(in srgb, var(--fg-text) 55%, var(--fg-muted));
+  white-space: pre-line;
+}
+.hw-picture img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.hw-picture-wait {
+  width: 240px;
+  max-width: 100%;
+  padding: 18px 0;
+  border: 1px dashed var(--border);
+  border-radius: 3px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.hw-cross {
+  margin-top: 6px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.hw-axis button:focus-visible,
+.hw-fold:focus-visible,
+.hw-close:focus-visible,
+.hw-tree button:focus-visible {
+  outline: 1px solid var(--mode-edge);
+  outline-offset: -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-backdrop,
+  .hw-panel {
+    transition: none;
+  }
+}

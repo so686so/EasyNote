@@ -171,7 +171,8 @@ export function createRadialBar(options: RadialBarOptions): void {
   document.documentElement.addEventListener("mouseleave", () => {
     mouse = null;
   });
-  // Ctrl+wheel changes the font size: the bar steps aside and runs nothing afterwards.
+  // A wheel turned with Ctrl held (it changes nothing: the webview zoom is blocked): the bar
+  // steps aside and runs nothing afterwards.
   window.addEventListener(
     "wheel",
     () => {
