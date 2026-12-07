@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>EasyNote 도움말 UI 목업 (SPEC-013)</title>
+<style>
+  :root {
+    --bg-editor: #1e1e1e; --bg-panel: #252526; --bg-raise: #2d2d30; --bg-hover: #2a2d2e;
+    --fg-text: #d4d4d4; --fg-muted: #858585; --border: #3c3c3c;
+    --accent: #007acc; --accent-edge: #3794ff; --link: #2e7d32; --link-edge: #5fbf68;
+    --warning-edge: #ff8c1a;
+    --mode: var(--accent); --mode-edge: var(--accent-edge);
+    --font-mono: "D2Coding", "Cascadia Mono", Consolas, "Malgun Gothic", monospace;
+    --font-ui: "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  body.link-mode { --mode: var(--link); --mode-edge: var(--link-edge); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111; color: var(--fg-text); font: 13px/1.5 var(--font-ui); }
+  button { font: inherit; color: inherit; }
+
+  /* The bar of the mock itself (not part of the help page). */
+  .mockbar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: #0b0b0b; border-bottom: 1px solid #222; }
+  .mockbar b { color: #aaa; font-weight: 600; margin-right: 6px; }
+  .mockbar .sep { flex: 1; }
+  .mockbar button { background: #1b1b1b; border: 1px solid #333; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+  .mockbar button.on { border-color: #888; background: #2a2a2a; }
+  .mockbar .note { color: #777; font-size: 12px; }
+
+  /* A stand-in for the EasyNote window, with the help page over it. */
+  .stage { height: calc(100% - 44px); display: grid; place-items: center; padding: 18px; }
+  .appwin { position: relative; width: min(1000px, 100%); height: min(720px, 100%); background: var(--bg-editor); border: 1px solid #000; box-shadow: 0 10px 40px #000a; overflow: hidden; }
+  .apptabs { height: 31px; background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; }
+  .apptabs span { flex: 1; padding: 6px 12px; color: var(--fg-muted); border-right: 1px solid var(--border); font-size: 12px; }
+  .apptabs span:first-child { color: var(--fg-text); background: var(--bg-editor); box-shadow: inset 0 2px var(--mode-edge); }
+  .appbody { padding: 10px 50px; font-family: var(--font-mono); color: #5a5a5a; white-space: pre; line-height: 21px; }
+  .appstatus { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--mode); }
+  .dim { position: absolute; inset: 31px 0 22px; background: #0008; }
+
+  /* The help page: shared parts. */
+  .help { position: absolute; inset: 5% 5% calc(5% + 22px); max-width: 900px; margin: 0 auto; background: var(--bg-panel); border: 1px solid var(--border); border-top: 2px solid var(--mode-edge); border-radius: 6px; box-shadow: 0 8px 30px #000c; display: flex; flex-direction: column; overflow: hidden; }
+  .help-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .help-title { font-size: 15px; font-weight: 600; }
+  .help-total { color: var(--fg-muted); font-size: 12px; }
+  .axis { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; margin-left: 8px; }
+  .axis button { background: none; border: 0; padding: 3px 12px; cursor: pointer; color: var(--fg-muted); }
+  .axis button.on { background: var(--mode); color: #fff; }
+  .help-head .x { margin-left: auto; background: none; border: 0; color: var(--fg-muted); cursor: pointer; font-size: 16px; }
+  .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 9px; background: #ffffff14; color: var(--fg-muted); font-size: 11px; text-align: center; line-height: 17px; font-weight: 400; }
+  .on .count, .count.hot { background: #ffffff2a; color: #fff; }
+  kbd { display: inline-block; font: 11px/16px var(--font-mono); padding: 0 5px; margin: 0 2px 2px 0; border: 1px solid #555; border-bottom-width: 2px; border-radius: 3px; background: #333; color: #e6e6e6; white-space: nowrap; }
+  kbd.mod { color: var(--mode-edge); border-color: color-mix(in srgb, var(--mode-edge) 50%, #555); }
+  .how { color: var(--fg-muted); font-size: 12px; }
+  .detail { margin: 6px 0 4px; padding: 8px 12px; border-left: 2px solid var(--mode-edge); background: #ffffff08; border-radius: 0 4px 4px 0; }
+  .detail p { margin: 0 0 6px; }
+  .cross { color: var(--fg-muted); font-size: 12px; margin-top: 4px; }
+  .cross span { color: var(--mode-edge); }
+  .gif { margin-top: 6px; display: inline-block; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: #1a1a1a; }
+  .gif img { display: block; }
+  .gif .ph { width: 300px; height: 74px; display: grid; place-items: center; color: #666; font-size: 12px; background: repeating-linear-gradient(45deg, #1d1d1d 0 8px, #222 8px 16px); animation: shimmer 1.6s linear infinite; background-size: 200% 100%; }
+  @keyframes shimmer { to { background-position: -45px 0; } }
+  .scroll { overflow: auto; overflow-anchor: none; scrollbar-color: #4f4f4f transparent; }
+
+  /* A: two panes. */
+  .a-body { flex: 1; display: grid; grid-template-columns: 250px 1fr; min-height: 0; }
+  .a-tree { border-right: 1px solid var(--border); padding: 8px 0; }
+  .a-l1 { display: flex; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 5px 12px; cursor: pointer; font-weight: 600; }
+  .a-l1 .tw { width: 14px; color: var(--fg-muted); font-weight: 400; }
+  .a-l2 { display: flex; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 3px 12px 3px 30px; cursor: pointer; color: var(--fg-muted); }
+  .a-l1 .count, .a-l2 .count { margin-left: auto; }
+  .a-l1:hover, .a-l2:hover { background: var(--bg-hover); }
+  .a-l1.on, .a-l2.on { background: color-mix(in srgb, var(--mode) 35%, transparent); color: #fff; }
+  .a-main { padding: 12px 16px; }
+  .crumb { color: var(--fg-muted); margin-bottom: 10px; }
+  .crumb b { color: var(--fg-text); }
+  .a-card { border: 1px solid var(--border); border-radius: 5px; padding: 8px 12px; margin-bottom: 8px; cursor: pointer; background: var(--bg-editor); }
+  .a-card:hover { border-color: #555; }
+  .a-card.open { border-color: var(--mode-edge); }
+  .a-card .top { display: flex; gap: 10px; align-items: baseline; }
+  .a-card .name { font-weight: 600; }
+  .a-card .keys { margin-left: auto; text-align: right; }
+  .a-card .sum { color: #bbb; }
+  .a-sub { margin: 14px 0 6px; font-weight: 600; color: var(--fg-muted); }
+
+  /* B: tags and an expanding list. */
+  .b-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .b-tag { background: var(--bg-editor); border: 1px solid var(--border); border-radius: 14px; padding: 2px 6px 2px 12px; cursor: pointer; color: #bbb; }
+  .b-tag.on { background: var(--mode); border-color: var(--mode); color: #fff; }
+  .b-list { flex: 1; padding: 0 14px 14px; }
+  .b-h1 { position: sticky; top: 0; z-index: 2; background: var(--bg-panel); padding: 12px 0 4px; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--border); }
+  .b-h2 { position: sticky; top: 33px; z-index: 1; background: var(--bg-panel); padding: 8px 0 3px 4px; color: var(--fg-muted); font-weight: 600; }
+  .b-h2.solo { top: 0; }
+  .b-row { display: grid; grid-template-columns: 210px 1fr 16px; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+  .b-row:hover { background: var(--bg-hover); }
+  .b-row.open { background: #ffffff0a; }
+  .b-row .chev { color: var(--fg-muted); }
+  .b-row .name { font-weight: 600; margin-right: 6px; }
+  .b-det { grid-column: 2 / 4; }
+
+  /* C: a map of cards, details on the right. */
+  .c-body { flex: 1; display: grid; grid-template-columns: 1fr 0; min-height: 0; transition: grid-template-columns 180ms; }
+  .c-body.has { grid-template-columns: 1fr 330px; }
+  .c-map { padding: 12px; columns: 3 230px; column-gap: 12px; }
+  .c-card { break-inside: avoid; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-editor); padding: 8px 10px 6px; }
+  .c-card h3 { margin: 0 0 4px; font-size: 13px; display: flex; align-items: center; }
+  .c-card h3 .count { margin-left: auto; }
+  .c-card h4 { margin: 8px 0 2px; font-size: 12px; color: var(--fg-muted); font-weight: 600; display: flex; align-items: center; }
+  .c-card h4 .count { margin-left: auto; }
+  .c-item { display: flex; gap: 6px; align-items: baseline; padding: 2px 4px; border-radius: 3px; cursor: pointer; }
+  .c-item:hover { background: var(--bg-hover); }
+  .c-item.on { background: color-mix(in srgb, var(--mode) 35%, transparent); }
+  .c-item .nm { flex: 1; }
+  .c-item kbd { font-size: 10px; line-height: 14px; }
+  .c-side { border-left: 1px solid var(--border); padding: 14px; overflow: auto; }
+  .c-side h2 { margin: 0 0 6px; font-size: 15px; }
+  .c-side .path { color: var(--fg-muted); font-size: 12px; margin-bottom: 10px; }
+  .c-side .sum { margin-bottom: 8px; }
+  .c-side .keys { margin-bottom: 10px; }
+  .c-side .x { float: right; background: none; border: 0; color: var(--fg-muted); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="mockbar">
+  <b>도움말 UI 목업</b>
+  <button data-design="A" class="on">A안 · 두 칸 탐색기</button>
+  <button data-design="B">B안 · 태그와 펼침 목록</button>
+  <button data-design="C">C안 · 카드 지도와 상세</button>
+  <span class="sep"></span>
+  <span class="note">모드 색:</span>
+  <button data-mode="memo" class="on">메모 (파랑)</button>
+  <button data-mode="link">링크 (초록)</button>
+</div>
+<div class="stage">
+  <div class="appwin">
+    <div class="apptabs"><span>할 일</span><span>회의 메모</span><span>3</span><span>4</span><span>5</span></div>
+    <div class="appbody"># 오늘 할 일
+- [ ] 회의 자료 정리
+- [x] 메일 답장
+| 항목 | 담당 |
+| ---- | ---- |</div>
+    <div class="dim"></div>
+    <div class="appstatus"></div>
+    <div id="help"></div>
+  </div>
+</div>
+
+<script>
+// --- Data: the smallest unit is one feature. Every feature sits in one category and group
+// (by function) and in one or more shortcut groups (by its keys). ---
+const CATS = [
+  { name: "텍스트 편집", groups: ["줄 다루기", "여러 곳 동시 편집", "입력 도움", "붙여넣기와 글자 정리"] },
+  { name: "마크다운 작성", groups: ["서식", "테이블", "명령창으로 넣기", "보기"] },
+  { name: "찾기와 이동", groups: ["찾기", "위치 이동", "줄 표시와 고정", "구역 접기"] },
+  { name: "탭과 메모 보존", groups: ["고정 탭 5개", "자동 보존", "탭 잠금"] },
+  { name: "파일 링크", groups: ["열기", "저장과 해제", "표시"] },
+  { name: "창과 화면", groups: ["창", "화면 조절"] },
+  { name: "기능 찾기와 안내", groups: ["명령창", "원형 행동바", "화면 안내"] },
+];
+// [category, group, name, keys, summary, detail, gif]
+const F = [
+  [0,0,"새 줄 열기",["Ctrl+Enter","Ctrl+Shift+Enter"],"줄 어디에 있든 아래(위)에 빈 줄을 열고 커서를 옮긴다","커서가 줄 가운데 있어도 줄을 나누지 않는다. Shift를 함께 누르면 위에 연다."],
+  [0,0,"줄 옮기기",["Alt+↑/↓"],"커서가 있는 줄(또는 선택한 줄들)을 통째로 위아래로 옮긴다","여러 줄을 선택하면 함께 움직인다. 접힌 구역은 한 덩어리로 건너뛴다.",["../images/move-line.gif",750,220]],
+  [0,0,"줄 복사",["Alt+Shift+↑/↓"],"줄을 위나 아래에 하나 더 복사한다","커서는 새로 생긴 줄로 간다."],
+  [0,0,"선택 없이 줄 복사",["Ctrl+C"],"아무것도 선택하지 않았으면 커서가 있는 줄 전체를 복사한다","붙여 넣으면 지금 줄 위에 줄째로 들어간다 (VS Code와 같다)."],
+  [0,0,"선택 없이 줄 잘라내기",["Ctrl+X"],"아무것도 선택하지 않았으면 커서가 있는 줄 전체를 잘라낸다","빈 줄도 지운다. Ctrl+Z로 되돌린다."],
+  [0,0,"줄 번호로 여러 줄 선택",["줄 번호 끌기"],"줄 번호 영역을 위아래로 끌면 그 줄들이 선택된다","한 번 누르면 한 줄, 끌면 여러 줄이다."],
+  [0,1,"같은 글자 더 선택",["Ctrl+D"],"선택한 글자와 같은 다음 곳을 하나씩 더 선택한다","여러 곳을 한꺼번에 고칠 때 쓴다. Esc를 누르면 커서가 하나로 돌아온다.",["../images/ctrl-d.gif",750,220]],
+  [0,1,"클릭한 곳에 커서 더하기",["Alt+클릭"],"Alt를 누른 채 누르는 곳마다 커서가 하나씩 는다","친 글자가 모든 커서 자리에 함께 들어간다."],
+  [0,1,"위아래 줄에 커서 더하기",["Ctrl+Alt+↑/↓"],"같은 열을 따라 위아래 줄에 커서를 더한다","한글·전각 글자는 VS Code처럼 2칸으로 센다. 줄 끝에서 시작하면 줄 끝끼리 이어진다. 접힌 구역은 건너뛴다.",true],
+  [0,1,"커서를 하나로",["Esc"],"여러 커서와 여러 선택을 처음 것 하나로 줄인다",""],
+  [0,2,"단어 제안",["Tab","Esc"],"이 탭에 있는 단어의 앞 두 글자를 치면 나머지를 흐리게 보여 준다","Tab으로 받고 Esc로 거부한다. 한글과 영어는 따로 켜고 끌 수 있다.",true],
+  [0,2,"선택한 글 감싸기",["( [ { \" ' ` * <"],"글을 선택한 채 괄호나 따옴표를 치면 그 글을 감싼다","선택이 없으면 평소처럼 그 글자가 들어간다."],
+  [0,3,"붙여넣은 글 줄바꿈 정리",[],"어디서 복사해 와도 줄바꿈이 원래대로 나뉜다","웹이나 메신저에서 줄이 두 번씩 바뀌어 들어오는 일을 막는다."],
+  [0,3,"표 붙여넣기",["Ctrl+V"],"엑셀에서 복사한 표가 마크다운 테이블로 들어간다","열 너비도 맞춰진다. Ctrl+Z 한 번으로 그냥 글로 돌아간다."],
+  [0,3,"주소를 링크로 붙여넣기",["Ctrl+V"],"글을 선택한 채 주소를 붙여 넣으면 [글](주소)가 된다",""],
+  [0,3,"깨진 글자 복구",["Alt+R","하단 바 버튼 클릭"],"깨져 보이는 글자(ì•ˆë…•)를 미리 보고 되돌린다","고칠 곳과 고친 뒤 모양을 먼저 보여 준다. 고른 것만 바뀐다."],
+  [0,3,"줄 끝 공백 정리",[],"줄 끝의 공백을 붉게 보여 주고 Ctrl+S 때 지운다",""],
+  [1,0,"굵게",["Ctrl+B"],"선택한 글을 **굵게** 감싸거나 푼다","선택이 없으면 커서 자리에 **를 한 쌍 넣는다.",["../images/wrap.gif",750,220]],
+  [1,0,"기울임",["Ctrl+I"],"선택한 글을 *기울임*으로 감싸거나 푼다",""],
+  [1,0,"인라인 코드",["Ctrl+`"],"선택한 글을 `코드`로 감싸거나 푼다",""],
+  [1,0,"체크박스",["Alt+C"],"줄 머리에 체크박스를 넣거나, 있으면 체크를 바꾼다","여러 줄을 선택하면 함께 바뀐다."],
+  [1,0,"목록 이어쓰기",["Enter"],"목록 줄에서 Enter를 치면 다음 줄에 같은 기호가 이어진다","빈 목록 줄에서 한 번 더 치면 목록이 끝난다. 번호는 저절로 는다.",true],
+  [1,1,"테이블 칸 이동과 정렬",["Tab","Shift+Tab"],"표 안에서 Tab으로 칸을 옮기면 열 너비가 맞춰진다","마지막 칸에서 Tab을 치면 새 줄이 생긴다.",true],
+  [1,1,"표 안의 Enter",["Enter"],"표 안에서 Enter를 치면 같은 모양의 새 줄을 만든다",""],
+  [1,2,"표 넣기",["명령창 table"],"행과 열 수를 정해 빈 표를 넣는다",""],
+  [1,2,"링크 넣기",["명령창 link"],"[글](주소) 틀을 넣고 Tab으로 칸을 옮긴다",""],
+  [1,2,"이미지 넣기",["명령창 image"],"![설명](경로) 틀을 넣는다",""],
+  [1,2,"지금 시각",["명령창 now","명령창 date","명령창 time"],"지금 날짜나 시각을 넣는다",""],
+  [1,2,"계산",["명령창 (2+3)*4"],"숫자나 (로 시작하면 계산해서 결과를 넣는다","식과 결과를 함께 넣을 수도 있다."],
+  [1,2,"한글 자판으로 친 명령",["명령창 ㅅ뮤ㅣㄷ"],"한글 상태로 잘못 친 명령도 찾아 준다","ㅅ뮤ㅣㄷ는 table로 읽는다."],
+  [1,3,"미리보기",["Ctrl+'","미리보기 버튼 클릭"],"창 옆에 미리보기를 붙여 띄운다","본문과 스크롤이 서로 따라간다. 미리보기의 체크박스를 누르면 본문이 바뀐다.",true],
+  [1,3,"미리보기 옮기기·넓게 보기",["미리보기 위 버튼 클릭"],"미리보기를 반대쪽으로 옮기거나 넓게 본다",""],
+  [1,3,"강조 모드",["Alt+'","강조 모드 버튼 클릭"],"꾸미지 않음 / 마크다운 / 내 규칙을 돌아가며 고른다",""],
+  [1,3,"색상 코드 표시",[],"#RRGGBB 옆에 그 색을 작은 칸으로 보여 준다",""],
+  [2,0,"찾기",["Ctrl+F"],"찾기 창을 열고 일치하는 곳을 모두 칠한다","스크롤 바에 일치 위치가 눈금으로 보인다."],
+  [2,0,"다음·이전 찾기",["F3","Shift+F3"],"다음, 이전 일치로 옮긴다",""],
+  [2,0,"바꾸기",["찾기 창 펼치기 클릭"],"찾기 창을 펼쳐 하나씩 또는 모두 바꾼다","모두 바꾸기도 Ctrl+Z 한 번으로 되돌린다."],
+  [2,0,"강조만 찾기",["찾기 창 버튼 클릭"],"굵게·기울임으로 쓴 곳만 찾는다",""],
+  [2,0,"전체 탭 검색",["Ctrl+Shift+F"],"5개 탭을 한 번에 찾고 결과를 누르면 그 탭으로 간다",""],
+  [2,1,"줄 번호로 이동",["Ctrl+G"],"줄 번호를 쳐서 그 줄로 간다",""],
+  [2,1,"이전·다음 위치",["Alt+←/→"],"고치던 자리를 탭을 넘나들며 되짚어 간다",""],
+  [2,1,"경로·주소 열기",["Ctrl+클릭"],"주소나 경로를 웹이나 탐색기로 연다","Ctrl을 누르고 올리면 열 수 있는 것은 모드 색, 열 수 없는 것은 주황이다. 파일은 실행하지 않고 위치만 보여 준다.",true],
+  [2,2,"줄 표시",["Ctrl+H","줄 번호 더블 클릭"],"줄 배경을 칠하고 스크롤 바에 표시한다",""],
+  [2,2,"줄 고정",["Ctrl+M","줄 번호 우클릭"],"고정한 줄은 스크롤해도 화면 위아래에 남는다","",true],
+  [2,2,"고정 줄 사이 이동",["Ctrl+PgUp/PgDn"],"고정한 줄 사이를 오간다",""],
+  [2,2,"표시·고정 모두 지우기",["명령창 > clear marks","명령창 > clear pins"],"이 탭의 표시나 고정을 한 번에 지운다",""],
+  [2,3,"구역 접기·펼치기",["Ctrl+Shift+[","Ctrl+Shift+]","줄 번호 옆 버튼 클릭"],"---, ===, *** 줄로 나눈 구역을 접고 편다","접힌 상태는 탭마다 기억한다.",true],
+  [2,3,"모두 접기·펼치기",["명령창 > fold all","명령창 > unfold all"],"이 탭의 구역을 한꺼번에 접거나 편다",""],
+  [3,0,"탭 전환",["Ctrl+Tab","Ctrl+Shift+Tab","Ctrl+1~5","탭 바 위 휠"],"5개 탭 사이를 오간다",""],
+  [3,0,"탭 순서 바꾸기",["탭 끌기"],"탭을 끌어 놓으면 자리가 바뀐다","끄는 동안 다른 탭이 비켜 준다.",true],
+  [3,0,"탭 이름",["F2"],"탭에 이름을 붙인다","비워 두면 첫 줄이 이름이 된다."],
+  [3,1,"자동 저장과 복원",[],"쓰는 대로 저장하고 다음에 켜면 그대로 돌아온다",""],
+  [3,1,"즉시 저장",["Ctrl+S"],"지금 탭을 바로 저장한다","링크된 탭에서는 파일에 저장한다."],
+  [3,1,"저장 실패 알림",[],"저장하지 못하면 하단 바가 주황으로 바뀐다",""],
+  [3,1,"창 위치·크기 기억",[],"창을 닫을 때의 자리와 크기로 다시 뜬다",""],
+  [3,2,"탭 잠금",["Alt+L","자물쇠 버튼 클릭"],"잠긴 탭은 읽기, 찾기, 복사만 된다",""],
+  [4,0,"파일 열기",["Ctrl+O"],"파일을 골라 탭에 링크하거나 내용만 가져온다",""],
+  [4,0,"링크 버튼",["Ctrl+L","링크 버튼 클릭"],"링크가 없으면 파일을 고르고, 있으면 링크 메뉴를 연다",""],
+  [4,0,"끌어다 놓아 열기",["파일 끌어 놓기"],"탐색기의 파일을 창에 놓으면 같은 선택지가 뜬다",""],
+  [4,0,"링크해서 열기 / 내용만 가져오기",[],"파일을 열 때 둘 중 하나를 고른다",""],
+  [4,1,"파일에 저장",["Ctrl+S"],"링크된 탭은 Ctrl+S로만 파일에 쓴다","옛 메모장 한글(CP949) 파일도 그대로 저장한다."],
+  [4,1,"다른 파일로 저장",["명령창 > save as"],"지금 내용을 새 파일로 저장하고 그 파일에 링크한다",""],
+  [4,1,"링크 해제",["명령창 > unlink file"],"파일과의 연결을 끊고 메모로 돌아간다",""],
+  [4,2,"링크 표시",[],"링크된 탭은 초록 모드 색과 사슬 아이콘으로 보인다",""],
+  [5,0,"항상 맨 위",["Ctrl+P","핀 버튼 클릭"],"창을 다른 창들 위에 고정한다","핀 버튼이 모드 색으로 켜지고, 한 번 더 누르면 풀린다.",["../images/pin.gif",350,90]],
+  [5,0,"어디서든 불러오기",["Win+Shift+N"],"다른 프로그램을 쓰다가 EasyNote를 앞으로 부른다","앞에 있을 때 누르면 최소화된다."],
+  [5,0,"배경 비침",[],"본문 배경이 살짝 비쳐 뒤의 화면이 보인다",""],
+  [5,1,"글자 크기",["Ctrl++","Ctrl+-","Ctrl+0"],"본문 글자를 키우고 줄이고 되돌린다",""],
+  [5,1,"자동 줄바꿈",["Alt+Z"],"긴 줄을 창 너비에서 접어 보여 준다",""],
+  [5,1,"모드 색",[],"메모 탭은 파랑, 링크된 탭은 초록으로 강조한다",""],
+  [6,0,"명령창",["Ctrl+/"],"넣기와 계산을 하는 명령창을 연다",""],
+  [6,0,"시스템 명령",["Ctrl+Shift+P","명령창 >"],"앱 기능을 이름으로 찾아 실행한다",""],
+  [6,0,"정보·변경 기록",["명령창 > about","명령창 > show patch log"],"버전과 바뀐 것을 본다",""],
+  [6,0,"도움말",["F1","명령창 > help"],"이 화면을 연다",""],
+  [6,1,"Ctrl 행동바",["Ctrl 누르고 있기"],"마우스 둘레에 맨 위로, 맨 아래로, 미리보기 메뉴가 뜬다","조각 위에서 Ctrl을 떼면 실행한다.",true],
+  [6,1,"Alt 행동바",["Alt 누르고 있기"],"위쪽 반은 파일 링크, 아래쪽 반은 탭 잠금이다",""],
+  [6,2,"단축키 꼬리표",["Ctrl 누르고 있기","Alt 누르고 있기","Ctrl+Alt 누르고 있기"],"누르고 있는 키로 쓸 수 있는 단축키가 기능 자리에 뜬다","",true],
+  [6,2,"버튼 도움말",["버튼 위 1초 머물기"],"버튼 위에 마우스를 멈추면 그 버튼이 하는 일을 보여 준다",""],
+  [6,2,"완료 알림",[],"동작이 끝나면 왼쪽 아래에 토스트가 떠오른다",""],
+].map((f, i) => ({ id: i, cat: f[0], group: f[1], name: f[2], keys: f[3], summary: f[4], detail: f[5], gif: Array.isArray(f[6]) ? f[6] : null }));
+
+// The shortcut axis: the top level is the modifier a key starts with.
+const MODS = ["Ctrl", "Ctrl+Shift", "Ctrl+Alt", "Alt", "Alt+Shift", "Win", "단독 키", "마우스", "명령창", "키 없음 (저절로)"];
+function modOf(k) {
+  if (/클릭|끌기|끌어|휠|머물기/.test(k)) return "마우스";
+  if (k.startsWith("명령창")) return "명령창";
+  if (k.startsWith("Ctrl+Alt")) return "Ctrl+Alt";
+  if (k.startsWith("Ctrl+Shift")) return "Ctrl+Shift";
+  if (k.startsWith("Ctrl")) return "Ctrl";
+  if (k.startsWith("Alt+Shift")) return "Alt+Shift";
+  if (k.startsWith("Alt")) return "Alt";
+  if (k.startsWith("Win")) return "Win";
+  return "단독 키";
+}
+const modsOf = (f) => (f.keys.length ? [...new Set(f.keys.map(modOf))] : ["키 없음 (저절로)"]);
+
+// A tree for either axis: level 1 → level 2 → features, with counts at every level.
+function tree(axis) {
+  if (axis === "func") {
+    return CATS.map((c, ci) => ({
+      name: c.name,
+      kids: c.groups.map((g, gi) => ({ name: g, items: F.filter((f) => f.cat === ci && f.group === gi) })),
+    }));
+  }
+  return MODS.map((m) => ({
+    name: m,
+    kids: CATS.map((c, ci) => ({ name: c.name, items: F.filter((f) => f.cat === ci && modsOf(f).includes(m)) })).filter((k) => k.items.length),
+  })).filter((n) => n.kids.length);
+}
+const countOf = (node) => node.items ? node.items.length : new Set(node.kids.flatMap((k) => k.items.map((f) => f.id))).size;
+
+// --- Rendering helpers ---
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cnt = (n, hot) => `<span class="count${hot ? " hot" : ""}">${n}</span>`;
+function keyHtml(k, only) {
+  if (only && modOf(k) !== only) return "";
+  if (/클릭|끌기|끌어|휠|머물기|누르고/.test(k) && !/^[A-Z]/.test(k.split(" ")[0])) return `<span class="how">${esc(k)}</span>`;
+  if (k.startsWith("명령창")) return `<kbd>${esc(k.replace(/^명령창\s*/, ""))}</kbd><span class="how">명령창</span>`;
+  const [combo, ...rest] = k.split(" ");
+  const parts = combo.split(/\+(?!$)/).map((p, i, a) => `<kbd class="${i < a.length - 1 ? "mod" : ""}">${esc(p)}</kbd>`).join("");
+  return parts + (rest.length ? ` <span class="how">${esc(rest.join(" "))}</span>` : "");
+}
+const keysHtml = (f, only) => f.keys.length ? f.keys.map((k) => keyHtml(k, only)).filter(Boolean).join(" ") : `<span class="how">저절로</span>`;
+// The box takes the size of the picture before it arrives (width and height are known), so
+// nothing below it moves when it loads. Shown at most 360 px wide.
+function gifHtml(f) {
+  if (!f.gif) return `<div class="gif"><div class="ph">잘라낸 움직이는 그림 자리</div></div>`;
+  const [src, w, h] = f.gif;
+  const shown = Math.min(360, w);
+  return `<div class="gif"><img src="${src}" width="${shown}" height="${Math.round((h * shown) / w)}" alt=""></div>`;
+}
+function crossHtml(f, axis) {
+  const c = CATS[f.cat];
+  return axis === "func"
+    ? `<div class="cross">단축키 묶음: ${modsOf(f).map((m) => `<span>${m}</span>`).join(", ")}</div>`
+    : `<div class="cross">기능 묶음: <span>${c.name} › ${c.groups[f.group]}</span></div>`;
+}
+const detailHtml = (f, axis) =>
+  `<div class="detail">${f.detail ? `<p>${esc(f.detail)}</p>` : `<p class="how">(상세 설명은 구현 때 쓴다)</p>`}${gifHtml(f)}${crossHtml(f, axis)}</div>`;
+
+function head(axis, total) {
+  return `<div class="help-head"><span class="help-title">도움말</span><span class="help-total">기능 ${total}개</span>
+    <span class="axis"><button data-axis="func" class="${axis === "func" ? "on" : ""}">기능별</button><button data-axis="key" class="${axis === "key" ? "on" : ""}">단축키별</button></span>
+    <button class="x" title="닫기 (Esc)">✕</button></div>`;
+}
+
+// --- State and the three designs ---
+const S = { design: "A", axis: "func", sel: { A: [0, -1], B: -1 }, open: new Set(), pick: null };
+
+function renderA() {
+  const t = tree(S.axis);
+  const [l1, l2] = S.sel.A;
+  let side = "";
+  t.forEach((n, i) => {
+    side += `<button class="a-l1 ${i === l1 && l2 < 0 ? "on" : ""}" data-a="${i},-1"><span class="tw">${i === l1 ? "▾" : "▸"}</span>${n.name}${cnt(countOf(n))}</button>`;
+    if (i === l1) n.kids.forEach((k, j) => (side += `<button class="a-l2 ${j === l2 ? "on" : ""}" data-a="${i},${j}">${k.name}${cnt(k.items.length)}</button>`));
+  });
+  const n = t[l1] ?? t[0];
+  const kids = l2 >= 0 ? [n.kids[l2]] : n.kids;
+  const only = S.axis === "key" ? n.name : null;
+  let main = `<div class="crumb"><b>${n.name}</b>${l2 >= 0 ? ` › <b>${n.kids[l2].name}</b>` : ""} · 기능 ${l2 >= 0 ? n.kids[l2].items.length : countOf(n)}개</div>`;
+  kids.forEach((k) => {
+    if (l2 < 0) main += `<div class="a-sub">${k.name}${cnt(k.items.length)}</div>`;
+    k.items.forEach((f) => {
+      const open = S.open.has(f.id);
+      main += `<div class="a-card ${open ? "open" : ""}" data-f="${f.id}"><div class="top"><span class="name">${f.name}</span><span class="keys">${keysHtml(f, only)}</span></div><div class="sum">${esc(f.summary)}</div>${open ? detailHtml(f, S.axis) : ""}</div>`;
+    });
+  });
+  return `<div class="a-body"><div class="a-tree scroll">${side}</div><div class="a-main scroll">${main}</div></div>`;
+}
+
+function renderB() {
+  const t = tree(S.axis);
+  const sel = S.sel.B;
+  let tags = `<button class="b-tag ${sel < 0 ? "on" : ""}" data-b="-1">전체${cnt(F.length)}</button>`;
+  t.forEach((n, i) => (tags += `<button class="b-tag ${i === sel ? "on" : ""}" data-b="${i}">${n.name}${cnt(countOf(n))}</button>`));
+  let list = "";
+  (sel < 0 ? t : [t[sel]]).forEach((n) => {
+    if (sel < 0) list += `<div class="b-h1">${n.name}${cnt(countOf(n))}</div>`;
+    const only = S.axis === "key" ? n.name : null;
+    n.kids.forEach((k) => {
+      list += `<div class="b-h2 ${sel < 0 ? "" : "solo"}">${k.name}${cnt(k.items.length)}</div>`;
+      k.items.forEach((f) => {
+        const open = S.open.has(f.id);
+        list += `<div class="b-row ${open ? "open" : ""}" data-f="${f.id}"><span>${keysHtml(f, only)}</span><span><span class="name">${f.name}</span>${esc(f.summary)}</span><span class="chev">${open ? "▾" : "▸"}</span>${open ? `<div class="b-det">${detailHtml(f, S.axis)}</div>` : ""}</div>`;
+      });
+    });
+  });
+  return `<div class="b-tags">${tags}</div><div class="b-list scroll">${list}</div>`;
+}
+
+function renderC() {
+  const t = tree(S.axis);
+  let map = "";
+  t.forEach((n) => {
+    const only = S.axis === "key" ? n.name : null;
+    map += `<div class="c-card"><h3>${n.name}${cnt(countOf(n), true)}</h3>`;
+    n.kids.forEach((k) => {
+      map += `<h4>${k.name}${cnt(k.items.length)}</h4>`;
+      k.items.forEach((f) => {
+        const first = f.keys.find((x) => !only || modOf(x) === only);
+        map += `<div class="c-item ${S.pick === f.id ? "on" : ""}" data-c="${f.id}"><span class="nm">${f.name}</span>${first ? keyHtml(first) : `<span class="how">저절로</span>`}</div>`;
+      });
+    });
+    map += `</div>`;
+  });
+  let side = "";
+  if (S.pick !== null) {
+    const f = F[S.pick];
+    const c = CATS[f.cat];
+    side = `<button class="x" data-c="close">✕</button><h2>${f.name}</h2><div class="path">${c.name} › ${c.groups[f.group]}</div>
+      <div class="keys">${keysHtml(f)}</div><div class="sum">${esc(f.summary)}</div>${detailHtml(f, S.axis)}`;
+  }
+  return `<div class="c-body ${S.pick !== null ? "has" : ""}"><div class="c-map scroll">${map}</div><div class="c-side">${side}</div></div>`;
+}
+
+function render() {
+  const keep = [...document.querySelectorAll("#help .scroll")].map((x) => x.scrollTop);
+  const body = S.design === "A" ? renderA() : S.design === "B" ? renderB() : renderC();
+  document.getElementById("help").innerHTML = `<div class="help">${head(S.axis, F.length)}${body}</div>`;
+  if (S.keepTree) document.querySelectorAll("#help .scroll").forEach((x, i) => { if (i === 0) x.scrollTop = keep[0] ?? 0; });
+  S.keepTree = false;
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button, [data-f], [data-c]");
+  if (!b) return;
+  if (b.dataset.design) {
+    S.design = b.dataset.design; S.open.clear(); S.pick = null;
+    document.querySelectorAll("[data-design]").forEach((x) => x.classList.toggle("on", x === b));
+  } else if (b.dataset.mode) {
+    document.body.classList.toggle("link-mode", b.dataset.mode === "link");
+    document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b));
+  } else if (b.dataset.axis) {
+    S.axis = b.dataset.axis; S.sel = { A: [0, -1], B: -1 }; S.open.clear();
+  } else if (b.dataset.a) {
+    const [i, j] = b.dataset.a.split(",").map(Number);
+    S.sel.A = [i, j];
+    S.keepTree = true;
+  } else if (b.dataset.b) {
+    S.sel.B = Number(b.dataset.b);
+  } else if (b.dataset.f) {
+    if (e.target.closest(".detail")) return;
+    const id = Number(b.dataset.f);
+    S.open.has(id) ? S.open.delete(id) : S.open.add(id);
+    const open = S.open.has(id);
+    b.classList.toggle("open", open);
+    b.querySelector(".detail, .b-det")?.remove();
+    const chev = b.querySelector(".chev");
+    if (chev) chev.textContent = open ? "▾" : "▸";
+    if (open) b.insertAdjacentHTML("beforeend", S.design === "B" ? `<div class="b-det">${detailHtml(F[id], S.axis)}</div>` : detailHtml(F[id], S.axis));
+    return;
+  } else if (b.dataset.c) {
+    S.pick = b.dataset.c === "close" ? null : Number(b.dataset.c);
+  } else return;
+  render();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { S.pick = null; S.open.clear(); render(); } });
+render();
+</script>
+</body>
+</html>
