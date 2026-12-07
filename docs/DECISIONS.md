@@ -4,6 +4,7 @@
 
 | 날짜 | 결정 | 이유 | 관련 |
 | --- | --- | --- | --- |
+| 2026-12-07 | `Ctrl+Alt+↑/↓`는 위아래 줄에 커서 추가(VS Code와 같게, 열은 화면 칸 수로 센다: 한글·전각 2칸)에 주고, 고정 줄 사이 이동은 `Ctrl+PageUp/PageDown`으로 옮긴다 | 사용자 요청. VS Code에 손이 익은 키를 그대로 쓴다. 고정 줄 이동은 그래픽 드라이버가 `Ctrl+Alt+화살표`를 가져가는 PC에서도 되게 된다 | [SPEC-047](specs/SPEC-047-add-cursor-vertical.md), [SPEC-022](specs/SPEC-022-line-marks-pins.md) |
 | 2026-12-07 | **이름을 LucidNote에서 EasyNote로 바꾼다.** 식별자 `com.easynote.app`, 실행 파일 `easynote.exe`, 저장소 `so686so/EasyNote`. 아이콘은 처음에 Windows 메모장 모양을 VS Code Dark 색으로 그렸다가, 같은 날 사용자가 준 `EasyNoteIcon.ico`(파란 테두리의 진한 종이, 막대 세 개로 그린 E, 16~256px)로 바꿨다. `src-tauri/icons/icon.ico`는 그 파일 그대로, `icon.png`(정보 화면)는 그 안의 256px 그림이다. 예전 메모 폴더(`com.lucidnote.app`)는 앱이 옮기지 않고 사용자가 직접 복사한다. 시험 글의 예시 단어도 `EasyNote`, `Ea…`로 바꿨다 | 사용자 결정. 메모 옮기기를 코드로 만들면 세션 코드에 한 번만 쓸 경로가 생긴다 | [CLAUDE.md](../CLAUDE.md), [handoff.md](../handoff.md) |
 | 2026-12-04 | **구현 전 보고와 테스트 허락**: 스펙을 구현하기 전에 구현할 내용, 더 정할 사항(권고안과 함께), 선택지 상자(`이대로 진행` / 기타 입력) 순서로 보고한다. 구현 뒤 테스트는 영향 범위만 돌리고 돌리기 전에 반드시 묻는다. 전체 테스트는 이유와 함께 허락을 받는다 | 사용자 지침 (다른 작업 중의 마우스·키 입력 충돌 우려) | [CLAUDE.md](../CLAUDE.md) |
 | 2026-12-04 | 파일 끌어다 놓기는 창 안 어디에 놓아도 받고(REQ-66의 "본문에"를 넓혔다), 글은 커서 자리에 넣고, 여러 파일은 열지 않는다. 경로는 Tauri의 끌어다 놓기를 켜지 않고 WebView2에 파일 객체를 넘겨 얻는다 | 사용자 결정 (모두 권고안). Tauri 방식은 본문의 글 끌어 옮기기를 못 쓰게 만든다. 경로를 Rust가 WebView2에서 직접 받으므로 허용 목록이 웹 쪽 문자열에 열리지 않는다 | REQ-66, [SPEC-039](specs/SPEC-039-file-drop.md) |
