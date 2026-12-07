@@ -60,9 +60,15 @@ function Expect($label, $actual, $expected) {
 # The link button: bottom left of the 2x2 block (SPEC-043). The X of a tab: at the right end of the tab.
 function Click-Link { $c = Client; Click-At ($c.W - 61) ($c.H - 22 - 29) }
 function Click-X($position) { $c = Client; $w = ($c.W - 31) / 5; Click-At ($w * $position - 21) 16 }
-# Answers the file dialog that is open (it has the keyboard, not the main window).
+# Answers the file dialog that is open (it has the keyboard, not the main window). SPEC-049:
+# once files were linked, the picker of recent files comes first; "다른 파일 선택하기" (Tab
+# from the list, then Enter) opens the dialog from it.
 function Dialog-Path($path) {
   Start-Sleep -Milliseconds 1500
+  if (In-Front) {
+    [Windows.Forms.SendKeys]::SendWait("{TAB}"); Start-Sleep -Milliseconds 200
+    [Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep -Milliseconds 1500
+  }
   if (In-Front) { "  no dialog appeared for $path"; return $false }
   $box = [Dlg]::Fill($path); Start-Sleep -Milliseconds 400
   if ($box -ne "Edit") { "  the file name box did not have the keyboard ($box) for $path" }

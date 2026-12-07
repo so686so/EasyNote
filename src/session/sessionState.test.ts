@@ -116,4 +116,17 @@ describe("parseSessionState", () => {
     const state = parseSessionState({ tabs: [{ id: 1, name: "가".repeat(30) }] });
     expect(state.tabs[0].name).toBe("가".repeat(20));
   });
+
+  it("reads the recently linked files; a session without them reads as before (SPEC-049)", () => {
+    const old = parseSessionState({ activeTab: 2, tabs: [{ id: 1, link: null }] });
+    expect(old.recentLinks).toEqual([]);
+    expect(old.activeTab).toBe(2);
+    expect(parseSessionState({ recentLinks: "C:\\a.md" }).recentLinks).toEqual([]);
+    const state = parseSessionState({ recentLinks: ["C:\\a.md", 7, "c:\\A.md", "D:\\b.txt"] });
+    expect(state.recentLinks).toEqual(["C:\\a.md", "D:\\b.txt"]);
+    const many = Array.from({ length: 13 }, (_, i) => `C:\\n${i}.md`);
+    expect(parseSessionState({ recentLinks: many }).recentLinks).toEqual(many.slice(0, 10));
+    // Through a save and a read.
+    expect(parseSessionState(JSON.parse(JSON.stringify(state))).recentLinks).toEqual(state.recentLinks);
+  });
 });

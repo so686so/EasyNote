@@ -113,6 +113,13 @@ async fn stat_linked(window: WebviewWindow, links: State<'_, link::Links>, path:
     Ok(link::stamp(&links.check(&path)?).ok())
 }
 
+/// SPEC-049: the start of a recently linked file, for the preview of the picker.
+#[tauri::command]
+async fn peek_linked(window: WebviewWindow, links: State<'_, link::Links>, path: String) -> Result<String, String> {
+    main_only(&window)?;
+    link::peek(&links.check(&path)?)
+}
+
 /// SPEC-041: what the "정보" window shows.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -233,6 +240,7 @@ fn main() {
             read_linked,
             write_linked,
             stat_linked,
+            peek_linked,
             app_info,
             preview::open_preview,
             preview::show_preview,

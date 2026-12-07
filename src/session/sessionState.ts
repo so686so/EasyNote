@@ -15,6 +15,7 @@ import {
 } from "../editor/suggestLanguages";
 import { DEFAULT_PREVIEW_WIDTH, parsePreviewSettings, type PreviewSettings } from "../preview/previewSettings";
 import { parseSavedLink, type SavedLink } from "../link/linkFile";
+import { parseRecentLinks } from "../link/recentLinks";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
 
@@ -62,6 +63,8 @@ export interface SessionState {
   order: number[];
   tabs: TabState[];
   settings: Settings;
+  /** Files linked lately, newest first, at most 10 (SPEC-049). */
+  recentLinks: string[];
 }
 
 export function defaultSessionState(): SessionState {
@@ -85,6 +88,7 @@ export function defaultSessionState(): SessionState {
       wordSuggest: { ...DEFAULT_SUGGEST_LANGUAGES },
       preview: { open: false, width: DEFAULT_PREVIEW_WIDTH, side: "left", pinned: false },
     },
+    recentLinks: [],
   };
 }
 
@@ -135,5 +139,6 @@ export function parseSessionState(raw: unknown): SessionState {
     state.settings.wordSuggest = parseSuggestLanguages(raw.settings.wordSuggest);
     state.settings.preview = parsePreviewSettings(raw.settings.preview);
   }
+  state.recentLinks = parseRecentLinks(raw.recentLinks);
   return state;
 }

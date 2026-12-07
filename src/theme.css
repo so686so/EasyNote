@@ -1149,6 +1149,107 @@ button.statusbar-item:focus-visible {
   color: var(--warning-edge);
   font-weight: 600;
 }
+/* SPEC-049: the picker of recent files. On the left five candidate boxes and
+   "다른 파일 선택하기", alike (choices of one depth); on the right, all the way down, the top
+   of the file picked in a box as dark as the editor. Boxes look like .option-choice. */
+.recent-picker {
+  flex-direction: row;
+  gap: 8px;
+  width: 500px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+}
+.recent-list {
+  display: flex;
+  flex: 0 0 176px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  outline: none;
+}
+.recent-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 40px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 5%);
+  color: var(--fg-text);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fade) ease,
+    border-color var(--motion-fade) ease;
+}
+/* The box under the pointer is the box picked (as in the choice popup): the mode colour
+   says which one Enter or a click takes. */
+.recent-box[aria-selected="true"] {
+  border-color: var(--mode-edge);
+  background: rgb(255 255 255 / 11%);
+}
+.recent-box.recent-empty {
+  align-items: center;
+  color: var(--fg-muted);
+  opacity: 0.45;
+  cursor: default;
+}
+/* Between the candidates and the file dialog; the gap of the list is above and below it. */
+.recent-divider {
+  flex: none;
+  height: 1px;
+  background: var(--border);
+}
+.recent-box.recent-other {
+  align-items: center;
+}
+.recent-name,
+.recent-folder {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.recent-folder {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.recent-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-editor-surface);
+  color: var(--fg-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: pre;
+}
+.recent-preview.recent-preview-note {
+  color: var(--fg-muted);
+  white-space: normal;
+}
+/* What a box that is not a file is for, in the middle of the preview both ways. */
+.recent-preview.recent-preview-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  text-align: center;
+  white-space: normal;
+}
+.recent-esc {
+  color: var(--warning-edge);
+  font-weight: 600;
+}
 
 /* SPEC-043 3.3: shortcut letters shown while Ctrl, Alt or Ctrl+Shift is held. They never
    take the mouse: what lies under them can be pressed. */

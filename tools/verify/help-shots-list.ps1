@@ -18,6 +18,14 @@ function Dialog-Path($path) {
   [Windows.Forms.SendKeys]::SendWait("{END} {BS}"); Start-Sleep -Milliseconds 300
   [Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep -Milliseconds 1500
 }
+# SPEC-049: two more files, and a session whose recent links are the three files (newest
+# first: the minutes, the to-do list, the ideas), so that Ctrl+O opens the picker of recent files.
+$todo = Join-Path $pub "할 일.md"; $idea = Join-Path $pub "아이디어.md"
+function Recent-Files {
+  [IO.File]::WriteAllText($todo, (Lines "# 할 일" "- 견적서 보내기" "- 12/10 발표 준비"), $plain)
+  [IO.File]::WriteAllText($idea, (Lines "# 아이디어" "- 탭 색으로 모드 구분" "- 최근 파일 미리보기"), $plain)
+  @{ recentLinks = @($minutes, $todo, $idea) } | ConvertTo-Json -Compress
+}
 # Links the tab in view to the minutes file (Ctrl+O, the dialog, "링크해서 열기").
 function Link-Minutes { Send-Keys "^o" 300; Dialog-Path $minutes; Send-Keys "{ENTER}" 900 }
 
@@ -418,6 +426,27 @@ Shot "2.4" "tab.lock" {
 
 # ===== 2.5 파일 링크 =====
 
+Shot "2.5" "link.open" {
+  Reset-Files; $session = Recent-Files
+  Fresh @{ 1 = "" } 640 330 $session
+  Begin "link.open" 0 0 640 330 55
+  Hold 400; Key "^o" "Ctrl+O" 900
+  Key "{DOWN}" "↓" 700; Key "{DOWN}" "↓" 700; Key "{UP}" "↑" 500
+  Key "{ENTER}" "Enter" 800; Key "{ENTER}" "Enter" 900
+  End-Shot
+}
+Shot "2.5" "link.button" {
+  Reset-Files; $session = Recent-Files
+  Fresh @{ 1 = (Lines "메모 첫 줄" "") } 640 440 $session
+  Cursor 2 1
+  Begin "link.button" 0 0 640 440 95 -Mouse
+  $c = Client; Glide ($c.W - 61) ($c.H - 51); Click-F 700
+  Key "{ENTER}" "Enter" 800; Key "{DOWN}" "↓" 600; Key "{ENTER}" "Enter" 900
+  Key "^z" "Ctrl+Z" 500
+  Key "^l" "Ctrl+L" 800; Key "{RIGHT}" "→" 300; Key "{ENTER}" "Enter" 800
+  Key "{ESC}" "Esc" 900
+  End-Shot
+}
 Shot "2.5" "link.drop" {
   Reset-Files
   Fresh @{ 1 = "" }

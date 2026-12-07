@@ -14,6 +14,9 @@ use serde::{Deserialize, Serialize};
 /// SPEC-038 3.7: larger files are not opened.
 pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
 
+/// SPEC-049 3.5: how much of a file the picker reads for its preview.
+pub const PEEK_BYTES: usize = 4096;
+
 /// Paths the page is allowed to read and write.
 #[derive(Default)]
 pub struct Links {
@@ -35,13 +38,19 @@ impl Links {
         }
     }
 
-    /// Paths the session file remembers as linked (`tabs[].link.path`).
+    /// Paths the session file remembers as linked (`tabs[].link.path`), and the recently
+    /// linked files the picker offers again (`recentLinks`, SPEC-049). The user picked each
+    /// of them in a file dialog once.
     pub fn allow_from_session(&self, state: Option<&serde_json::Value>) {
         let tabs = state.and_then(|s| s.get("tabs")).and_then(|t| t.as_array());
         for tab in tabs.into_iter().flatten() {
             if let Some(path) = tab.pointer("/link/path").and_then(|p| p.as_str()) {
                 self.allow(Path::new(path));
             }
+        }
+        let recent = state.and_then(|s| s.get("recentLinks")).and_then(|r| r.as_array());
+        for path in recent.into_iter().flatten().filter_map(|p| p.as_str()) {
+            self.allow(Path::new(path));
         }
     }
 }
@@ -235,6 +244,33 @@ pub fn read(path: &Path) -> Result<FileText, String> {
     Ok(FileText { text, eol, bom, encoding, stamp: before })
 }
 
+/// SPEC-049: the start of a file for the preview of the picker. Reads at most `PEEK_BYTES`;
+/// a character cut at the end of that part is dropped. Same errors as `read`.
+pub fn peek(path: &Path) -> Result<String, String> {
+    use std::io::Read;
+    let size = stamp(path).map_err(|e| e.to_string())?.size;
+    if size > MAX_BYTES as f64 {
+        return Err("too-large".into());
+    }
+    let mut bytes = Vec::with_capacity(PEEK_BYTES);
+    fs::File::open(path)
+        .and_then(|file| file.take(PEEK_BYTES as u64).read_to_end(&mut bytes))
+        .map_err(|e| e.to_string())?;
+    let mut cuts = 0;
+    if (bytes.len() as f64) < size {
+        // Only a part was read. UTF-8 cut inside a character: keep what comes before it.
+        if let Err(error) = std::str::from_utf8(&bytes) {
+            if error.error_len().is_none() {
+                bytes.truncate(error.valid_up_to());
+            }
+        }
+        // UTF-16 or CP949 cut inside a character: up to 3 bytes may be missing.
+        cuts = 3.min(bytes.len());
+    }
+    let (text, _, _) = (0..=cuts).find_map(|cut| decode(&bytes[..bytes.len() - cut])).ok_or("not-text")?;
+    Ok(text.replace("\r\n", "\n").replace('\r', "\n"))
+}
+
 /// Writes the text the way the file was: its line breaks, byte order mark and encoding.
 /// The bytes go to a temp file next to the target first, which then takes its place.
 pub fn write(path: &Path, text: &str, eol: Eol, bom: bool, encoding: Encoding) -> Result<Stamp, String> {
@@ -373,5 +409,40 @@ mod tests {
         let state = serde_json::json!({ "tabs": [{ "id": 1 }, { "id": 2, "link": { "path": "D:\\n.md" } }] });
         links.allow_from_session(Some(&state));
         assert!(links.check("D:\\n.md").is_ok());
+    }
+
+    #[test]
+    fn recent_links_in_the_session_are_allowed() {
+        let links = Links::default();
+        let state = serde_json::json!({ "tabs": [], "recentLinks": ["E:\\old.md", 3, "F:\\x.txt"] });
+        links.allow_from_session(Some(&state));
+        assert!(links.check("E:\\old.md").is_ok());
+        assert!(links.check("F:\\x.txt").is_ok());
+        assert!(links.check("G:\\other.md").is_err());
+    }
+
+    #[test]
+    fn peek_reads_the_start_and_drops_a_cut_character() {
+        let dir = temp_dir();
+        let small = dir.join("small.md");
+        fs::write(&small, "# 제목\r\n본문\r\n").unwrap();
+        assert_eq!(peek(&small).unwrap(), "# 제목\n본문\n");
+        // 4096 bytes end one byte into a 3-byte character: the part before it is shown.
+        let big = dir.join("big.md");
+        let text = "가".repeat(3000);
+        fs::write(&big, &text).unwrap();
+        assert_eq!(peek(&big).unwrap(), "가".repeat(1365));
+        // UTF-16 read in part: the byte order mark and 2047 units.
+        let wide = dir.join("wide.txt");
+        let mut bytes = vec![0xff, 0xfe];
+        for unit in "ab".repeat(3000).encode_utf16() {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+        fs::write(&wide, &bytes).unwrap();
+        assert_eq!(peek(&wide).unwrap(), format!("{}a", "ab".repeat(1023)));
+        let binary = dir.join("x.bin");
+        fs::write(&binary, [0u8, 159, 146, 150, 0, 1]).unwrap();
+        assert_eq!(peek(&binary).unwrap_err(), "not-text");
+        assert!(peek(&dir.join("missing.md")).is_err());
     }
 }

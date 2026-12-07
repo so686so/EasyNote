@@ -21,6 +21,10 @@ function setup(answers: (number | null)[] = []) {
   const log: string[] = [];
   const asked: string[] = [];
   const picks: (string | null)[] = [];
+  /** SPEC-049: the recent files, and what the picker answers (the file dialog when empty). */
+  let recent: string[] = [];
+  const shownInPicker: string[][] = [];
+  const chosen: (string | "other" | null)[] = [];
 
   const tabs = {
     activeId: () => active,
@@ -100,9 +104,23 @@ function setup(answers: (number | null)[] = []) {
     stored: () => {},
     changed: (id) => log.push(`changed ${id}`),
     setError: (message) => log.push(`error ${message}`),
+    recent: {
+      list: () => recent,
+      remember: (path) => void (recent = [path, ...recent.filter((item) => item.toLowerCase() !== path.toLowerCase())].slice(0, 10)),
+      forget: (paths) => void (recent = recent.filter((item) => !paths.includes(item))),
+    },
+    chooseRecent: async (paths) => {
+      shownInPicker.push(paths);
+      return chosen.length ? chosen.shift()! : "other";
+    },
   });
   const type = (id: number, value: string) => void (docs[id] = text(value));
-  return { controller, tabs, disk, put, picks, log, asked, answers, locked, type, content: (id: number) => docs[id].toString() };
+  return {
+    controller, tabs, disk, put, picks, log, asked, answers, locked, type, shownInPicker, chosen,
+    recent: () => recent,
+    setRecent: (list: string[]) => void (recent = list),
+    content: (id: number) => docs[id].toString(),
+  };
 }
 
 /** A controller on the disk of `s` whose question stays open until `hold` lets it go. */
@@ -129,6 +147,8 @@ function createHeldQuestion(s: ReturnType<typeof setup>, hold: (resolve: (choice
     stored: () => {},
     changed: () => {},
     setError: () => {},
+    recent: { list: () => [], remember: () => {}, forget: () => {} },
+    chooseRecent: async () => "other",
   });
   return { controller, asked };
 }
@@ -172,14 +192,15 @@ describe("opening a file (SPEC-038 3.1)", () => {
     expect(s.content(0)).toBe("file");
   });
 
-  it("does nothing when the dialog is closed or the popup is closed", async () => {
+  it("links nothing when the dialog or the popup is closed, and says so (SPEC-049 3.5)", async () => {
     const s = setup();
     await s.controller.open();
+    expect(s.log).toEqual(["링크를 취소했습니다"]);
     s.put("C:\\a.md", "file");
     s.picks.push("C:\\a.md");
     await s.controller.open();
     expect(s.tabs.link(0)).toBeNull();
-    expect(s.log).toEqual([]);
+    expect(s.log).toEqual(["링크를 취소했습니다", "링크를 취소했습니다"]);
   });
 
   it("tells why a file was not opened", async () => {
@@ -442,6 +463,8 @@ describe("the link button of a memo tab (SPEC-038 3.3)", () => {
       stored: () => {},
       changed: () => {},
       setError: () => {},
+      recent: { list: () => [], remember: () => {}, forget: () => {} },
+      chooseRecent: async () => "other",
     });
     await controller.pressButton();
     s.type(0, "memo");
@@ -741,5 +764,134 @@ describe("a file dropped on the window (SPEC-039)", () => {
     await s.controller.openPath("C:/a.md");
     await look;
     expect(s.content(1)).toBe(" dropped");
+  });
+});
+
+describe("the picker of recent files (SPEC-049)", () => {
+  it("remembers every link, newest first, but not a file whose text was only taken", async () => {
+    const s = setup([0, 0, 1]);
+    s.put("C:\\a.md", "a");
+    s.put("C:\\b.md", "b");
+    s.put("C:\\c.md", "c");
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    s.tabs.select(1);
+    s.picks.push("C:\\b.md");
+    await s.controller.open();
+    s.tabs.select(2);
+    s.picks.push("C:\\c.md");
+    await s.controller.open();
+    expect(s.recent()).toEqual(["C:\\b.md", "C:\\a.md"]);
+  });
+
+  it("offers recent files that are not linked now, and skips the dialog for one picked", async () => {
+    const s = setup([0, 0]);
+    s.put("C:\\a.md", "a");
+    s.put("C:\\b.md", "bee");
+    s.put("C:\\c.md", "c");
+    s.setRecent(["C:\\a.md", "C:\\b.md", "C:\\c.md"]);
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    expect(s.shownInPicker[0]).toEqual(["C:\\a.md", "C:\\b.md", "C:\\c.md"]);
+    expect(s.tabs.link(0)?.path).toBe("C:\\a.md");
+    s.tabs.select(1);
+    s.chosen.push("C:\\b.md");
+    await s.controller.open();
+    expect(s.shownInPicker[1]).toEqual(["C:\\b.md", "C:\\c.md"]);
+    expect(s.tabs.link(1)?.path).toBe("C:\\b.md");
+    expect(s.content(1)).toBe("bee");
+    expect(s.picks).toEqual([]);
+    expect(s.recent()[0]).toBe("C:\\b.md");
+  });
+
+  it("shows at most five, forgets the files that are gone, and opens the dialog when none is left", async () => {
+    const s = setup([0]);
+    const paths = Array.from({ length: 8 }, (_, i) => `C:\\n${i}.md`);
+    for (const path of paths.slice(2)) s.put(path, "x");
+    s.setRecent(paths);
+    s.chosen.push(null);
+    await s.controller.open();
+    expect(s.shownInPicker[0]).toEqual(paths.slice(2, 7));
+    expect(s.recent()).toEqual(paths.slice(2));
+    expect(s.asked).toEqual([]);
+    s.setRecent(["C:\\gone.md"]);
+    s.put("C:\\d.md", "d");
+    s.picks.push("C:\\d.md");
+    await s.controller.open();
+    expect(s.shownInPicker).toHaveLength(1);
+    expect(s.recent()).toEqual(["C:\\d.md"]);
+  });
+
+  it("the link button links or takes the text of the file picked in it", async () => {
+    const s = setup([1, 0]);
+    s.put("C:\\a.md", "hello");
+    s.setRecent(["C:\\a.md"]);
+    s.chosen.push("C:\\a.md");
+    await s.controller.pressButton();
+    expect(s.tabs.link(0)?.path).toBe("C:\\a.md");
+    s.tabs.select(1);
+    s.put("C:\\b.md", "bee");
+    s.setRecent(["C:\\b.md", "C:\\a.md"]);
+    s.chosen.push("C:\\b.md");
+    await s.controller.pressButton();
+    expect(s.tabs.link(1)).toBeNull();
+    expect(s.content(1)).toBe("bee");
+    expect(s.recent()[0]).toBe("C:\\b.md");
+  });
+
+  it("links nothing when the picker is closed and says so; nothing at all on a locked tab", async () => {
+    const s = setup();
+    s.put("C:\\a.md", "a");
+    s.setRecent(["C:\\a.md"]);
+    s.chosen.push(null);
+    await s.controller.open();
+    expect(s.asked).toEqual([]);
+    expect(s.content(0)).toBe("");
+    expect(s.log).toEqual(["링크를 취소했습니다"]);
+    s.locked.add(0);
+    await s.controller.open();
+    expect(s.shownInPicker).toHaveLength(1);
+    expect(s.log).toEqual(["링크를 취소했습니다", "locked"]);
+  });
+
+  it("says the link was cancelled when the four choices of the link button are closed, or the picker after them", async () => {
+    const s = setup([null, 1]);
+    await s.controller.pressButton();
+    expect(s.log).toEqual(["링크를 취소했습니다"]);
+    s.put("C:\\a.md", "a");
+    s.setRecent(["C:\\a.md"]);
+    s.chosen.push(null);
+    await s.controller.pressButton();
+    expect(s.log).toEqual(["링크를 취소했습니다", "링크를 취소했습니다"]);
+    expect(s.tabs.link(0)).toBeNull();
+  });
+
+  it("stays quiet when a save dialog of the link button is closed", async () => {
+    const s = setup([3]);
+    s.type(0, "memo");
+    await s.controller.pressButton();
+    expect(s.log).toEqual([]);
+  });
+
+  it("says the link was cancelled when the choice for a dropped file is closed", async () => {
+    const s = setup([null]);
+    s.put("C:\\a.md", "a");
+    await s.controller.openPath("C:\\a.md");
+    expect(s.log).toEqual(["링크를 취소했습니다"]);
+  });
+
+  it("an unlinked file comes back as the top choice, also one linked before the list", async () => {
+    const s = setup([0]);
+    s.put("C:\\a.md", "a");
+    s.put("C:\\b.md", "b");
+    s.picks.push("C:\\a.md");
+    await s.controller.open();
+    s.setRecent(["C:\\b.md"]);
+    await s.controller.unlink(0);
+    expect(s.recent()).toEqual(["C:\\a.md", "C:\\b.md"]);
+    s.setRecent(["C:\\b.md", "C:\\a.md"]);
+    await s.controller.relink();
+    expect(s.tabs.link(0)?.path).toBe("C:\\a.md");
+    expect(s.recent()[0]).toBe("C:\\a.md");
   });
 });

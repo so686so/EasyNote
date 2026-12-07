@@ -58,6 +58,8 @@ import {
   type LinkController,
 } from "./link/linkController";
 import type { FileStamp, FileText } from "./link/linkFile";
+import { addRecent, removeRecent } from "./link/recentLinks";
+import type { RecentPicker } from "./link/recentPicker";
 import { createKeyHints, type Hint } from "./shell/keyHints";
 import { createRadialBar } from "./shell/radialBar";
 import { ALT_RING, CTRL_RING } from "./shell/radialGeometry";
@@ -194,6 +196,9 @@ async function start() {
   let popup: OptionPopup | undefined;
   // SPEC-038: linking tabs to files.
   let links: LinkController | undefined;
+  // SPEC-049: the files linked lately, and their picker (loaded on the first use).
+  let recentLinks = restored.recentLinks;
+  let picker: RecentPicker | undefined;
   let renderLink: () => void = () => {};
 
   const renderWrap = (enabled: boolean) => {
@@ -406,6 +411,7 @@ async function start() {
     onSwitch: (from) => {
       palette?.close();
       popup?.close();
+      picker?.close();
       renderCursor(editor.view.state);
       // SPEC-015 3.1: an open find box searches the tab that is now shown.
       finder.refresh();
@@ -490,6 +496,31 @@ async function start() {
     setError: (message) => {
       linkError = message;
       renderError();
+    },
+    recent: {
+      list: () => recentLinks,
+      remember: (path) => {
+        recentLinks = addRecent(recentLinks, path);
+        session?.markStateDirty();
+      },
+      forget: (paths) => {
+        recentLinks = removeRecent(recentLinks, paths);
+        session?.markStateDirty();
+      },
+    },
+    chooseRecent: async (paths) => {
+      picker ??= (await import("./link/recentPicker")).createRecentPicker(editorHost);
+      const shown = picker;
+      return new Promise((resolve) =>
+        shown.open({
+          paths,
+          peek: (path) => invoke<string>("peek_linked", { path }),
+          onDone: (result) => {
+            editor.view.focus();
+            resolve(result);
+          },
+        }),
+      );
     },
   });
   const activeLinks = links;
@@ -671,6 +702,7 @@ async function start() {
           }
         : { ...restored.settings.preview },
     },
+    recentLinks,
   });
 
   if (loaded) {
@@ -843,6 +875,8 @@ async function start() {
       if (!shortcut) return;
       e.preventDefault();
       e.stopPropagation();
+      // SPEC-049 3.5: the picker of recent files stays; Ctrl+O and Ctrl+L do nothing then.
+      if (picker?.isOpen() && (shortcut.type === "openFile" || shortcut.type === "linkButton")) return;
       // SPEC-041 3.6: while the window is up only the keys of the palette are heard; they
       // close it and open the palette.
       if (about?.isOpen()) {
@@ -857,6 +891,7 @@ async function start() {
       // SPEC-005 3.4: any other window shortcut closes the palette and then does its work.
       if (shortcut.type !== "palette") palette?.close();
       popup?.close();
+      picker?.close();
       switch (shortcut.type) {
         case "palette":
           togglePalette(shortcut.system);
@@ -1072,7 +1107,7 @@ async function start() {
   // SPEC-044: the ring of actions around the mouse comes and goes with the Ctrl hints. The
   // split slice has no action until SPEC-012.
   const hintsBlocked = () =>
-    !!popup?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || !!help?.isOpen() || activeTabs.isRenaming();
+    !!popup?.isOpen() || !!picker?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || !!help?.isOpen() || activeTabs.isRenaming();
   const helpCard = createHelpCard(editorHost);
   // SPEC-039: a file dragged onto the window. The Rust side answers a drop with its path.
   watchFileDrops({

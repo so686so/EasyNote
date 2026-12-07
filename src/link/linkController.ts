@@ -4,6 +4,7 @@
 import type { Text } from "@codemirror/state";
 import type { Tabs } from "../tabs/tabs";
 import { type FileStamp, type FileText, fileName, readErrorNotice, samePath, sameStamp, type SavedLink } from "./linkFile";
+import { PICKER_ROWS, recentCandidates } from "./recentLinks";
 
 export interface LinkBackend {
   /** The file dialog; null when it was closed without a file. */
@@ -26,6 +27,15 @@ export interface Choice {
   disabled?: boolean;
 }
 
+/** SPEC-049: the files linked lately, kept in the session. */
+export interface RecentLinks {
+  /** Newest first. */
+  list(): string[];
+  /** The file was just linked to a tab. */
+  remember(path: string): void;
+  forget(paths: string[]): void;
+}
+
 export interface LinkOptions {
   tabs: Tabs;
   backend: LinkBackend;
@@ -46,6 +56,12 @@ export interface LinkOptions {
   stored(id: number): void;
   /** A save to a file failed (message) or works again (null). */
   setError(message: string | null): void;
+  recent: RecentLinks;
+  /**
+   * SPEC-049: the picker of recent files, before the file dialog. Resolves to the path
+   * picked, "other" for the file dialog, or null when it was closed.
+   */
+  chooseRecent(paths: string[]): Promise<string | "other" | null>;
 }
 
 export interface LinkController {
@@ -92,8 +108,12 @@ const ICON = {
   export: stroke("M4 2.5h5l3 3v8H4zM9 2.5v3h3M8 11.5v-4M6.2 9.2L8 7.5l1.8 1.7"),
 };
 
+/** SPEC-049 3.5: a flow that opens a file was given up by the user. */
+export const CANCEL_NOTICE = "링크를 취소했습니다";
+
 export function createLinkController(options: LinkOptions): LinkController {
   const { tabs, backend, ask, notify } = options;
+  const cancelled = () => notify(CANCEL_NOTICE);
   /** One flow at a time: a second Ctrl+O while a dialog is open does nothing. */
   let running: Promise<unknown> | null = null;
   /** The flow going on was not started by the user (the look at the files from outside). */
@@ -123,9 +143,36 @@ export function createLinkController(options: LinkOptions): LinkController {
       return null;
     }
   };
+  /** SPEC-049 3.2: the picker of recent files takes the place of the file dialog. */
+  const pickPath = async (): Promise<string | null> => {
+    const linked = linkedIds().map((id) => tabs.link(id)!.path);
+    const shown: string[] = [];
+    const gone: string[] = [];
+    for (const path of recentCandidates(options.recent.list(), linked)) {
+      if (shown.length === PICKER_ROWS) break;
+      let now: FileStamp | null | undefined;
+      try {
+        now = await backend.stat(path);
+      } catch {
+        // Not known to be gone; the read after a pick tells what is wrong.
+      }
+      if (now === null) gone.push(path);
+      else shown.push(path);
+    }
+    // 3.5: a file that is gone is forgotten.
+    if (gone.length) options.recent.forget(gone);
+    if (!shown.length) return backend.pickOpen();
+    const picked = await options.chooseRecent(shown);
+    return picked === "other" ? backend.pickOpen() : picked;
+  };
   const pickAndRead = async (): Promise<{ path: string; file: FileText } | null> => {
-    const path = await backend.pickOpen();
-    return path === null ? null : readAt(path);
+    const path = await pickPath();
+    // The picker or the file dialog was closed without a file.
+    if (path === null) {
+      cancelled();
+      return null;
+    }
+    return readAt(path);
   };
 
   /** Writes the tab to its file (or to `path`). The text is taken before the write starts. */
@@ -249,6 +296,8 @@ export function createLinkController(options: LinkOptions): LinkController {
     if (clear) {
       tabs.setContent(id, "", { link: null, clearName: true });
       unlinked.set(id, link.path);
+      // SPEC-049 3.4: a link restored from a session of before the list is offered too.
+      if (!options.recent.list().some((path) => samePath(path, link.path))) options.recent.remember(link.path);
       options.changed(id);
       notify("링크 해제");
     }
@@ -278,6 +327,7 @@ export function createLinkController(options: LinkOptions): LinkController {
     const { text, ...rest } = file;
     tabs.setContent(id, text, { link: { path, ...rest }, keepMemo });
     unlinked.delete(id);
+    options.recent.remember(path);
     options.changed(id);
     notify(`${again ? "다시 링크됨" : "링크됨"}: ${fileName(path)}${file.encoding === "cp949" ? " (CP949)" : ""}`);
   };
@@ -291,6 +341,7 @@ export function createLinkController(options: LinkOptions): LinkController {
     ]);
     if (choice === 0) await linkShown(picked.path, picked.file);
     else if (choice === 1) options.insert(picked.file.text);
+    else cancelled();
   };
 
   /** SPEC-038 3.3: the text goes to a file picked now and the link moves there. */
@@ -305,6 +356,7 @@ export function createLinkController(options: LinkOptions): LinkController {
       return;
     }
     if (await write(id, path)) {
+      options.recent.remember(path);
       options.changed(id);
       notify(`다른 파일로 링크됨: ${fileName(path)}`);
     }
@@ -343,6 +395,10 @@ export function createLinkController(options: LinkOptions): LinkController {
             { icon: ICON.export, label: "내보내고 비우기", description: `메모를 새 파일에 저장하고 이 탭을 비웁니다. 메모 탭으로 남고, 비운 것은 Ctrl+Z로 되돌립니다${why}`, disabled: empty },
             { icon: ICON.saveAs, label: "저장하고 링크", description: `메모를 새 파일에 저장하고 이 탭을 그 파일과 링크합니다${why}`, disabled: empty },
           ]);
+          if (picked === null) {
+            cancelled();
+            return;
+          }
           if (picked === 0 || picked === 1) {
             const file = await pickAndRead();
             if (!file) return;
@@ -371,6 +427,7 @@ export function createLinkController(options: LinkOptions): LinkController {
           if (picked === 3) {
             tabs.setLink(id, { ...format, stamp }, doc);
             unlinked.delete(id);
+            options.recent.remember(path);
             options.changed(id);
             notify(`저장하고 링크됨: ${fileName(path)}`);
           } else {
