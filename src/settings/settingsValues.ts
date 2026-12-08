@@ -1,5 +1,6 @@
 // SPEC-025: the values behind the settings window that are read at start (the window itself
 // is loaded on first use): the font of the text, the see-through background, tab lock on/off.
+import { type ColorOverrides, sameColors } from "./colors";
 
 /** The stack the app uses when no font was chosen ("기본", 3.4). */
 export const DEFAULT_FONT_STACK = `"D2Coding", "Cascadia Mono", Consolas, "Malgun Gothic", monospace`;
@@ -51,6 +52,8 @@ export interface SettingsDraft {
   glass: boolean;
   suggest: { english: boolean; hangul: boolean };
   tabLock: boolean;
+  /** Syntax colours that differ from the defaults (SPEC-050). */
+  colors: ColorOverrides;
 }
 
 /** Whether 확인 changes anything (no "saved" toast otherwise). */
@@ -61,6 +64,7 @@ export function sameSettings(a: SettingsDraft, b: SettingsDraft): boolean {
     a.glass === b.glass &&
     a.suggest.english === b.suggest.english &&
     a.suggest.hangul === b.suggest.hangul &&
-    a.tabLock === b.tabLock
+    a.tabLock === b.tabLock &&
+    sameColors(a.colors, b.colors)
   );
 }

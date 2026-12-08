@@ -4,6 +4,7 @@
 import "./settings.css";
 import { clampFontSize, DEFAULT_FONT_SIZE } from "../editor/fontSize";
 import type { SuggestLanguages } from "../editor/suggestLanguages";
+import { type ColorEntry, colorOf, COLOR_GROUPS, COLORS, normalizeColor, withColor } from "./colors";
 import {
   classifyFont,
   DEFAULT_FONT_STACK,
@@ -35,11 +36,12 @@ export interface SettingsPanel {
   isOpen(): boolean;
 }
 
-type Category = "view" | "input" | "tab";
+type Category = "view" | "input" | "tab" | "colors";
 const CATEGORIES: { id: Category; name: string }[] = [
   { id: "view", name: "보기" },
   { id: "input", name: "입력" },
   { id: "tab", name: "탭" },
+  { id: "colors", name: "색상" },
 ];
 
 const NOT_MONO = "고정폭 글꼴이 아님: 표 정렬과 위아래 줄 커서가 어긋남";
@@ -233,6 +235,79 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
     );
   };
 
+  // SPEC-050: one line per colour: name, colour button, #rrggbb field, sample, 기본값.
+  const colorRow = (entry: ColorEntry) => {
+    const line = el("div", "st-row st-color");
+    const swatch = el("input", "st-swatch");
+    swatch.type = "color";
+    swatch.setAttribute("aria-label", `${entry.name} 색 고르기`);
+    const field = el("input", "st-hex");
+    field.type = "text";
+    field.maxLength = 7;
+    field.spellcheck = false;
+    field.setAttribute("aria-label", `${entry.name} 색 (#RRGGBB)`);
+    const sampleText = el("span", "st-color-sample", entry.sample);
+    const reset = button("st-reset", "기본값", () => set(entry.fallback));
+    // Shows the colour in use, as the swatch, the field, the sample and a dim 기본값 at the default.
+    const paint = () => {
+      const value = colorOf(draft!.colors, entry.key);
+      swatch.value = value;
+      field.value = value;
+      field.classList.remove("st-bad");
+      sampleText.style.color = value;
+      reset.classList.toggle("st-dim", value === entry.fallback);
+    };
+    const set = (value: string) => {
+      change({ colors: withColor(draft!.colors, entry.key, value) });
+      paint();
+    };
+    swatch.addEventListener("input", () => set(swatch.value.toLowerCase()));
+    // A typed colour counts once all six digits are right; a wrong one gets an orange edge and
+    // goes back to the last good one when the field is left (3.3).
+    field.addEventListener("input", () => {
+      const value = normalizeColor(field.value);
+      if (value) set(value);
+      else field.classList.add("st-bad");
+    });
+    field.addEventListener("blur", paint);
+    field.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.ctrlKey) paint();
+    });
+    paint();
+    line.append(el("div", "st-name st-color-name", entry.name), swatch, field, sampleText, reset);
+    return { line, paint };
+  };
+
+  const colorsPane = (pane: HTMLElement) => {
+    for (const group of COLOR_GROUPS) {
+      // A head button that opens and closes the area, and 모두 기본값 beside it. Not
+      // <details>: a button inside <summary> does not get Enter (Enter toggles the area).
+      const area = el("div", "st-group");
+      const head = el("div", "st-group-head");
+      const body = el("div", "st-group-body");
+      const inner = el("div", "st-group-inner");
+      const opener = button("st-group-toggle", group.name, () => {
+        const opened = !area.classList.contains("st-open");
+        area.classList.toggle("st-open", opened);
+        opener.setAttribute("aria-expanded", String(opened));
+      });
+      opener.setAttribute("aria-expanded", "false");
+      const entries = COLORS.filter((color) => color.group === group.id);
+      const rows = entries.map(colorRow);
+      const resetAll = button("st-reset", "모두 기본값", () => {
+        let colors = draft!.colors;
+        for (const { key, fallback } of entries) colors = withColor(colors, key, fallback);
+        change({ colors });
+        for (const row of rows) row.paint();
+      });
+      head.append(opener, resetAll);
+      inner.append(...rows.map((row) => row.line));
+      body.append(inner);
+      area.append(head, body);
+      pane.append(area);
+    }
+  };
+
   const shut = (refocus: boolean) => {
     if (!backdrop) return;
     backdrop.remove();
@@ -301,7 +376,8 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
       fontSelect = fontWarn = sample = fontNote = undefined;
       if (id === "view") viewPane(pane);
       else if (id === "input") inputPane(pane);
-      else tabPane(pane);
+      else if (id === "tab") tabPane(pane);
+      else colorsPane(pane);
       // Only the chosen category is a Tab stop in the list; ↑/↓ move within it (3.3).
       for (const node of navStops) node.tabIndex = node.dataset.category === id ? 0 : -1;
       if (focus) navButtons.find((node) => node.dataset.category === id)?.focus();
@@ -341,7 +417,8 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
         // The focus stays inside: the category, then the items, then back (3.3).
         const stops = [
           nav.contains(document.activeElement) ? (document.activeElement as HTMLElement) : navButtons.find((n) => n.tabIndex === 0)!,
-          ...pane.querySelectorAll<HTMLElement>("button, select"),
+          // Items inside a closed area are not shown and are skipped (SPEC-050).
+          ...[...pane.querySelectorAll<HTMLElement>("button, select, input")].filter((node) => !node.closest(".st-group:not(.st-open) .st-group-body")),
           cancelButton,
           okButton,
         ];

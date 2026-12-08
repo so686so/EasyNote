@@ -16,6 +16,7 @@ import {
 import { DEFAULT_PREVIEW_WIDTH, parsePreviewSettings, type PreviewSettings } from "../preview/previewSettings";
 import { parseSavedLink, type SavedLink } from "../link/linkFile";
 import { parseRecentLinks } from "../link/recentLinks";
+import { type ColorOverrides, parseColors } from "../settings/colors";
 import { parseFontFamily } from "../settings/settingsValues";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
@@ -60,6 +61,8 @@ export interface Settings {
   glass: boolean;
   /** Tab lock can be used at all (SPEC-025 3.5, REQ-60). */
   tabLock: boolean;
+  /** Syntax colours that differ from the defaults (SPEC-050). */
+  colors: ColorOverrides;
 }
 
 export interface SessionState {
@@ -97,6 +100,7 @@ export function defaultSessionState(): SessionState {
       fontFamily: null,
       glass: true,
       tabLock: true,
+      colors: {},
     },
     recentLinks: [],
   };
@@ -151,6 +155,7 @@ export function parseSessionState(raw: unknown): SessionState {
     state.settings.fontFamily = parseFontFamily(raw.settings.fontFamily);
     state.settings.glass = raw.settings.glass !== false;
     state.settings.tabLock = raw.settings.tabLock !== false;
+    state.settings.colors = parseColors(raw.settings.colors);
   }
   // SPEC-025 3.5: with tab lock switched off no tab is locked.
   if (!state.settings.tabLock) for (const tab of state.tabs) tab.protected = false;

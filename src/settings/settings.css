@@ -236,8 +236,108 @@
   background: #fff;
   transform: translateX(16px);
 }
+/* SPEC-050: the colour areas. They open by growing (CLAUDE.md UI/UX rule); a closed area is
+   hidden, so its items are no Tab stops. */
+.st-group {
+  border-top: 1px solid rgb(255 255 255 / 5%);
+}
+.st-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.st-group-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.st-group-toggle::before {
+  content: "▸";
+  width: 12px;
+  color: var(--fg-muted);
+  transition: transform var(--motion-slide) ease;
+}
+.st-open .st-group-toggle::before {
+  transform: rotate(90deg);
+}
+.st-group-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--motion-slide) ease,
+    visibility 0s linear var(--motion-slide);
+}
+.st-open .st-group-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows var(--motion-slide) ease;
+}
+.st-group-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.st-group-inner > .st-row {
+  padding: 5px 0 5px 20px;
+  border-top: 0;
+}
+.st-color-name {
+  flex: 0 0 96px;
+}
+.st-swatch {
+  flex: none;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+}
+.st-hex {
+  flex: none;
+  width: 76px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #2d2d30;
+  color: var(--fg-text);
+  font-family: var(--font-editor);
+  font-size: 12px;
+}
+.st-hex.st-bad {
+  border-color: var(--warning-edge);
+}
+.st-color-sample {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-editor);
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+.st-reset.st-dim {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-group-toggle::before,
+  .st-group-body {
+    transition: none;
+  }
+}
 .st-panel button:focus-visible,
-.st-panel select:focus-visible {
+.st-panel select:focus-visible,
+.st-panel input:focus-visible {
   outline: 1px solid var(--mode-edge);
   outline-offset: 2px;
 }

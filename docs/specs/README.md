@@ -66,6 +66,7 @@
 | [SPEC-046](SPEC-046-alt-radial-bar.md) | Alt 원형 행동바: Alt를 누르고 있으면 뜨는 도넛 (위쪽 반 파일 링크, 아래쪽 반 탭 잠금) | REQ-76 | Done | 0 | 031, 038, 044 |
 | [SPEC-047](SPEC-047-add-cursor-vertical.md) | 위아래 줄에 커서 추가 (`Ctrl+Alt+↑/↓`, 같은 열·줄 끝 따라가기). 고정 줄 이동은 `Ctrl+PageUp/PageDown`으로 옮긴다 | REQ-78, REQ-32 | Done | 0 | 010, 022, 043 |
 | [SPEC-049](SPEC-049-recent-link-picker.md) | 최근 링크 파일 선택 창: `Ctrl+O`·링크 버튼에서 파일 창 전에 최근 링크 파일 5개와 미리보기, `다른 파일 선택하기`, 링크를 취소하면 알림 | REQ-79 | Done | — | 038, 046, 013 |
+| [SPEC-050](SPEC-050-syntax-colors.md) | 구문별 색상 설정: 설정 창의 `색상` 범주, 마크다운 7색과 코드 블록 10색 | REQ-37, REQ-04 | Done | 1 | 004, 025, 034 |
 
 ## 스펙 간 충돌 지점
 

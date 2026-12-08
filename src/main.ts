@@ -88,6 +88,7 @@ import { toggleTaskAt } from "./preview/taskToggle";
 import { createPreviewButton } from "./shell/previewButton";
 import type { SearchSidebar } from "./search/sidebar";
 import type { SettingsPanel } from "./settings/settingsPanel";
+import { applyColors, sameColors } from "./settings/colors";
 import { fontStack, glassAlpha, sameSettings, type SettingsDraft } from "./settings/settingsValues";
 import { createTabs, type Tabs } from "./tabs/tabs";
 import { createToaster } from "./toast/toast";
@@ -129,6 +130,9 @@ async function start() {
   let fontFamily = restored.settings.fontFamily;
   let glass = restored.settings.glass;
   let tabLockOn = restored.settings.tabLock;
+  // SPEC-050: syntax colours, also before the window shows (AC-8).
+  let colors = restored.settings.colors;
+  applyColors(colors);
   const applyLook = () => {
     const root = document.documentElement.style;
     root.setProperty("--font-editor", fontStack(fontFamily));
@@ -141,6 +145,7 @@ async function start() {
     glass,
     suggest: { ...editor.suggestLanguages() },
     tabLock: tabLockOn,
+    colors,
   });
 
   const statusBar = createStatusBar(document.getElementById("statusbar")!);
@@ -730,6 +735,7 @@ async function start() {
       fontFamily: look.fontFamily,
       glass: look.glass,
       tabLock: look.tabLock,
+      colors: look.colors,
       preview: preview
         ? {
             open: preview.isOpen(),
@@ -840,6 +846,10 @@ async function start() {
       glass = look.glass;
       applyLook();
       editor.view.requestMeasure();
+    }
+    if (!sameColors(look.colors, colors)) {
+      colors = look.colors;
+      applyColors(colors);
     }
     if (editor.setFontSize(look.fontSize)) preview?.refresh();
     editor.setSuggestLanguages({ ...look.suggest });

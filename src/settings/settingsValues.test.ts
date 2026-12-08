@@ -54,10 +54,11 @@ describe("whether 확인 changes anything (SPEC-025 3.1)", () => {
     glass: true,
     suggest: { english: true, hangul: false },
     tabLock: true,
+    colors: { "md-link": "#ff0000" },
   };
 
   it("is the same for equal values, also in a new object", () => {
-    expect(sameSettings(base, { ...base, suggest: { ...base.suggest } })).toBe(true);
+    expect(sameSettings(base, { ...base, suggest: { ...base.suggest }, colors: { ...base.colors } })).toBe(true);
   });
 
   it("differs when any one value differs", () => {
@@ -68,6 +69,9 @@ describe("whether 확인 changes anything (SPEC-025 3.1)", () => {
       { suggest: { english: false, hangul: false } },
       { suggest: { english: true, hangul: true } },
       { tabLock: false },
+      { colors: {} },
+      { colors: { "md-link": "#00ff00" } },
+      { colors: { "md-link": "#ff0000", "md-quote": "#ffffff" } },
     ];
     for (const change of changes) expect(sameSettings(base, { ...base, ...change }), JSON.stringify(change)).toBe(false);
   });
