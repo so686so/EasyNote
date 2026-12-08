@@ -51,7 +51,7 @@
 | [SPEC-031](SPEC-031-tab-lock.md) | 탭 잠금 (에디터 오른쪽 아래 자물쇠 버튼, `Alt+L`(SPEC-043부터), 잠긴 탭은 수정 불가) | REQ-53 | Done | 0 | 011, 014, 015 |
 | [SPEC-032](SPEC-032-search-all-tabs.md) | 전체 탭 검색 (`Ctrl+Shift+F`, 왼쪽 사이드바, 결과를 누르면 그 탭으로 이동) | REQ-55 | Done | 1 | 011, 015, 033 |
 | [SPEC-033](SPEC-033-location-history.md) | 이전/다음 위치로 이동 (`Alt+←/→`, 탭을 넘나듦) | REQ-57 | Done | 0 | 011, 015 |
-| [SPEC-034](SPEC-034-code-block-languages.md) | 코드 블록(`` ``` ``) 안의 언어별 구문 강조 (18개 언어, 지연 로드) | REQ-59 | Done | 1 | 004 |
+| [SPEC-034](SPEC-034-code-block-languages.md) | 코드 블록(`` ``` ``) 안의 언어별 구문 강조 (18개 언어, 지연 로드) | REQ-59 | Done | — | 004 |
 | SPEC-035 | ~~에디터 안 서식 표시~~ (2026-12-03 커스텀 강조 SPEC-037에 합치기로 했다가 2026-12-08 REQ-61과 함께 없앴다. 번호는 다시 쓰지 않는다) | ~~REQ-61~~ | Dropped | — | — |
 | [SPEC-036](SPEC-036-find-emphasis.md) | 찾기 창의 마크다운 강조 찾기 버튼 (굵게, 기울임만 찾기) | REQ-62 | Done | 1 | 004, 015 |
 | [SPEC-037](SPEC-037-custom-syntax.md) | 커스텀 구문 강조 (`Custom Syntax`): 가름선, 1·2칸 접두 기호, 체크박스, 헥스값, 감싸기, 블록, 표, 숫자. 설정 창 `색상`을 공용(코드)·Markdown·Custom 하위 범주로 | REQ-63 | Done | — | 004, 025, 034, 050 |
