@@ -1,5 +1,5 @@
 import { history } from "@codemirror/commands";
-import { indentUnit, syntaxHighlighting } from "@codemirror/language";
+import { indentUnit } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
@@ -21,7 +21,7 @@ import { buildKeymap } from "./keymap";
 import { pasteLineBreaks } from "./lineBreaks";
 import { gutterContextMenu, gutterMouseDown } from "./lineMarks";
 import { startLineSelect } from "./lineSelect";
-import { markdownHighlight, markdownLanguage } from "./markdownLanguage";
+import { markdownHighlighting, markdownLanguage } from "./markdownLanguage";
 import { typedWrap } from "./markdownWrap";
 import { DEFAULT_SUGGEST_LANGUAGES, type SuggestLanguages } from "./suggestLanguages";
 import { suggestLanguages, wordSuggestion } from "./wordSuggest";
@@ -297,7 +297,7 @@ export function createEditor(options: EditorOptions): Editor {
   const highlight = new Compartment();
   let highlightMode = options.highlightMode ?? DEFAULT_HIGHLIGHT_MODE;
   const highlightExtension = (): Extension => {
-    if (highlightMode === "markdown") return [syntaxHighlighting(markdownHighlight), colorSwatches];
+    if (highlightMode === "markdown") return [markdownHighlighting, colorSwatches];
     return [];
   };
 

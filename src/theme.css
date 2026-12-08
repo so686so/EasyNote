@@ -43,6 +43,17 @@
   --md-quote: #6a9955;
   --md-list: #6796e6;
   --md-mark: #808080;
+  /* Code block colours by language (SPEC-034 3.3, VS Code Dark+). */
+  --code-keyword: #569cd6;
+  --code-control: #c586c0;
+  --code-string: #ce9178;
+  --code-number: #b5cea8;
+  --code-comment: #6a9955;
+  --code-function: #dcdcaa;
+  --code-type: #4ec9b0;
+  --code-variable: #9cdcfe;
+  --code-tag: #569cd6;
+  --code-constant: #569cd6;
   --fg-muted: #858585;
   --fg-line-number: rgb(133 133 133 / 50%);
   --fg-line-active: #858585;

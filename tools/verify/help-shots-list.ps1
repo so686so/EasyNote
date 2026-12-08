@@ -279,6 +279,13 @@ Shot "2.2" "view.colorCode" {
   Hold 400; Typ "#00ff00"; Typ ", #ff8c1a"
   End-Shot
 }
+Shot "2.2" "view.codeLanguages" {
+  $fence = '```'
+  Fresh @{ 1 = (Lines $fence 'def hello(name):' '    return "안녕 " + name  # 인사' $fence $fence '{"name": "EasyNote", "tabs": 5, "dark": true}' $fence "") }; Cursor 1 4
+  Begin "view.codeLanguages" 0 31 480 176 15
+  Hold 500; Typ "python"; Hold 600; Cursor 5 4; Typ "json"
+  End-Shot
+}
 
 # ===== 2.3 찾기와 이동 =====
 

@@ -26,6 +26,7 @@
 - 정보와 변경 기록 (명령창에서 > about, > show patch log)
 - 이름이 EasyNote로 바뀌고 아이콘이 바뀌었다 (예전 이름 LucidNote)
 - 설정 창 (아무것도 떠 있지 않을 때 본문에서 Esc, 또는 명령창에서 > setting): 본문 글꼴(설치된 글꼴 전체), 글자 크기, 본문 배경 비침, 영어·한글 단어 제안, 탭 잠금 기능을 바꾼다. 바꾸면 바로 보이고, 확인(Ctrl+Enter)을 눌러야 저장되며 취소하면 원래대로 돌아간다. 탭 잠금 기능을 끄면 잠긴 탭이 모두 풀리고 자물쇠 버튼은 흐려진다
+- 마크다운 강조 모드에서 ```python 처럼 언어 이름을 적은 코드 블록은 그 언어의 문법대로 색이 나뉜다 (JSON, XML, YAML, CSV, C, C++, Java, Python, 셸, C#, JavaScript, TypeScript, CMake, HTML, Makefile, PowerShell, Rust, SQL. py, js 같은 줄임 이름도 된다)
 
 ## 0.1.0 (2026-12-04)
 

@@ -2,9 +2,13 @@
 //
 // The parser is wrapped by hand instead of using @codemirror/lang-markdown, which pulls in
 // the HTML, CSS and JavaScript grammars and the autocomplete package.
-import { defineLanguageFacet, HighlightStyle, Language } from "@codemirror/language";
-import { styleTags, Tag, tags as t } from "@lezer/highlight";
-import { GFM, parser as baseParser } from "@lezer/markdown";
+import { defineLanguageFacet, HighlightStyle, Language, syntaxHighlighting } from "@codemirror/language";
+import type { Extension } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { type Highlighter, styleTags, Tag, tags as t } from "@lezer/highlight";
+import { GFM, parseCode, parser as baseParser } from "@lezer/markdown";
+import { codeParser } from "./codeLanguages";
+import { csvSeparator } from "./codeLanguages/tags";
 
 /** List bullets and numbers get their own colour, apart from the other syntax marks. */
 const listMark = Tag.define();
@@ -21,13 +25,19 @@ const parser = baseParser.configure([
       }),
     ],
   },
+  // SPEC-034: a fenced block that names a known language is parsed by that grammar.
+  parseCode({ codeParser }),
 ]);
 
 /** The markdown language: the syntax tree is kept even while highlighting is switched off. */
 export const markdownLanguage = new Language(defineLanguageFacet({}), parser, [], "markdown");
 
+/** The markdown document node: code grammars mounted inside it have their own top node. */
+const markdownTop = parser.nodeSet.types.find((type) => type.isTop)!;
+
 // Colours are CSS variables (theme.css) so that the settings window (SPEC-025) only has to
-// change values. Later rules win where several apply to the same text, so the order matters:
+// change values. Scoped to the markdown tree, so a comment or atom inside a code block takes
+// the code colours below instead (SPEC-034). Later rules win where several apply to the same text, so the order matters:
 // containers first, then inline styles, then addresses and syntax marks.
 export const markdownHighlight = HighlightStyle.define([
   { tag: t.quote, color: "var(--md-quote)" },
@@ -49,4 +59,39 @@ export const markdownHighlight = HighlightStyle.define([
     tag: [t.processingInstruction, t.contentSeparator, t.comment],
     color: "var(--md-mark)",
   },
+], { scope: markdownTop });
+
+// SPEC-034 3.3: colours inside a fenced block whose language grammar is loaded. Text no rule
+// matches keeps the body colour (the block's one orange is a markdown rule, left outside).
+const codeStyle = HighlightStyle.define([
+  {
+    tag: [t.keyword, t.definitionKeyword, t.modifier, t.operatorKeyword, t.moduleKeyword, t.self],
+    color: "var(--code-keyword)",
+  },
+  { tag: t.controlKeyword, color: "var(--code-control)" },
+  { tag: [t.string, t.character, t.regexp], color: "var(--code-string)" },
+  { tag: t.number, color: "var(--code-number)" },
+  { tag: t.comment, color: "var(--code-comment)" },
+  { tag: [t.variableName, t.propertyName, t.attributeName], color: "var(--code-variable)" },
+  {
+    tag: [t.function(t.variableName), t.function(t.propertyName), t.macroName],
+    color: "var(--code-function)",
+  },
+  { tag: [t.typeName, t.className, t.namespace], color: "var(--code-type)" },
+  { tag: t.tagName, color: "var(--code-tag)" },
+  { tag: [t.bool, t.null, t.atom], color: "var(--code-constant)" },
+  { tag: csvSeparator, color: "var(--md-mark)" },
 ]);
+
+/** The code colours apply to every tree but the markdown one. */
+export const codeHighlighter: Highlighter = {
+  style: (tags) => codeStyle.style(tags),
+  scope: (type) => type !== markdownTop,
+};
+
+/** What the Markdown Syntax mode adds: markdown colours, and code colours inside blocks. */
+export const markdownHighlighting: Extension = [
+  syntaxHighlighting(markdownHighlight),
+  syntaxHighlighting(codeHighlighter),
+  codeStyle.module ? EditorView.styleModule.of(codeStyle.module) : [],
+];
