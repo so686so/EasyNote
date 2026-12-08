@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod dropped;
+mod fonts;
 mod hotkey;
 mod link;
 mod path_open;
@@ -197,6 +198,8 @@ fn main() {
                 disable_browser_shortcuts(&window);
                 // SPEC-039: files dropped on the window.
                 dropped::listen(&window);
+                // SPEC-025: the settings window reads the installed fonts.
+                fonts::allow_local_fonts(&window);
             }
             // SPEC-028: Win+Shift+N from any program.
             hotkey::start(app.handle(), app.state::<hotkey::Registered>().inner().clone());

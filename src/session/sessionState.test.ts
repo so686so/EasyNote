@@ -99,6 +99,28 @@ describe("parseSessionState", () => {
     expect(read({ wordSuggest: "on" })).toEqual({ english: true, hangul: false });
   });
 
+  it("reads the font, the see-through background and tab lock on/off (SPEC-025)", () => {
+    const read = (settings: unknown) => parseSessionState({ settings }).settings;
+    expect(read({})).toMatchObject({ fontFamily: null, glass: true, tabLock: true });
+    expect(read({ fontFamily: " 나눔고딕코딩 ", glass: false, tabLock: false })).toMatchObject({
+      fontFamily: "나눔고딕코딩",
+      glass: false,
+      tabLock: false,
+    });
+    // Anything else falls back: a name that could break the CSS value, and values not false.
+    expect(read({ fontFamily: 'x"; color: red', glass: "no", tabLock: 0 })).toMatchObject({
+      fontFamily: null,
+      glass: true,
+      tabLock: true,
+    });
+  });
+
+  it("unlocks every tab when tab lock is switched off (SPEC-025 3.5)", () => {
+    const tabs = [{ id: 1, protected: true }, { id: 2, protected: true }];
+    expect(parseSessionState({ tabs }).tabs.filter((t) => t.protected)).toHaveLength(2);
+    expect(parseSessionState({ tabs, settings: { tabLock: false } }).tabs.some((t) => t.protected)).toBe(false);
+  });
+
   it("reads the font size", () => {
     expect(parseSessionState({ settings: { fontSize: 18 } }).settings.fontSize).toBe(18);
     expect(parseSessionState({ settings: { fontSize: "big" } }).settings.fontSize).toBe(14);

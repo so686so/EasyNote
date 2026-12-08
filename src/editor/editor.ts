@@ -41,7 +41,7 @@ const editorTheme = EditorView.theme(
     },
     "&.cm-focused": { outline: "none" },
     ".cm-scroller": {
-      fontFamily: "var(--font-mono)",
+      fontFamily: "var(--font-editor)",
       lineHeight: "1.5",
       overflow: "auto",
     },
@@ -105,7 +105,7 @@ const editorTheme = EditorView.theme(
       backgroundColor: "var(--bg-pin-band)",
       borderBottom: "1px solid var(--pin-line)",
       boxShadow: "0 3px 8px rgb(0 0 0 / 40%)",
-      fontFamily: "var(--font-mono)",
+      fontFamily: "var(--font-editor)",
       lineHeight: "1.5",
     },
     // The nearest pinned line further down, as one row at the bottom. Under the buttons of
@@ -271,6 +271,8 @@ export interface Editor {
   /** Tab lock (SPEC-031): whether the state in the view refuses changes. */
   isProtected(): boolean;
   setProtected(on: boolean): void;
+  /** The same for a state that is not in the view (another tab, SPEC-025 3.5). */
+  protectState(state: EditorState, on: boolean): EditorState;
   isLineWrapEnabled(): boolean;
   toggleLineWrap(): void;
   /** How the text of all tabs is dressed up (SPEC-004 3.2). */
@@ -429,6 +431,7 @@ export function createEditor(options: EditorOptions): Editor {
     setProtected(on) {
       view.dispatch({ effects: protection.reconfigure(EditorState.readOnly.of(on)) });
     },
+    protectState: (state, on) => state.update({ effects: protection.reconfigure(EditorState.readOnly.of(on)) }).state,
     isLineWrapEnabled: () => lineWrapEnabled,
     toggleLineWrap,
     highlightMode: () => highlightMode,

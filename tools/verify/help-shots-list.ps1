@@ -587,6 +587,15 @@ Shot "2.7" "help.open" {
   Hold 400; Key "{F1}" "F1" 900; Key "{DOWN}" "↓" 400; Key "{TAB}" "Tab" 400; Key "{ENTER}" "Enter" 900; Key "{F1}" "F1" 600
   End-Shot
 }
+# SPEC-025: the settings window. The first open reads the list of fonts; the 1 s hold covers it.
+Shot "2.7" "settings.open" {
+  Fresh @{ 1 = "메모" }
+  Begin "settings.open" 0 0 640 440 35
+  Hold 400; Key "{ESC}" "Esc" 1000; Key "{DOWN}" "↓" 600; Key "{TAB}" "Tab" 300; Key "{TAB}" "Tab" 300
+  Key " " "Space" 800; Key "+{TAB}" "Shift+Tab" 300; Key "+{TAB}" "Shift+Tab" 300; Key "{DOWN}" "↓" 800
+  Key "^{ENTER}" "Ctrl+Enter" 700
+  End-Shot
+}
 $tenLines = (1..10 | ForEach-Object { "메모 $_" }) -join $LF
 Shot "2.7" "radial.ctrl" {
   Fresh @{ 1 = $tenLines }

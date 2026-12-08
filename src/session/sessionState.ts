@@ -16,6 +16,7 @@ import {
 import { DEFAULT_PREVIEW_WIDTH, parsePreviewSettings, type PreviewSettings } from "../preview/previewSettings";
 import { parseSavedLink, type SavedLink } from "../link/linkFile";
 import { parseRecentLinks } from "../link/recentLinks";
+import { parseFontFamily } from "../settings/settingsValues";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
 
@@ -53,6 +54,12 @@ export interface Settings {
   wordSuggest: SuggestLanguages;
   /** The preview window: open or not, and its width (SPEC-001). */
   preview: PreviewSettings;
+  /** The font of the text, or null for the default stack (SPEC-025 3.4). */
+  fontFamily: string | null;
+  /** The text background lets the window behind show through, 90% (SPEC-025, REQ-42). */
+  glass: boolean;
+  /** Tab lock can be used at all (SPEC-025 3.5, REQ-60). */
+  tabLock: boolean;
 }
 
 export interface SessionState {
@@ -87,6 +94,9 @@ export function defaultSessionState(): SessionState {
       highlightMode: DEFAULT_HIGHLIGHT_MODE,
       wordSuggest: { ...DEFAULT_SUGGEST_LANGUAGES },
       preview: { open: false, width: DEFAULT_PREVIEW_WIDTH, side: "left", pinned: false },
+      fontFamily: null,
+      glass: true,
+      tabLock: true,
     },
     recentLinks: [],
   };
@@ -138,7 +148,12 @@ export function parseSessionState(raw: unknown): SessionState {
     );
     state.settings.wordSuggest = parseSuggestLanguages(raw.settings.wordSuggest);
     state.settings.preview = parsePreviewSettings(raw.settings.preview);
+    state.settings.fontFamily = parseFontFamily(raw.settings.fontFamily);
+    state.settings.glass = raw.settings.glass !== false;
+    state.settings.tabLock = raw.settings.tabLock !== false;
   }
+  // SPEC-025 3.5: with tab lock switched off no tab is locked.
+  if (!state.settings.tabLock) for (const tab of state.tabs) tab.protected = false;
   state.recentLinks = parseRecentLinks(raw.recentLinks);
   return state;
 }

@@ -14,6 +14,8 @@ export interface RadialAction {
   /** What happens when it runs: one sentence to a line. */
   detail(): string[];
   run(): void;
+  /** SPEC-025 3.5: drawn dim, but it can still be picked (it then says why it does nothing). */
+  dim?(): boolean;
 }
 
 export interface RadialRing {
@@ -135,7 +137,7 @@ export function createRadialBar(options: RadialBarOptions): void {
         .map((id, index) => {
           const at = sliceCenter(drawn, index);
           return (
-            `<g${actionOf(id) ? "" : ' class="radial-dim"'}>` +
+            `<g${actionOf(id) && !actionOf(id)?.dim?.() ? "" : ' class="radial-dim"'}>` +
             `<path class="radial-slice" data-slice="${id}" d="${slicePath(drawn, index, GAP)}"/>` +
             `<path class="radial-icon" transform="translate(${(at.x - 8).toFixed(1)} ${(at.y - 8).toFixed(1)})" d="${ICONS[id]}"/>` +
             `</g>`

@@ -1,5 +1,5 @@
-// SPEC-017 3.6: word suggestions are switched on and off per language. The settings window
-// (SPEC-025) will offer the two switches; until then the saved setting is the only way in.
+// SPEC-017 3.6: word suggestions are switched on and off per language, in the settings window
+// (SPEC-025).
 
 export interface SuggestLanguages {
   /** Words without 한글 (English and everything else). */

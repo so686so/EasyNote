@@ -87,6 +87,8 @@ import { createPreviewController, type PreviewController } from "./preview/contr
 import { toggleTaskAt } from "./preview/taskToggle";
 import { createPreviewButton } from "./shell/previewButton";
 import type { SearchSidebar } from "./search/sidebar";
+import type { SettingsPanel } from "./settings/settingsPanel";
+import { fontStack, glassAlpha, sameSettings, type SettingsDraft } from "./settings/settingsValues";
 import { createTabs, type Tabs } from "./tabs/tabs";
 import { createToaster } from "./toast/toast";
 
@@ -121,6 +123,25 @@ async function loadSession(): Promise<LoadedSession | null> {
 async function start() {
   const loaded = await loadSession();
   const restored: SessionState = loaded ? parseSessionState(loaded.state) : defaultSessionState();
+
+  // SPEC-025: the font of the text, the see-through background and tab lock on/off. Set
+  // before the window is shown, so the text never appears in another font first (AC-10).
+  let fontFamily = restored.settings.fontFamily;
+  let glass = restored.settings.glass;
+  let tabLockOn = restored.settings.tabLock;
+  const applyLook = () => {
+    const root = document.documentElement.style;
+    root.setProperty("--font-editor", fontStack(fontFamily));
+    root.setProperty("--glass-alpha", glassAlpha(glass));
+  };
+  applyLook();
+  const lookNow = (): SettingsDraft => ({
+    fontFamily,
+    fontSize: editor.fontSize(),
+    glass,
+    suggest: { ...editor.suggestLanguages() },
+    tabLock: tabLockOn,
+  });
 
   const statusBar = createStatusBar(document.getElementById("statusbar")!);
   const toaster = createToaster();
@@ -377,6 +398,7 @@ async function start() {
     editor.view.focus();
   });
   editorHost.append(previewButton.element, modeButton.element, linkButton.element, lockButton.element);
+  lockButton.element.classList.toggle("lock-disabled", !tabLockOn);
 
   tabs = createTabs({
     bar: document.getElementById("tabs")!,
@@ -525,7 +547,14 @@ async function start() {
   });
   const activeLinks = links;
 
+  // SPEC-025 3.5: with tab lock switched off in the settings, every way of locking says so.
+  const LOCK_OFF = "탭 잠금 기능이 꺼져 있습니다 (설정)";
   const toggleLock = () => {
+    if (!tabLockOn) {
+      toaster.show(LOCK_OFF, { key: "lock" });
+      editor.view.focus();
+      return;
+    }
     const apply = () => {
       const on = !activeTabs.isActiveProtected();
       activeTabs.setActiveProtected(on);
@@ -672,7 +701,12 @@ async function start() {
   const pinButton = createPinButton(() => void toggleAlwaysOnTop());
   document.getElementById("tabbar")!.append(pinButton.element);
 
-  const collectState = (): SessionState => ({
+  // SPEC-025 3.6: while the settings window shows values not yet confirmed, the session keeps
+  // the ones from before it opened.
+  let settingsBase: SettingsDraft | null = null;
+  const collectState = (): SessionState => {
+    const look = settingsBase ?? lookNow();
+    return {
     version: SESSION_VERSION,
     activeTab: activeTabs.activeId() + 1,
     order: activeTabs.order().map((id) => id + 1),
@@ -689,10 +723,13 @@ async function start() {
     })),
     settings: {
       lineWrap: editor.isLineWrapEnabled(),
-      fontSize: editor.fontSize(),
+      fontSize: look.fontSize,
       alwaysOnTop,
       highlightMode: editor.highlightMode(),
-      wordSuggest: editor.suggestLanguages(),
+      wordSuggest: look.suggest,
+      fontFamily: look.fontFamily,
+      glass: look.glass,
+      tabLock: look.tabLock,
       preview: preview
         ? {
             open: preview.isOpen(),
@@ -703,7 +740,8 @@ async function start() {
         : { ...restored.settings.preview },
     },
     recentLinks,
-  });
+    };
+  };
 
   if (loaded) {
     const tabIds = Array.from({ length: TAB_COUNT }, (_, i) => i + 1);
@@ -783,6 +821,58 @@ async function start() {
     help.toggle();
   };
 
+  // SPEC-025: the settings window, loaded on the first Esc or `> setting`.
+  let settings: SettingsPanel | undefined;
+  /** Returns how many locked tabs were unlocked. */
+  const setTabLock = (on: boolean) => {
+    tabLockOn = on;
+    lockButton.element.classList.toggle("lock-disabled", !on);
+    if (on) return 0;
+    // 3.5: every locked tab is unlocked at once; the text does not change.
+    const unlocked = activeTabs.unprotectAll();
+    lockButton.set(false);
+    return unlocked;
+  };
+  // Shows the look of these values (tab lock is applied only on 확인).
+  const showLook = (look: SettingsDraft) => {
+    if (look.fontFamily !== fontFamily || look.glass !== glass) {
+      fontFamily = look.fontFamily;
+      glass = look.glass;
+      applyLook();
+      editor.view.requestMeasure();
+    }
+    if (editor.setFontSize(look.fontSize)) preview?.refresh();
+    editor.setSuggestLanguages({ ...look.suggest });
+  };
+  const openSettings = async () => {
+    settings ??= (await import("./settings/settingsPanel")).createSettingsPanel(editorHost, {
+      current: lookNow,
+      preview: (look) => {
+        settingsBase ??= lookNow();
+        showLook(look);
+      },
+      revert: () => {
+        if (settingsBase) showLook(settingsBase);
+        settingsBase = null;
+      },
+      commit: (look) => {
+        const before = settingsBase ?? lookNow();
+        settingsBase = null;
+        showLook(look);
+        const unlocked = look.tabLock !== tabLockOn ? setTabLock(look.tabLock) : 0;
+        if (sameSettings(before, look)) return;
+        session?.markStateDirty();
+        // One toast: the unlocked tabs say more than "saved" (3.5).
+        toaster.show(unlocked ? `잠긴 탭 ${unlocked}개를 풀었습니다` : "설정을 저장했습니다", { key: "settings" });
+      },
+      openHelp: () => void toggleHelp(),
+      focusBack: () => editor.view.focus(),
+    });
+    about?.close();
+    if (help?.isOpen()) help.close();
+    settings.open();
+  };
+
   // SPEC-040: what the commands behind ">" in the palette do. Each one runs what its shortcut
   // or button runs; the names are in palette/system.ts.
   const lockedReason = () => (editor.view.state.readOnly ? "잠긴 탭입니다" : null);
@@ -820,8 +910,14 @@ async function start() {
     syntaxOff: syntax("off"),
     syntaxMarkdown: syntax("markdown"),
     syntaxCustom: syntax("custom"),
-    lock: { off: () => (activeTabs.isActiveProtected() ? "이미 잠긴 탭입니다" : null), run: () => toggleLock() },
-    unlock: { off: () => (activeTabs.isActiveProtected() ? null : "잠긴 탭이 아닙니다"), run: () => toggleLock() },
+    lock: {
+      off: () => (!tabLockOn ? LOCK_OFF : activeTabs.isActiveProtected() ? "이미 잠긴 탭입니다" : null),
+      run: () => toggleLock(),
+    },
+    unlock: {
+      off: () => (!tabLockOn ? LOCK_OFF : activeTabs.isActiveProtected() ? null : "잠긴 탭이 아닙니다"),
+      run: () => toggleLock(),
+    },
     wrap: { on: () => editor.isLineWrapEnabled(), run: () => editor.toggleLineWrap() },
     onTop: { on: () => alwaysOnTop, run: () => void toggleAlwaysOnTop() },
     searchTabs: { run: () => void toggleSearch() },
@@ -829,6 +925,7 @@ async function start() {
     about: { run: () => void showAbout("about") },
     patchLog: { run: () => void showAbout("log") },
     help: { run: () => void toggleHelp() },
+    settings: { run: () => void openSettings() },
   };
 
   wrapButton.addEventListener("click", () => {
@@ -841,10 +938,18 @@ async function start() {
     passive: true,
   });
 
+  // SPEC-025 3.3: what was up when an Esc started, before anything closed on it.
+  let escapeCalm = false;
+  let escapeSidebar = false;
+
   // Window-level shortcuts (declared in editor/keymap.ts).
   window.addEventListener(
     "keydown",
     (e) => {
+      if (e.key === "Escape") {
+        escapeCalm = !hintsBlocked();
+        escapeSidebar = !!sidebar?.isOpen();
+      }
       // SPEC-015 3.5: Esc in the text closes the find box, unless several places are
       // selected (then the editor first goes back to one selection, SPEC-010).
       if (
@@ -882,6 +987,11 @@ async function start() {
       if (about?.isOpen()) {
         if (shortcut.type !== "palette" && shortcut.type !== "help") return;
         about.close();
+      }
+      // SPEC-025 3.3: and for the settings window.
+      if (settings?.isOpen()) {
+        if (shortcut.type !== "palette" && shortcut.type !== "help") return;
+        settings.close();
       }
       // SPEC-013 3.3: the same goes for the help; F1 closes it again.
       if (help?.isOpen()) {
@@ -991,6 +1101,24 @@ async function start() {
     { capture: true },
   );
 
+  // SPEC-025 3.3: an Esc nothing else took. It closes the search sidebar first; with nothing
+  // up at all it opens the settings window. The editor's own uses of Esc (turning a suggested
+  // word down, ending the fields of a link, back to one selection) stop it with preventDefault.
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || e.repeat) return;
+    if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || !escapeCalm) return;
+    if (escapeSidebar && sidebar?.isOpen()) {
+      e.preventDefault();
+      sidebar.close();
+      editor.view.focus();
+      return;
+    }
+    const focused = document.activeElement;
+    if (!editor.view.hasFocus && focused instanceof HTMLElement && focused.closest("input, textarea, select")) return;
+    e.preventDefault();
+    void openSettings();
+  });
+
   // SPEC-043 3.3: the shortcut letters shown while Ctrl, Alt or Ctrl+Shift is held. Every
   // place is measured when the hints come up, so tab order and window size need no care.
   const hintsFor = (group: HintGroup): Hint[] => {
@@ -1089,7 +1217,7 @@ async function start() {
           ],
           ...topRight,
         },
-        { chips: [{ key: keys.lock }], ...middle(lockButton.element) },
+        { chips: [{ key: keys.lock, dim: !tabLockOn }], ...middle(lockButton.element) },
         { chips: [{ key: keys.mode }], ...middle(modeButton.element) },
       ];
     }
@@ -1107,7 +1235,7 @@ async function start() {
   // SPEC-044: the ring of actions around the mouse comes and goes with the Ctrl hints. The
   // split slice has no action until SPEC-012.
   const hintsBlocked = () =>
-    !!popup?.isOpen() || !!picker?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || !!help?.isOpen() || activeTabs.isRenaming();
+    !!popup?.isOpen() || !!picker?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || !!help?.isOpen() || !!settings?.isOpen() || activeTabs.isRenaming();
   const helpCard = createHelpCard(editorHost);
   // SPEC-039: a file dragged onto the window. The Rust side answers a drop with its path.
   watchFileDrops({
@@ -1148,9 +1276,13 @@ async function start() {
           lock: {
             title: () => (editor.view.state.readOnly ? "잠금 풀기" : "탭 잠금"),
             detail: () =>
-              editor.view.state.readOnly
-                ? ["이 탭을 다시 고칠 수 있게 합니다."]
-                : ["잠긴 탭은 읽기, 찾기, 복사만 됩니다."],
+              !tabLockOn
+                ? ["탭 잠금 기능이 꺼져 있습니다.", "본문에서 Esc를 눌러 설정 창에서 켭니다."]
+                : editor.view.state.readOnly
+                  ? ["이 탭을 다시 고칠 수 있게 합니다."]
+                  : ["잠긴 탭은 읽기, 찾기, 복사만 됩니다."],
+            // SPEC-025 3.5: dim while tab lock is off; picked, it says why.
+            dim: () => !tabLockOn,
             run: () => toggleLock(),
           },
         },
@@ -1248,7 +1380,13 @@ async function start() {
       {
         element: lockButton.element,
         help: () =>
-          editor.view.state.readOnly
+          !tabLockOn
+            ? {
+                title: "탭 잠금 (꺼짐)",
+                lines: ["탭 잠금 기능이 꺼져 있습니다."],
+                how: ["본문에서 `Esc`를 눌러 설정 창의 탭에서 켭니다."],
+              }
+            : editor.view.state.readOnly
             ? {
                 title: "잠금 풀기",
                 lines: ["이 탭을 다시 고칠 수 있게 합니다."],

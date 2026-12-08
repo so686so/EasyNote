@@ -47,6 +47,8 @@ export const SYSTEM_COMMANDS = [
   { id: "patchLog", name: "변경 기록", key: "show patch log" },
   // SPEC-013
   { id: "help", name: "도움말", key: "help", shortcut: "F1" },
+  // SPEC-025
+  { id: "settings", name: "설정", key: "setting", shortcut: "Esc" },
 ] as const satisfies readonly SystemCommand[];
 
 export type SystemId = (typeof SYSTEM_COMMANDS)[number]["id"];

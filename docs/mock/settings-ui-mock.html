@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>EasyNote 설정 창 UI 목업 (SPEC-025)</title>
+<style>
+  :root {
+    --bg-editor: #1e1e1e; --bg-panel: #252526; --bg-raise: #2d2d30; --bg-hover: #2a2d2e;
+    --fg-text: #d4d4d4; --fg-muted: #858585; --border: #3c3c3c;
+    --accent: #007acc; --accent-edge: #3794ff; --link: #2e7d32; --link-edge: #5fbf68;
+    --warning-edge: #ff8c1a;
+    --mode: var(--accent); --mode-edge: var(--accent-edge);
+    --font-mono: "D2Coding", "Cascadia Mono", Consolas, "Malgun Gothic", monospace;
+    --font-ui: "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111; color: var(--fg-text); font: 13px/1.5 var(--font-ui); }
+  button, select { font: inherit; color: inherit; }
+
+  /* The bar of the mock itself (not part of the settings window). */
+  .mockbar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: #0b0b0b; border-bottom: 1px solid #222; }
+  .mockbar b { color: #aaa; font-weight: 600; margin-right: 6px; }
+  .mockbar .sep { flex: 1; }
+  .mockbar button { background: #1b1b1b; border: 1px solid #333; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+  .mockbar button.on { border-color: #888; background: #2a2a2a; }
+  .mockbar .note { color: #777; font-size: 12px; }
+
+  /* A stand-in for the EasyNote window, with the settings window over it. */
+  .stage { height: calc(100% - 44px); display: grid; place-items: center; padding: 18px; }
+  .appwin { position: relative; width: min(1000px, 100%); height: min(720px, 100%); background: var(--bg-editor); border: 1px solid #000; box-shadow: 0 10px 40px #000a; overflow: hidden; }
+  .apptabs { height: 31px; background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; }
+  .apptabs span { flex: 1; padding: 6px 12px; color: var(--fg-muted); border-right: 1px solid var(--border); font-size: 12px; }
+  .apptabs span:first-child { color: var(--fg-text); background: var(--bg-editor); box-shadow: inset 0 2px var(--mode-edge); }
+  .appbody { padding: 10px 50px; font-family: var(--font-mono); color: #5a5a5a; white-space: pre; line-height: 21px; }
+  .appstatus { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--mode); }
+  .dim { position: absolute; inset: 31px 0 22px; background: #0008; }
+  /* The 2x2 buttons at the bottom right: the lock is disabled (not gone) when tab lock is off. */
+  .corner { position: absolute; right: 12px; bottom: 34px; display: grid; grid-template-columns: 30px 30px; gap: 6px; z-index: 3; }
+  .corner span { height: 30px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-raise); display: grid; place-items: center; font-size: 14px; color: var(--fg-muted); }
+  .corner span.on { border-color: var(--mode-edge); color: var(--mode-edge); }
+  .corner span.off { opacity: .3; }
+  .corner-note { position: absolute; right: 86px; bottom: 40px; z-index: 3; color: var(--fg-muted); font-size: 11px; background: #000a; padding: 2px 8px; border-radius: 3px; }
+
+  /* The settings window: shared parts. */
+  .win { position: absolute; z-index: 2; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 30px #000c; display: flex; flex-direction: column; overflow: hidden; }
+  .win-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border); }
+  .win-title { font-size: 15px; font-weight: 700; }
+  .win-sub { color: var(--fg-muted); font-size: 12px; }
+  .win-head .x { margin-left: auto; width: 24px; height: 24px; background: none; border: 0; color: var(--fg-muted); cursor: pointer; font-size: 16px; border-radius: 3px; }
+  .win-head .x:hover { background: #ffffff14; color: var(--fg-text); }
+  .win-foot { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--border); color: var(--fg-muted); font-size: 12px; }
+  .win-foot .grow { flex: 1; }
+  kbd { display: inline-block; font: 11px/16px var(--font-mono); padding: 0 5px; border: 1px solid #555; border-bottom-width: 2px; border-radius: 3px; background: #333; color: #e6e6e6; }
+
+  .row { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+  .row + .row { border-top: 1px solid #ffffff0d; }
+  .label { flex: 1; min-width: 0; }
+  .label .name { color: var(--fg-text); }
+  .label .desc { color: var(--fg-muted); font-size: 12px; }
+  .section { margin: 14px 0 2px; color: var(--mode-edge); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .section:first-child { margin-top: 0; }
+
+  /* Controls */
+  .switch { position: relative; width: 36px; height: 20px; flex: none; border-radius: 10px; background: #4a4a4a; border: 0; cursor: pointer; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #ddd; transition: transform .15s; }
+  .switch.on { background: var(--mode); }
+  .switch.on::after { transform: translateX(16px); background: #fff; }
+  .switch:focus-visible, .step button:focus-visible, .pick:focus-visible, .btn:focus-visible { outline: 1px solid var(--mode-edge); outline-offset: 2px; }
+  .step { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .step button { width: 28px; height: 26px; background: var(--bg-raise); border: 0; cursor: pointer; }
+  .step button:hover { background: #3a3a3d; }
+  .step span { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+  .reset { background: none; border: 0; color: var(--fg-muted); font-size: 12px; cursor: pointer; text-decoration: underline dotted; }
+  .pick { min-width: 210px; height: 28px; padding: 0 8px; background: var(--bg-raise); border: 1px solid var(--border); border-radius: 4px; }
+  .btn { height: 28px; padding: 0 12px; background: var(--bg-raise); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
+  .btn:hover { border-color: var(--mode-edge); }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 3px; font-size: 11px; line-height: 17px; background: #ffffff14; color: var(--fg-muted); }
+  .tag.ok { color: var(--mode-edge); background: color-mix(in srgb, var(--mode-edge) 15%, transparent); }
+  .tag.warn { color: var(--warning-edge); background: color-mix(in srgb, var(--warning-edge) 15%, transparent); }
+  .warnline { margin-top: 4px; color: var(--warning-edge); font-size: 12px; }
+  .hint { color: var(--fg-muted); font-size: 12px; }
+  /* The preview of the font: a 한글 line over an English line and a small table. */
+  .sample { display: inline-block; margin-top: 6px; padding: 6px 10px; background: var(--bg-editor); border: 1px solid var(--border); border-radius: 4px; white-space: pre; line-height: 1.5; color: #cfcfcf; }
+  .sample .guide { color: #6a9955; }
+  .confirm { margin-top: 4px; padding: 6px 10px; border-left: 2px solid var(--warning-edge); background: color-mix(in srgb, var(--warning-edge) 8%, transparent); font-size: 12px; }
+
+  /* A안: one list */
+  #A { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 520px; max-height: calc(100% - 80px); border-top: 2px solid var(--mode-edge); }
+  #A .body { padding: 14px 16px 10px; overflow: auto; }
+
+  /* B안: categories on the left */
+  #B { left: 50%; top: calc(50% - 11px); transform: translate(-50%, -50%); width: min(760px, 90%); height: min(500px, calc(100% - 80px)); }
+  #B .split { flex: 1; display: flex; min-height: 0; }
+  #B nav { width: 170px; flex: none; padding: 8px 0; border-right: 1px solid var(--border); background: #ffffff04; }
+  #B nav button { display: flex; width: 100%; height: 30px; align-items: center; gap: 8px; padding: 0 14px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--fg-muted); }
+  #B nav button:hover { background: var(--bg-hover); }
+  #B nav button.on { background: color-mix(in srgb, var(--mode) 30%, transparent); color: var(--fg-text); box-shadow: inset 2px 0 var(--mode-edge); }
+  #B nav .help-link { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 4px; }
+  #B .pane { flex: 1; padding: 14px 18px; overflow: auto; }
+  #B .pane-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+
+  /* C안: cards */
+  #C { left: 50%; top: calc(50% - 11px); transform: translate(-50%, -50%); width: min(820px, 92%); max-height: calc(100% - 70px); }
+  #C .grid { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; overflow: auto; }
+  #C .card { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; background: #ffffff05; transition: border-color .15s; }
+  #C .card:hover { border-color: var(--mode-edge); }
+  #C .card.wide { grid-column: 1 / -1; }
+  #C .card-head { display: flex; align-items: center; gap: 10px; }
+  #C .card-head .name { flex: 1; font-weight: 600; }
+  #C .card .desc { color: var(--fg-muted); font-size: 12px; margin-top: 2px; }
+  #C .card .ctl { margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .win.hide { display: none; }
+
+  /* Notes below the window, for the user reading the mock. */
+  .mocknote { position: absolute; left: 10px; top: 42px; z-index: 3; max-width: 210px; font-size: 12px; color: #bbb; background: #000c; border: 1px solid #333; border-radius: 4px; padding: 8px 10px; line-height: 1.6; }
+  .mocknote b { color: #fff; }
+</style>
+</head>
+<body>
+<div class="mockbar">
+  <b>SPEC-025 설정 창 목업</b>
+  <button data-show="A" class="on">A안 한 장 목록</button>
+  <button data-show="B">B안 왼쪽 범주</button>
+  <button data-show="C">C안 카드</button>
+  <span class="sep"></span>
+  <button id="modeBtn">링크 탭에서 보기 (초록)</button>
+  <span class="note">값을 바꾸면 바로 적용, 확인 버튼 없음</span>
+</div>
+
+<div class="stage">
+  <div class="appwin" id="app">
+    <div class="apptabs"><span>회의록</span><span>메모 2</span><span>메모 3</span><span>메모 4</span><span>메모 5</span></div>
+    <div class="appbody"># 회의록
+
+- 배포는 금요일
+- 설치 파일 확인
+
+| 담당 | 일          |
+| ---- | ----------- |
+| 민수 | 빌드        |</div>
+    <div class="dim"></div>
+    <div class="corner"><span>📖</span><span class="on">#</span><span>🔗</span><span id="lockBtn">🔓</span></div>
+    <div class="corner-note" id="lockNote" hidden>잠금 기능을 끄면 자물쇠 버튼은 흐리게, 눌러도 아무 일 없음</div>
+    <div class="appstatus"></div>
+
+    <!-- A안 -->
+    <section class="win" id="A" role="dialog" aria-label="설정">
+      <div class="win-head"><span class="win-title">설정</span><span class="win-sub">바꾸면 바로 적용</span><button class="x" aria-label="닫기">×</button></div>
+      <div class="body">
+        <div class="section">보기</div>
+        <div class="row" style="align-items:flex-start">
+          <div class="label"><div class="name">글꼴</div><div class="desc">설치된 글꼴 전체. 고정폭이 아니면 표 정렬이 어긋남</div>
+            <div data-font-warn class="warnline" hidden>고정폭 글꼴이 아님: 표 정렬과 위아래 줄 커서가 어긋남</div>
+            <div class="sample" data-sample></div>
+          </div>
+          <div><select class="pick" data-font></select></div>
+        </div>
+        <div class="row">
+          <div class="label"><div class="name">글자 크기</div><div class="desc"><kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>-</kbd> 와 같은 값</div></div>
+          <span class="step"><button data-size="-1">−</button><span data-size-val>14px</span><button data-size="1">+</button></span>
+          <button class="reset" data-size="0">기본값</button>
+        </div>
+        <div class="row">
+          <div class="label"><div class="name">본문 배경 비침</div><div class="desc">켜면 뒤 창이 살짝 비침 (90%)</div></div>
+          <button class="switch on" data-switch="glass" aria-label="본문 배경 비침"></button>
+        </div>
+        <div class="section">입력</div>
+        <div class="row">
+          <div class="label"><div class="name">단어 제안: 영어</div><div class="desc">두 글자부터 탭 안의 영어 낱말 제안</div></div>
+          <button class="switch on" data-switch="en" aria-label="영어 단어 제안"></button>
+        </div>
+        <div class="row">
+          <div class="label"><div class="name">단어 제안: 한글</div><div class="desc">두 글자부터 탭 안의 한글 낱말 제안</div></div>
+          <button class="switch" data-switch="ko" aria-label="한글 단어 제안"></button>
+        </div>
+        <div class="section">탭</div>
+        <div class="row" style="align-items:flex-start">
+          <div class="label"><div class="name">탭 잠금 기능</div><div class="desc">끄면 잠긴 탭이 모두 풀리고 <kbd>Alt</kbd> <kbd>L</kbd>이 듣지 않음</div>
+            <div class="confirm" data-lock-confirm hidden>잠긴 탭 2개가 풀립니다. 자물쇠 버튼은 흐리게 남습니다.</div>
+          </div>
+          <button class="switch on" data-switch="lock" aria-label="탭 잠금 기능"></button>
+        </div>
+      </div>
+      <div class="win-foot"><button class="btn" data-help>도움말 열기 <kbd>F1</kbd></button><span class="grow"></span><kbd>Esc</kbd> 닫기 · <kbd>Tab</kbd> 항목 이동</div>
+    </section>
+
+    <!-- B안 -->
+    <section class="win hide" id="B" role="dialog" aria-label="설정">
+      <div class="win-head"><span class="win-title">설정</span><span class="win-sub">바꾸면 바로 적용</span><button class="x" aria-label="닫기">×</button></div>
+      <div class="split">
+        <nav>
+          <button class="on" data-pane="view">🖥 보기</button>
+          <button data-pane="input">⌨ 입력</button>
+          <button data-pane="tab">🔒 탭</button>
+          <button class="help-link" data-help>❔ 도움말 열기</button>
+        </nav>
+        <div class="pane" data-pane-body="view">
+          <div class="pane-title">보기</div>
+          <div class="row" style="align-items:flex-start">
+            <div class="label"><div class="name">글꼴</div><div class="desc">설치된 글꼴 전체</div>
+              <div data-font-warn class="warnline" hidden>고정폭 글꼴이 아님: 표 정렬과 위아래 줄 커서가 어긋남</div>
+              <div class="sample" data-sample></div></div>
+            <select class="pick" data-font></select>
+          </div>
+          <div class="row">
+            <div class="label"><div class="name">글자 크기</div><div class="desc"><kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>-</kbd> 와 같은 값</div></div>
+            <span class="step"><button data-size="-1">−</button><span data-size-val>14px</span><button data-size="1">+</button></span>
+            <button class="reset" data-size="0">기본값</button>
+          </div>
+          <div class="row">
+            <div class="label"><div class="name">본문 배경 비침</div><div class="desc">켜면 뒤 창이 살짝 비침 (90%)</div></div>
+            <button class="switch on" data-switch="glass"></button>
+          </div>
+        </div>
+        <div class="pane" data-pane-body="input" hidden>
+          <div class="pane-title">입력</div>
+          <div class="row"><div class="label"><div class="name">단어 제안: 영어</div><div class="desc">두 글자부터 탭 안의 영어 낱말 제안</div></div><button class="switch on" data-switch="en"></button></div>
+          <div class="row"><div class="label"><div class="name">단어 제안: 한글</div><div class="desc">두 글자부터 탭 안의 한글 낱말 제안</div></div><button class="switch" data-switch="ko"></button></div>
+        </div>
+        <div class="pane" data-pane-body="tab" hidden>
+          <div class="pane-title">탭</div>
+          <div class="row" style="align-items:flex-start">
+            <div class="label"><div class="name">탭 잠금 기능</div><div class="desc">끄면 잠긴 탭이 모두 풀리고 <kbd>Alt</kbd> <kbd>L</kbd>이 듣지 않음</div>
+              <div class="confirm" data-lock-confirm hidden>잠긴 탭 2개가 풀립니다. 자물쇠 버튼은 흐리게 남습니다.</div></div>
+            <button class="switch on" data-switch="lock"></button>
+          </div>
+        </div>
+      </div>
+      <div class="win-foot"><span class="grow"></span><kbd>Esc</kbd> 닫기 · <kbd>↑</kbd><kbd>↓</kbd> 범주 · <kbd>Tab</kbd> 항목</div>
+    </section>
+
+    <!-- C안 -->
+    <section class="win hide" id="C" role="dialog" aria-label="설정">
+      <div class="win-head"><span class="win-title">설정</span><span class="win-sub">바꾸면 바로 적용</span><button class="x" aria-label="닫기">×</button></div>
+      <div class="grid">
+        <div class="card wide">
+          <div class="card-head"><span class="name">글꼴</span><select class="pick" data-font></select></div>
+          <div class="desc">설치된 글꼴 전체. 고정폭이 아니면 표 정렬과 위아래 줄 커서가 어긋남</div>
+          <div data-font-warn class="warnline" hidden>고정폭 글꼴이 아님</div>
+          <div class="sample" data-sample></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="name">글자 크기</span><button class="reset" data-size="0">기본값</button></div>
+          <div class="desc"><kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>-</kbd> 와 같은 값</div>
+          <div class="ctl"><span class="step"><button data-size="-1">−</button><span data-size-val>14px</span><button data-size="1">+</button></span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="name">본문 배경 비침</span><button class="switch on" data-switch="glass"></button></div>
+          <div class="desc">켜면 뒤 창이 살짝 비침 (90%)</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="name">단어 제안</span></div>
+          <div class="desc">두 글자부터 탭 안의 낱말 제안</div>
+          <div class="ctl"><span class="hint">영어</span><button class="switch on" data-switch="en"></button><span class="hint">한글</span><button class="switch" data-switch="ko"></button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="name">탭 잠금 기능</span><button class="switch on" data-switch="lock"></button></div>
+          <div class="desc">끄면 잠긴 탭이 모두 풀리고 <kbd>Alt</kbd> <kbd>L</kbd>이 듣지 않음</div>
+          <div class="confirm" data-lock-confirm hidden>잠긴 탭 2개가 풀립니다.</div>
+        </div>
+      </div>
+      <div class="win-foot"><button class="btn" data-help>도움말 열기 <kbd>F1</kbd></button><span class="grow"></span><kbd>Esc</kbd> 닫기 · <kbd>Tab</kbd> 항목 이동</div>
+    </section>
+
+    <div class="mocknote" id="mocknote"></div>
+  </div>
+</div>
+
+<script>
+  // Fonts as the app would list them (installed fonts; whether the face is fixed width and
+  // whether 한글 is exactly twice the width of a Latin letter are measured, here written down).
+  const FONTS = [
+    ["D2Coding", true, true], ["NanumGothicCoding", true, true], ["Cascadia Mono", true, false],
+    ["Consolas", true, false], ["Malgun Gothic", false, false], ["Segoe UI", false, false],
+  ];
+  const NOTES = {
+    A: "<b>A안 한 장 목록</b>: 정보 창처럼 작은 창 하나에 범주 제목(보기·입력·탭)과 항목이 이어진다. 항목이 6개라 스크롤이 거의 없다. 항목이 늘면(SPEC-037 색상 등) 길어진다.",
+    B: "<b>B안 왼쪽 범주</b>: 도움말 창처럼 왼쪽에서 범주를 고르고 오른쪽에 그 항목만. 항목이 늘어도 자리가 있다. 지금 6개에는 창이 크고 누르는 횟수가 는다.",
+    C: "<b>C안 카드</b>: 항목마다 카드, 두 줄 격자. 한눈에 다 보이고 마우스로 쓰기 쉽다. 키보드 이동 순서가 격자라 덜 자연스럽다.",
+  };
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  let size = 14;
+  const sample = (name) =>
+    `가나다라 |\nabcdefgh |  <span class="guide">← 끝이 같으면 한글 2칸</span>\n| ab | 빌드 |`;
+
+  for (const select of $$("[data-font]")) {
+    for (const [name, mono, wide] of FONTS) {
+      const o = document.createElement("option");
+      o.value = name;
+      o.textContent = name + (mono ? (wide ? "  · 고정폭, 한글 2칸" : "  · 고정폭") : "  · 고정폭 아님");
+      select.append(o);
+    }
+    select.addEventListener("change", () => setFont(select.value));
+  }
+  function setFont(name) {
+    const [, mono] = FONTS.find((f) => f[0] === name);
+    for (const s of $$("[data-font]")) s.value = name;
+    for (const w of $$("[data-font-warn]")) w.hidden = mono;
+    for (const s of $$("[data-sample]")) { s.innerHTML = sample(name); s.style.fontFamily = `"${name}", monospace`; s.style.fontSize = size + "px"; }
+    document.querySelector(".appbody").style.fontFamily = `"${name}", monospace`;
+  }
+  for (const b of $$("[data-size]")) b.addEventListener("click", () => {
+    const d = Number(b.dataset.size);
+    size = d === 0 ? 14 : Math.max(8, Math.min(32, size + d));
+    for (const v of $$("[data-size-val]")) v.textContent = size + "px";
+    for (const s of $$("[data-sample]")) s.style.fontSize = size + "px";
+    document.querySelector(".appbody").style.fontSize = size + "px";
+  });
+  const state = { glass: true, en: true, ko: false, lock: true };
+  for (const s of $$("[data-switch]")) s.addEventListener("click", () => {
+    const key = s.dataset.switch;
+    state[key] = !state[key];
+    for (const t of $$(`[data-switch="${key}"]`)) t.classList.toggle("on", state[key]);
+    if (key === "lock") {
+      for (const c of $$("[data-lock-confirm]")) c.hidden = state.lock;
+      document.getElementById("lockBtn").classList.toggle("off", !state.lock);
+      document.getElementById("lockNote").hidden = state.lock;
+    }
+    if (key === "glass") document.querySelector(".appwin").style.background = state.glass ? "var(--bg-editor)" : "#1e1e1e";
+  });
+  for (const b of $$("#B nav [data-pane]")) b.addEventListener("click", () => {
+    for (const x of $$("#B nav [data-pane]")) x.classList.toggle("on", x === b);
+    for (const p of $$("#B [data-pane-body]")) p.hidden = p.dataset.paneBody !== b.dataset.pane;
+  });
+  for (const b of $$(".mockbar [data-show]")) b.addEventListener("click", () => {
+    for (const x of $$(".mockbar [data-show]")) x.classList.toggle("on", x === b);
+    for (const w of $$(".win")) w.classList.toggle("hide", w.id !== b.dataset.show);
+    document.getElementById("mocknote").innerHTML = NOTES[b.dataset.show];
+  });
+  document.getElementById("modeBtn").addEventListener("click", (e) => {
+    const link = document.body.classList.toggle("link");
+    document.documentElement.style.setProperty("--mode", link ? "var(--link)" : "var(--accent)");
+    document.documentElement.style.setProperty("--mode-edge", link ? "var(--link-edge)" : "var(--accent-edge)");
+    e.target.textContent = link ? "메모 탭에서 보기 (파랑)" : "링크 탭에서 보기 (초록)";
+  });
+  setFont("D2Coding");
+  document.getElementById("mocknote").innerHTML = NOTES.A;
+  // settings-ui-mock.html#B opens with B안.
+  document.querySelector(`.mockbar [data-show="${location.hash.slice(1)}"]`)?.click();
+</script>
+</body>
+</html>

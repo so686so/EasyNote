@@ -2,7 +2,8 @@
 :root {
   --bg-editor: #1e1e1e;
   /* SPEC-020: the text area lets the windows behind show through a little. */
-  --bg-editor-surface: rgb(30 30 30 / 90%);
+  /* SPEC-025: --glass-alpha is 100% when the see-through background is switched off. */
+  --bg-editor-surface: rgb(30 30 30 / var(--glass-alpha, 90%));
   --bg-panel: #252526;
   /* Must stay translucent: the selection is drawn behind the line and would be hidden. */
   --bg-active-line: rgb(255 255 255 / 5%);
@@ -68,6 +69,8 @@
   --scrollbar-thumb: #4f4f4f;
 
   --font-mono: "D2Coding", "Cascadia Mono", Consolas, "Malgun Gothic", monospace;
+  /* SPEC-025 3.4: the text and its line numbers; the chosen font goes in front. */
+  --font-editor: var(--font-mono);
   --font-ui: "Segoe UI", "Malgun Gothic", sans-serif;
   --font-size-editor: 14px;
   --statusbar-height: 22px;
@@ -397,6 +400,13 @@ body {
   opacity: 1;
   border-color: var(--mode-edge);
   color: var(--mode-edge);
+}
+/* SPEC-025 3.5: tab lock switched off in the settings. The button stays where it is, faint;
+   a press says why it does nothing. */
+.lock-button.lock-disabled,
+.lock-button.lock-disabled:hover {
+  opacity: 0.18;
+  cursor: default;
 }
 
 /* Find / replace / go to line (SPEC-015): a small box over the top right of the text.

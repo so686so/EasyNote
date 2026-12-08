@@ -117,6 +117,8 @@ export interface Tabs {
   /** Tab lock (SPEC-031) of the tab shown in the editor. */
   isActiveProtected(): boolean;
   setActiveProtected(on: boolean): void;
+  /** Unlocks every tab (SPEC-025 3.5: tab lock switched off); how many were locked. */
+  unprotectAll(): number;
   /** True while a tab name is being edited. */
   isRenaming(): boolean;
   /** Moves to the neighbouring tab. Without `wrap` it stops at both ends. */
@@ -559,6 +561,24 @@ export function createTabs(options: TabsOptions): Tabs {
     setActiveProtected(on) {
       editor.setProtected(on);
       render(active);
+    },
+    unprotectAll() {
+      let count = 0;
+      tabs.forEach((tab, id) => {
+        if (id === active) {
+          if (view.state.readOnly) {
+            editor.setProtected(false);
+            count++;
+          }
+        } else if (tab.state.readOnly) {
+          tab.state = editor.protectState(tab.state, false);
+          count++;
+        }
+        // The memo kept behind a link comes back unlocked as well.
+        if (tab.memo?.state.readOnly) tab.memo.state = editor.protectState(tab.memo.state, false);
+        render(id);
+      });
+      return count;
     },
     isRenaming: () => !!renaming,
     step,

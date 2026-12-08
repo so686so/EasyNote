@@ -1,0 +1,298 @@
+/* SPEC-025: the settings window (mock B, categories on the left). Loaded with its code. */
+.st-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgb(0 0 0 / 30%);
+  opacity: 0;
+  transition: opacity var(--motion-slide) ease;
+}
+.st-backdrop.st-shown {
+  opacity: 1;
+}
+.st-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 90%);
+  height: min(500px, 90%);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
+  color: var(--fg-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+  transform: translateY(12px);
+  transition: transform var(--motion-slide) ease;
+}
+.st-shown .st-panel {
+  transform: translateY(0);
+}
+/* Low specificity, so the classes below win. */
+:where(.st-panel) button,
+:where(.st-panel) select {
+  font: inherit;
+  color: inherit;
+}
+.st-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.st-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.st-sub,
+.st-desc {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.st-close {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.st-close:hover {
+  background: rgb(255 255 255 / 10%);
+  color: var(--fg-text);
+}
+.st-split {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.st-nav {
+  display: flex;
+  flex: 0 0 170px;
+  flex-direction: column;
+  padding: 8px 0;
+  border-right: 1px solid var(--border);
+  background: rgb(255 255 255 / 2%);
+}
+.st-cat {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.st-cat:hover {
+  background: rgb(255 255 255 / 5%);
+}
+.st-cat.st-on {
+  background: color-mix(in srgb, var(--mode) 30%, transparent);
+  color: var(--fg-text);
+  box-shadow: inset 2px 0 var(--mode-edge);
+}
+.st-help {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.st-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 14px 18px;
+  overflow: auto;
+}
+.st-pane-title {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+}
+.st-row.st-top {
+  align-items: flex-start;
+}
+.st-row + .st-row {
+  border-top: 1px solid rgb(255 255 255 / 5%);
+}
+.st-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.st-warn {
+  margin-top: 4px;
+  color: var(--warning-edge);
+  font-size: 12px;
+}
+.st-warn[hidden],
+.st-desc[hidden] {
+  display: none;
+}
+/* 3.4: the chosen font on a 한글 line over an English line; the bars line up when 한글 takes
+   two columns. */
+.st-sample {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-editor);
+  color: var(--fg-text);
+  line-height: 1.5;
+  white-space: pre;
+}
+.st-guide {
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+.st-pick {
+  width: 260px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #2d2d30;
+}
+.st-pick option {
+  background: var(--bg-panel);
+}
+.st-step {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.st-step button {
+  width: 28px;
+  height: 26px;
+  border: 0;
+  background: #2d2d30;
+  cursor: pointer;
+}
+.st-step button:hover {
+  background: #3a3a3d;
+}
+.st-size {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.st-reset {
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font-size: 12px;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.st-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #4a4a4a;
+  cursor: pointer;
+  transition: background var(--motion-slide) ease;
+}
+.st-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ddd;
+  transition: transform var(--motion-slide) ease;
+}
+.st-switch.st-on {
+  background: var(--mode);
+}
+.st-switch.st-on::after {
+  background: #fff;
+  transform: translateX(16px);
+}
+.st-panel button:focus-visible,
+.st-panel select:focus-visible {
+  outline: 1px solid var(--mode-edge);
+  outline-offset: 2px;
+}
+.st-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+/* 3.2: the keys on the left, 취소 and 확인 on the right. */
+.st-keys {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.st-button {
+  min-width: 64px;
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #2d2d30;
+  cursor: pointer;
+}
+.st-button:hover {
+  border-color: var(--mode-edge);
+}
+.st-button.st-ok {
+  border-color: var(--mode);
+  background: var(--mode);
+  color: #fff;
+}
+.st-button.st-ok:hover {
+  border-color: var(--mode-edge);
+}
+.st-foot kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid #555;
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: #333;
+  color: #e6e6e6;
+  font: 11px/16px var(--font-mono);
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-backdrop,
+  .st-panel,
+  .st-switch,
+  .st-switch::after {
+    transition: none;
+  }
+}
