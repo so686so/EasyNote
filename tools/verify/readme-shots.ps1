@@ -154,6 +154,14 @@ Set-Mode "off"; Start-Sleep -Milliseconds 4500; Shot "syntax-none.png"
 Set-Mode "markdown"
 }
 
+# 1b. The help window (SPEC-013): F1, the second card (줄 옮기기) opened with its picture.
+if (Want "help") {
+Park 860 600; Away
+Send-Keys "{F1}" 900; Send-Keys "{TAB}" 300; Send-Keys "{DOWN}" 300; Send-Keys "{ENTER}" 1800
+Shot "screenshot-help.png"
+Send-Keys "{ESC}" 500
+}
+
 # 2. The always-on-top pin (right end of the tab bar).
 Park 640 440; $c = Client; $W = $c.W
 if (Want "pin") {

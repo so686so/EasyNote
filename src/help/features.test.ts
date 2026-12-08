@@ -3,7 +3,7 @@ import featureMap from "../../docs/FEATURES.md?raw";
 import shotPlan from "../../docs/HELP-SHOTS.md?raw";
 import { SHORTCUT_HINTS } from "../editor/keymap";
 import { SYSTEM_COMMANDS } from "../palette/system";
-import { CATEGORIES, copyText, countOf, FEATURES, keyGroupOf, keyGroupsOf, SHOTS, treeOf } from "./features";
+import { CATEGORIES, countOf, FEATURES, keyGroupOf, keyGroupsOf, SHOTS, treeOf } from "./features";
 import sizes from "./gifs/sizes.json";
 
 const allKeys = new Set(FEATURES.flatMap((f) => f.keys));
@@ -109,19 +109,5 @@ describe("the capture plan docs/HELP-SHOTS.md (SPEC-013 3.7)", () => {
     expect(new Set(planned).size, "an id is defined twice").toBe(planned.length);
     const wanted = FEATURES.map((f) => f.id).filter((id) => !SHOTS[id]?.later);
     expect([...planned].sort()).toEqual([...wanted].sort());
-  });
-});
-
-describe("copying a card (SPEC-013 3.6, temporary)", () => {
-  it("writes the id, place, keys, texts and key groups, and only the name of the picture", () => {
-    const text = copyText(FEATURES.find((f) => f.id === "line.newLine")!);
-    expect(text.split("\n")).toEqual([
-      "[line.newLine] 텍스트 편집 › 줄 다루기",
-      "새 줄 열기 — Ctrl+Enter, Ctrl+Shift+Enter",
-      "요약: 커서 줄 아래에 빈 줄 추가 (Shift: 위)",
-      "상세: 줄 가운데에서도 줄을 나누지 않음.",
-      "단축키 묶음: Ctrl, Ctrl+Shift",
-      "그림: line.newLine.gif",
-    ]);
   });
 });

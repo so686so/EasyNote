@@ -30,7 +30,7 @@
 | [SPEC-010](SPEC-010-select-next-occurrence.md) | 선택 영역 다음 일치 항목 추가 선택 (`Ctrl+D`) | REQ-10 | Done | 0 | 000 |
 | [SPEC-011](SPEC-011-fixed-tabs.md) | 고정 탭 5개, 탭 전환 (`Ctrl+Tab`), 내용 미리보기 탭 이름 | REQ-11, 23 | Done | 0 | 000 |
 | SPEC-012 | 화면 좌우 2분할 (탭을 에디터에 끌어다 놓기, 분할 탭 목록) | REQ-12 | 미작성 | — | 011, 018 |
-| [SPEC-013](SPEC-013-help.md) | 도움말 (`F1`, `> help`): 기능별·단축키별 두 묶기(모든 단계에 항목 수), 왼쪽 트리 + 오른쪽 기능 카드, 기능마다 상세 설명과 잘라낸 움직이는 그림. 기능 목록 한 곳(`src/help/features.ts`) | REQ-13 | In Progress | — | 040, 041, 042, 043, 045 |
+| [SPEC-013](SPEC-013-help.md) | 도움말 (`F1`, `> help`): 기능별·단축키별 두 묶기(모든 단계에 항목 수), 왼쪽 트리 + 오른쪽 기능 카드, 기능마다 상세 설명과 잘라낸 움직이는 그림. 기능 목록 한 곳(`src/help/features.ts`) | REQ-13 | Done | — | 040, 041, 042, 043, 045 |
 | [SPEC-014](SPEC-014-session-restore.md) | 세션 복원 (탭 내용 자동 보존, `Ctrl+S` 즉시 저장, 실패 시 주황색 하단 바) | REQ-14, 35, 36 | Done | 1 | 011 |
 | [SPEC-015](SPEC-015-find-replace.md) | 찾기 (`Ctrl+F`), 바꾸기 (찾기 창의 펼치기 버튼이나 `Alt+↓`), 줄 번호로 이동 (`Ctrl+G`) | REQ-15, 56 | Done | 1 | 000 |
 | [SPEC-016](SPEC-016-list-continuation.md) | 목록 자동 이어쓰기 | REQ-21 | Done | 0 | 000, 029 |

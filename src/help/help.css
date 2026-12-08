@@ -186,6 +186,9 @@
   padding: 10px 14px 16px;
   overflow-y: auto;
   overflow-anchor: none;
+  /* 3.2 (6): the room of the scroll bar is kept, so the keys do not move sideways when an
+     opened card makes the list scroll. */
+  scrollbar-gutter: stable;
 }
 .hw-crumb {
   margin-bottom: 6px;

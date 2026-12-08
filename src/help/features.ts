@@ -245,16 +245,3 @@ export function treeOf(axis: Axis, features: Feature[] = FEATURES): Branch[] {
 
 /** Different features under a level 1 (one feature may be in several of its kids). */
 export const countOf = (branch: Branch) => new Set(branch.kids.flatMap((kid) => kid.items.map((f) => f.id))).size;
-
-/** SPEC-013 3.6 (temporary): the text a right click on a card copies. */
-export function copyText(feature: Feature): string {
-  const c = CATEGORIES[feature.cat];
-  return [
-    `[${feature.id}] ${c.name} › ${c.groups[feature.group]}`,
-    `${feature.name} — ${feature.keys.length ? feature.keys.join(", ") : "저절로"}`,
-    `요약: ${feature.summary}`,
-    `상세: ${feature.detail}`,
-    `단축키 묶음: ${keyGroupsOf(feature).join(", ")}`,
-    `그림: ${feature.id}.gif`,
-  ].join("\n");
-}

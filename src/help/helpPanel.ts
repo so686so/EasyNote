@@ -2,12 +2,10 @@
 // features on the right; a card opens in place (only that card changes, so nothing jumps).
 // Loaded on the first F1 or `> help`; a picture is read when its card is opened.
 import "./help.css";
-import type { Toaster } from "../toast/toast";
 import {
   type Axis,
   type Branch,
   CATEGORIES,
-  copyText,
   countOf,
   type Feature,
   FEATURES,
@@ -77,7 +75,7 @@ function keysNode(feature: Feature, only: string | null): HTMLElement {
   return row;
 }
 
-export function createHelpPanel(host: HTMLElement, toaster: Toaster, focusBack: () => void): HelpPanel {
+export function createHelpPanel(host: HTMLElement, focusBack: () => void): HelpPanel {
   // SPEC-013 3.2 (7): kept while the app runs, so that the help opens where it was left.
   const state = { axis: "func" as Axis, l1: 0, l2: -1, expanded: true, open: new Set<string>(), treeTop: 0, mainTop: 0 };
   let backdrop: HTMLElement | undefined;
@@ -358,17 +356,6 @@ export function createHelpPanel(host: HTMLElement, toaster: Toaster, focusBack: 
     });
     main.addEventListener("focusin", (event) => {
       lastCard = (event.target as HTMLElement).closest<HTMLElement>(".hw-card")?.dataset.id ?? lastCard;
-    });
-    // SPEC-013 3.6 (temporary): a right click copies the text of the feature.
-    main.addEventListener("contextmenu", (event) => {
-      const card = (event.target as HTMLElement).closest<HTMLElement>(".hw-card");
-      const feature = card && FEATURES.find((f) => f.id === card.dataset.id);
-      if (!feature) return;
-      event.preventDefault();
-      navigator.clipboard.writeText(copyText(feature)).then(
-        () => toaster.show("기능 설명을 복사했습니다", { key: "help" }),
-        () => toaster.show("복사하지 못했습니다", { warn: true, key: "help" }),
-      );
     });
     root.addEventListener("keydown", onKey);
 

@@ -778,7 +778,7 @@ async function start() {
   // SPEC-013: the help window, loaded on the first F1 or `> help`.
   let help: HelpPanel | undefined;
   const toggleHelp = async () => {
-    help ??= (await import("./help/helpPanel")).createHelpPanel(editorHost, toaster, () => editor.view.focus());
+    help ??= (await import("./help/helpPanel")).createHelpPanel(editorHost, () => editor.view.focus());
     about?.close();
     help.toggle();
   };
