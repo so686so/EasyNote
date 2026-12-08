@@ -276,16 +276,31 @@ type Region = Block | Table;
 
 const FENCE_LINE = /^\s*(`{3,}|~{3,})(.*)$/;
 
+// A table's delimiter row (GFM): cells of dashes with optional colons, at least one `|`.
+const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
 /**
- * Blocks between lines `from` and `limit`, found by their fences, opened at or before `to`.
- * Used inside a markdown block that a separator line opened (3.2: a separator ends with its
- * own line, so `~~~~~~~~` opens no block), where the tree sees only code.
+ * Blocks and tables between lines `from` and `limit`, opened at or before `to`. Used inside a
+ * markdown block that a separator line opened (3.2: a separator ends with its own line, so
+ * `~~~~~~~~` opens no block), where the tree sees only code. A block is found by its fences; a
+ * table by a row with `|` followed by a delimiter row, running to a blank line or a line
+ * without `|`.
  */
-function scanBlocks(state: EditorState, from: number, to: number, limit: number, rules: CustomRules): Block[] {
+function scanRegions(state: EditorState, from: number, to: number, limit: number, rules: CustomRules): Region[] {
   const doc = state.doc;
-  const out: Block[] = [];
+  const out: Region[] = [];
   for (let n = from; n <= Math.min(to, limit); n++) {
     const text = doc.line(n).text;
+    if (n < limit && text.includes("|")) {
+      const next = doc.line(n + 1).text;
+      if (next.includes("|") && TABLE_DELIMITER.test(next)) {
+        let last = n + 1;
+        while (last < limit && doc.line(last + 1).text.includes("|") && doc.line(last + 1).text.trim()) last++;
+        out.push({ kind: "table", first: n, last });
+        n = last;
+        continue;
+      }
+    }
     const open = FENCE_LINE.exec(text);
     if (!open || separatorOf(text, rules) || (open[1][0] === "`" && open[2].includes("`"))) continue;
     let close = 0;
@@ -316,7 +331,7 @@ export function paintRange(state: EditorState, from: number, to: number, rules: 
         regions.push({ kind: "table", first: first.number, last: last.number });
       } else if (separatorOf(first.text, rules)) {
         // A run of ~ is a separator line, not a fence: what the tree took for its code is text.
-        regions.push(...scanBlocks(state, first.number + 1, toLine, last.number, rules));
+        regions.push(...scanRegions(state, first.number + 1, toLine, last.number, rules));
       } else {
         const fence = FENCE_LINE.exec(first.text);
         const closes = last.number > first.number && FENCE_LINE.test(last.text) && !FENCE_LINE.exec(last.text)![2].trim();

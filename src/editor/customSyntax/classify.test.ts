@@ -45,6 +45,15 @@ describe("separators (SPEC-037 3.2 rank 3, AC-2)", () => {
     expect(doc("~~~~~~~~\n```\n제목\n---\n본문\n```")).toEqual([
       ["~~~~~~~~", "cs-sep-tilde"], ["```", "cs-blk-fence"], ["제목", "cs-blk-title"], ["---", "cs-blk-sep"], ["본문", "cs-blk-body"], ["```", "cs-blk-fence"],
     ]);
+    // A table after it is still a table, up to a blank line (2026-12-09: the header lost its colour).
+    expect(doc("~~~~~~~~\n| 이름 | 값 |\n|---|---|\n| a | 1 |\n\n| b |")).toEqual([
+      ["~~~~~~~~", "cs-sep-tilde"], ["|", "cs-tbl-mark"], ["이름", "cs-tbl-head"], ["|", "cs-tbl-mark"], ["값", "cs-tbl-head"], ["|", "cs-tbl-mark"],
+      ["|---|---|", "cs-tbl-mark"], ["|", "cs-tbl-mark"], ["|", "cs-tbl-mark"], ["1", "cs-num"], ["|", "cs-tbl-mark"],
+    ]);
+    // Between two separators as well; a row over a lone --- is no table (--- is short of 5).
+    expect(doc("~~~~~~~~\na | b\n---\n~~~~~~~~\n| x |\n|:-:|")).toEqual([
+      ["~~~~~~~~", "cs-sep-tilde"], ["~~~~~~~~", "cs-sep-tilde"], ["|", "cs-tbl-mark"], ["x", "cs-tbl-head"], ["|", "cs-tbl-mark"], ["|:-:|", "cs-tbl-mark"],
+    ]);
     // Shorter than the minimum it is a fence, as in markdown.
     expect(doc("~~~\n@ a\n~~~")).toEqual([["~~~", "cs-blk-fence"], ["@ a", "cs-blk-body"], ["~~~", "cs-blk-fence"]]);
   });
