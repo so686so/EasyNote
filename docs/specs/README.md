@@ -17,29 +17,29 @@
 
 | ID | 기능 | 요구 사항 | 상태 | 남은 확인 | 의존 |
 | --- | --- | --- | --- | --- | --- |
-| [SPEC-000](SPEC-000-app-shell.md) | 앱 골격: 창, 에디터, 하단 바, 어두운 테마 (파일 입출력 없음) | REQ-00, 18 | Done | 1 | — |
+| [SPEC-000](SPEC-000-app-shell.md) | 앱 골격: 창, 에디터, 하단 바, 어두운 테마 (파일 입출력 없음) | REQ-00, 18 | Done | — | — |
 | [SPEC-001](SPEC-001-preview.md) | 미리보기 창 (`Ctrl+'`, EasyNote 창 왼쪽에 붙는 별도 창, markdown-it, GitHub 다크 모양), 양방향 스크롤 동기화, 옮기기·넓게 보기 버튼 | REQ-01, 20 | Done | 3 | 000 |
 | [SPEC-002](SPEC-002-paste-line-breaks.md) | 붙여넣은 텍스트의 줄바꿈 정상화 | REQ-02 | Done | 0 | 000 |
-| [SPEC-003](SPEC-003-mojibake-repair.md) | 깨진 문자 복구 (하단 바 버튼) | REQ-03 | Done | 1 | 000 |
-| [SPEC-004](SPEC-004-syntax-highlight.md) | 마크다운 구문 강조와 문법별 기본 색상, 강조 모드 버튼(None / Markdown / Custom Syntax), `#RRGGBB` 색상 코드 표시 (색상 바꾸는 화면은 SPEC-025) | REQ-04, 18, 39, 43 | Done | 1 | 000, 014, 031 |
-| [SPEC-005](SPEC-005-command-palette.md) | 명령 팔레트 (`Ctrl+/`, 화면 가운데 반투명 창): 표, 링크, 이미지, 지금 시각(`now`, `date`, `time`). 링크·이미지의 `Tab` 칸 이동. 명령을 더하기 쉬운 구조 | REQ-05, 51 | Done | 5 | 000 |
-| [SPEC-006](SPEC-006-palette-calc.md) | 명령 팔레트: 사칙연산 계산 (숫자나 `(`로 시작하는 입력) | REQ-06 | Done | 1 | 005 |
+| [SPEC-003](SPEC-003-mojibake-repair.md) | 깨진 문자 복구 (하단 바 버튼) | REQ-03 | Done | — | 000 |
+| [SPEC-004](SPEC-004-syntax-highlight.md) | 마크다운 구문 강조와 문법별 기본 색상, 강조 모드 버튼(None / Markdown / Custom Syntax), `#RRGGBB` 색상 코드 표시 (색상 바꾸는 화면은 SPEC-025) | REQ-04, 18, 39, 43 | Done | — | 000, 014, 031 |
+| [SPEC-005](SPEC-005-command-palette.md) | 명령 팔레트 (`Ctrl+/`, 화면 가운데 반투명 창): 표, 링크, 이미지, 지금 시각(`now`, `date`, `time`). 링크·이미지의 `Tab` 칸 이동. 명령을 더하기 쉬운 구조 | REQ-05, 51 | Done | 1 | 000 |
+| [SPEC-006](SPEC-006-palette-calc.md) | 명령 팔레트: 사칙연산 계산 (숫자나 `(`로 시작하는 입력) | REQ-06 | Done | — | 005 |
 | [SPEC-007](SPEC-007-palette-jamo.md) | 명령 팔레트: 한글 자모 → 영문 역변환 검색 (`ㅅ뮤ㅣㄷ` → `table`) | REQ-07 | Done | 0 | 005 |
-| [SPEC-008](SPEC-008-table-align.md) | 테이블 열 자동 정렬과 `Tab` 셀 이동 | REQ-08, 16 | Done | 2 | 000, 004 |
+| [SPEC-008](SPEC-008-table-align.md) | 테이블 열 자동 정렬과 `Tab` 셀 이동 | REQ-08, 16 | Done | — | 000, 004 |
 | [SPEC-009](SPEC-009-line-editing.md) | 줄 편집 단축키 (`Ctrl+Enter`, `Alt+↑/↓`, 선택 없는 `Ctrl+C`/`Ctrl+X`), 줄 번호 영역 끌기로 줄 선택 | REQ-09, 17, 19, 40 | Done | 0 | 000 |
 | [SPEC-010](SPEC-010-select-next-occurrence.md) | 선택 영역 다음 일치 항목 추가 선택 (`Ctrl+D`) | REQ-10 | Done | 0 | 000 |
 | [SPEC-011](SPEC-011-fixed-tabs.md) | 고정 탭 5개, 탭 전환 (`Ctrl+Tab`), 내용 미리보기 탭 이름 | REQ-11, 23 | Done | 0 | 000 |
 | SPEC-012 | 화면 좌우 2분할 (탭을 에디터에 끌어다 놓기, 분할 탭 목록) | REQ-12 | 미작성 | — | 011, 018 |
 | [SPEC-013](SPEC-013-help.md) | 도움말 (`F1`, `> help`): 기능별·단축키별 두 묶기(모든 단계에 항목 수), 왼쪽 트리 + 오른쪽 기능 카드, 기능마다 상세 설명과 잘라낸 움직이는 그림. 기능 목록 한 곳(`src/help/features.ts`) | REQ-13 | Done | — | 040, 041, 042, 043, 045 |
 | [SPEC-014](SPEC-014-session-restore.md) | 세션 복원 (탭 내용 자동 보존, `Ctrl+S` 즉시 저장, 실패 시 주황색 하단 바) | REQ-14, 35, 36 | Done | 1 | 011 |
-| [SPEC-015](SPEC-015-find-replace.md) | 찾기 (`Ctrl+F`), 바꾸기 (찾기 창의 펼치기 버튼이나 `Alt+↓`), 줄 번호로 이동 (`Ctrl+G`) | REQ-15, 56 | Done | 1 | 000 |
+| [SPEC-015](SPEC-015-find-replace.md) | 찾기 (`Ctrl+F`), 바꾸기 (찾기 창의 펼치기 버튼이나 `Alt+↓`), 줄 번호로 이동 (`Ctrl+G`) | REQ-15, 56 | Done | — | 000 |
 | [SPEC-016](SPEC-016-list-continuation.md) | 목록 자동 이어쓰기 | REQ-21 | Done | 0 | 000, 029 |
-| [SPEC-017](SPEC-017-word-suggestion.md) | 단어 자동 제안 (`Tab` 반영, `Esc` 거부, 한글·영어 따로 켜기/끄기) | REQ-24 | Done | 4 | 000, 008 |
+| [SPEC-017](SPEC-017-word-suggestion.md) | 단어 자동 제안 (`Tab` 반영, `Esc` 거부, 한글·영어 따로 켜기/끄기) | REQ-24 | Done | 2 | 000, 008 |
 | [SPEC-018](SPEC-018-tab-bar.md) | 탭 바 확장: 탭이 창 너비를 채움, 끌어다 놓아 순서 변경, 휠로 탭 전환 | REQ-26, 27, 34 | Done | 0 | 011, 014 |
 | [SPEC-019](SPEC-019-font-size.md) | 글자 크기 조절 (`Ctrl++`, `Ctrl+-`, `Ctrl+0`) | REQ-25 | Done | 0 | 000, 014 |
 | [SPEC-020](SPEC-020-window-controls.md) | 창 제어: 항상 맨 위 (핀 버튼, 단축키), 본문 배경 불투명도 90% 고정 | REQ-28, 29 | Done | — | 011, 014 |
 | [SPEC-021](SPEC-021-path-ctrl-click.md) | 경로·주소 `Ctrl+클릭`: 종류를 알아보고 선택지 팝업(`웹으로 열기` / `폴더 열기` / `취소`). 로컬은 탐색기에서 위치만 (실행하지 않는다) | REQ-31 | Done | 0 | 001, 022, 038, 044 |
-| [SPEC-022](SPEC-022-line-marks-pins.md) | 줄 표시 (줄 번호 더블 클릭: 배경 강조와 스크롤 바 표시), 줄 고정 (`Ctrl+M`, 줄 번호 우클릭의 선택지 팝업, `Ctrl+PageUp/PageDown`), 줄 표시 `Ctrl+H`, 공통 선택지 팝업 | REQ-32, 41, 64 | Done | 2 | 009, 011, 014 |
+| [SPEC-022](SPEC-022-line-marks-pins.md) | 줄 표시 (줄 번호 더블 클릭: 배경 강조와 스크롤 바 표시), 줄 고정 (`Ctrl+M`, 줄 번호 우클릭의 선택지 팝업, `Ctrl+PageUp/PageDown`), 줄 표시 `Ctrl+H`, 공통 선택지 팝업 | REQ-32, 41, 64 | Done | 1 | 009, 011, 014 |
 | SPEC-023 | 탭 간 내용 비교 (`Ctrl+Alt+C`). 차후, 가능하다면 | REQ-30 | 미작성 | — | 011 |
 | [SPEC-024](SPEC-024-section-folding.md) | 구역 접기/펼치기 (`---`, `===`, `***` 기준) | REQ-33 | Done | 0 | 000, 022 |
 | [SPEC-025](SPEC-025-settings.md) | 설정 창 (`Esc`, `> setting`, 확인·취소), 목업 B안(왼쪽 범주): 글꼴(설치된 글꼴 전체), 글자 크기, 본문 배경 비침 켜기/끄기, 단어 제안 영어·한글 켜기/끄기, 탭 잠금 기능 켜기/끄기, 도움말 버튼. 구문별 색상은 다음 스펙 | REQ-37, 42, 60 | Done | 3 | 004, 013, 019, 031 |
@@ -49,24 +49,24 @@
 | [SPEC-029](SPEC-029-markdown-wrap.md) | 마크다운 감싸기 (`Ctrl+B`, `Ctrl+I`, `` Ctrl+` ``), 선택한 채 기호 입력으로 감싸기, 체크박스 토글 | REQ-48, 49, 50 | Done | 0 | 000, 010 |
 | [SPEC-030](SPEC-030-trailing-whitespace.md) | 줄 끝 공백: 붉은 반투명 표시, `Ctrl+S` 때 제거 | REQ-52 | Done | 0 | 014 |
 | [SPEC-031](SPEC-031-tab-lock.md) | 탭 잠금 (에디터 오른쪽 아래 자물쇠 버튼, `Alt+L`(SPEC-043부터), 잠긴 탭은 수정 불가) | REQ-53 | Done | 0 | 011, 014, 015 |
-| [SPEC-032](SPEC-032-search-all-tabs.md) | 전체 탭 검색 (`Ctrl+Shift+F`, 왼쪽 사이드바, 결과를 누르면 그 탭으로 이동) | REQ-55 | Done | 1 | 011, 015, 033 |
+| [SPEC-032](SPEC-032-search-all-tabs.md) | 전체 탭 검색 (`Ctrl+Shift+F`, 왼쪽 사이드바, 결과를 누르면 그 탭으로 이동) | REQ-55 | Done | — | 011, 015, 033 |
 | [SPEC-033](SPEC-033-location-history.md) | 이전/다음 위치로 이동 (`Alt+←/→`, 탭을 넘나듦) | REQ-57 | Done | 0 | 011, 015 |
 | [SPEC-034](SPEC-034-code-block-languages.md) | 코드 블록(`` ``` ``) 안의 언어별 구문 강조 (18개 언어, 지연 로드) | REQ-59 | Done | — | 004 |
 | SPEC-035 | ~~에디터 안 서식 표시~~ (2026-12-03 커스텀 강조 SPEC-037에 합치기로 했다가 2026-12-08 REQ-61과 함께 없앴다. 번호는 다시 쓰지 않는다) | ~~REQ-61~~ | Dropped | — | — |
-| [SPEC-036](SPEC-036-find-emphasis.md) | 찾기 창의 마크다운 강조 찾기 버튼 (굵게, 기울임만 찾기) | REQ-62 | Done | 1 | 004, 015 |
+| [SPEC-036](SPEC-036-find-emphasis.md) | 찾기 창의 마크다운 강조 찾기 버튼 (굵게, 기울임만 찾기) | REQ-62 | Done | — | 004, 015 |
 | [SPEC-037](SPEC-037-custom-syntax.md) | 커스텀 구문 강조 (`Custom Syntax`): 가름선, 1·2칸 접두 기호, 체크박스, 헥스값, 감싸기, 블록, 표, 숫자. 설정 창 `색상`을 공용(코드)·Markdown·Custom 하위 범주로 | REQ-63 | Done | — | 004, 025, 034, 050 |
 | [SPEC-038](SPEC-038-file-link.md) | 파일 링크: 탭을 파일과 연동 (`Ctrl+O`, 오른쪽 아래 링크 버튼), 링크해서 열기 / 내용만 가져오기, 초록색과 사슬 아이콘, `Ctrl+S`로만 파일에 저장, 링크 해제와 다른 파일로 링크, 버튼 2x2 배치 | REQ-65, 67, 68 | Done | 0 | 011, 014, 022, 031 |
-| [SPEC-039](SPEC-039-file-drop.md) | 파일을 창에 끌어다 놓아 열기 (링크해서 열기 / 내용만 가져오기), 끄는 동안의 놓기 안내 | REQ-66, 67 | Done | 2 | 038, 022, 045 |
-| [SPEC-040](SPEC-040-system-commands.md) | 명령창 확대: 여는 키 추가(`Ctrl+Shift+P`), `>`로 시작하는 시스템 명령 (줄 표시·고정, 링크, 미리보기, 강조 모드, 잠금 등) | REQ-69 | Done | 2 | 005, 022, 038 |
-| [SPEC-041](SPEC-041-about-patch-log.md) | 정보(about)와 변경 기록(patch log) 보기, 명령창의 `> about`, `> show patch log` | REQ-70 | Done | 1 | 040 |
-| [SPEC-042](SPEC-042-mode-color.md) | 모드 색: 보고 있는 탭이 메모면 파랑, 링크면 초록으로 강조색을 통일 (토스트, 하단 바, 탭 선, 사슬, 버튼, 팝업 테두리, 핀) | REQ-71 | Done | 2 | 018, 020, 022, 038 |
+| [SPEC-039](SPEC-039-file-drop.md) | 파일을 창에 끌어다 놓아 열기 (링크해서 열기 / 내용만 가져오기), 끄는 동안의 놓기 안내 | REQ-66, 67 | Done | — | 038, 022, 045 |
+| [SPEC-040](SPEC-040-system-commands.md) | 명령창 확대: 여는 키 추가(`Ctrl+Shift+P`), `>`로 시작하는 시스템 명령 (줄 표시·고정, 링크, 미리보기, 강조 모드, 잠금 등) | REQ-69 | Done | — | 005, 022, 038 |
+| [SPEC-041](SPEC-041-about-patch-log.md) | 정보(about)와 변경 기록(patch log) 보기, 명령창의 `> about`, `> show patch log` | REQ-70 | Done | — | 040 |
+| [SPEC-042](SPEC-042-mode-color.md) | 모드 색: 보고 있는 탭이 메모면 파랑, 링크면 초록으로 강조색을 통일 (토스트, 하단 바, 탭 선, 사슬, 버튼, 팝업 테두리, 핀) | REQ-71 | Done | — | 018, 020, 022, 038 |
 | [SPEC-043](SPEC-043-shortcut-hints.md) | 단축키 재배치(잠금 `Alt+L`, 링크 `Ctrl+L`, 강조 모드 `Alt+'`, 문자 복구 `Alt+R`, 항상 맨 위 `Ctrl+P`), 링크와 강조 모드 버튼 자리 바꾸기, Ctrl/Alt를 누르고 있을 때의 단축키 안내 | REQ-72, 73 | Done | 0 | 003, 004, 020, 022, 031, 038 |
-| [SPEC-044](SPEC-044-radial-bar.md) | 원형 행동바: Ctrl을 누르고 있으면 마우스 둘레에 뜨는 도넛 메뉴 (맨 위로, 분할, 맨 아래로, 미리보기) | REQ-74 | Done | 2 | 001, 012, 033, 043 |
+| [SPEC-044](SPEC-044-radial-bar.md) | 원형 행동바: Ctrl을 누르고 있으면 마우스 둘레에 뜨는 도넛 메뉴 (맨 위로, 분할, 맨 아래로, 미리보기) | REQ-74 | Done | 1 | 001, 012, 033, 043 |
 | [SPEC-045](SPEC-045-instant-help.md) | 버튼 즉석 도움말: 오른쪽 아래 버튼과 하단 바의 문자 복구·줄바꿈 버튼 위에 마우스를 1초 멈추면 본문을 모드 색으로 덮고 설명 상자를 띄운다 | REQ-75 | Done | 6 | 042, 044 |
 | [SPEC-046](SPEC-046-alt-radial-bar.md) | Alt 원형 행동바: Alt를 누르고 있으면 뜨는 도넛 (위쪽 반 파일 링크, 아래쪽 반 탭 잠금) | REQ-76 | Done | 0 | 031, 038, 044 |
 | [SPEC-047](SPEC-047-add-cursor-vertical.md) | 위아래 줄에 커서 추가 (`Ctrl+Alt+↑/↓`, 같은 열·줄 끝 따라가기). 고정 줄 이동은 `Ctrl+PageUp/PageDown`으로 옮긴다 | REQ-78, REQ-32 | Done | 0 | 010, 022, 043 |
 | [SPEC-049](SPEC-049-recent-link-picker.md) | 최근 링크 파일 선택 창: `Ctrl+O`·링크 버튼에서 파일 창 전에 최근 링크 파일 5개와 미리보기, `다른 파일 선택하기`, 링크를 취소하면 알림 | REQ-79 | Done | — | 038, 046, 013 |
-| [SPEC-050](SPEC-050-syntax-colors.md) | 구문별 색상 설정: 설정 창의 `색상` 범주, 마크다운 7색과 코드 블록 10색 | REQ-37, REQ-04 | Done | 1 | 004, 025, 034 |
+| [SPEC-050](SPEC-050-syntax-colors.md) | 구문별 색상 설정: 설정 창의 `색상` 범주, 마크다운 7색과 코드 블록 10색 | REQ-37, REQ-04 | Done | — | 004, 025, 034 |
 
 ## 스펙 간 충돌 지점
 

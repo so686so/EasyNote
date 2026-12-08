@@ -5,7 +5,7 @@
 | 상태 | Done (2026-12-06 사용자 확인. AC-10의 창 표시 시간과 대기 메모리는 그때 미실행이었고, 2026-12-07 회사 PC의 `perf-idle.ps1`로 쟀다: 8절의 회사 PC 확인) |
 | 요구 사항 | REQ-70 ([REQUIREMENTS.md](../REQUIREMENTS.md)) |
 | 작성일 | 2026-12-04 |
-| 최종 수정일 | 2026-12-07 |
+| 최종 수정일 | 2026-12-09 (남은 확인 실행) |
 | 의존 스펙 | SPEC-040 (명령창의 시스템 명령) |
 
 ## 1. 목적
@@ -130,6 +130,7 @@
 | AC-3 | `about.ps1` 화면 `a4-log`, `a5-log-scrolled` (`> patch`로 실행, `지금 버전`, PageDown 스크롤), `system.test.ts` (`> 변경`) | 통과 | 2026-12-05 |
 | AC-4 | `about.ps1` 화면 `a3-log-from-about` | 통과 | 2026-12-05 |
 | AC-5 | `about.ps1` "Esc closes, the focus is in the text", "a press outside closes". 닫기 버튼(×)은 같은 함수를 부르는 코드 확인만 | 통과 (× 누르기는 화면 미실행) | 2026-12-05 |
+| AC-5 (2026-12-09 남은 확인) | `remaining-editor`: 변경 기록 창의 × → 닫히고 친 글자가 본문에 들어감, 글은 그대로 | 통과 | 2026-12-09 |
 | AC-6 | `about.ps1` 화면 `a7-locked-list`(흐리지 않다), `a8-locked-about`, `a9-locked-log` | 통과 | 2026-12-05 |
 | AC-7 | `about.ps1` (떠 있는 동안 친 `zz`가 본문에 없다, `Ctrl+P`가 듣지 않는다, 명령창 키는 창을 닫고 명령창을 연다) | 통과 | 2026-12-05 |
 | AC-8 | `changelog.test.ts` 4개 | 통과 | 2026-12-04 |

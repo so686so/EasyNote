@@ -411,6 +411,57 @@ mod tests {
         assert!(links.check("D:\\n.md").is_ok());
     }
 
+    /// SPEC-039 AC-11: after a drop allowed one file, a path the page makes up is refused,
+    /// also one that names the same file another way, and reading and writing it fail.
+    #[test]
+    fn a_dropped_file_opens_no_other_path() {
+        let dir = temp_dir();
+        let dropped = dir.join("dropped.md");
+        let other = dir.join("other.md");
+        fs::write(&dropped, "a").unwrap();
+        fs::write(&other, "secret").unwrap();
+        let links = Links::default();
+        links.allow(&dropped);
+        let text = |path: &Path| path.to_string_lossy().into_owned();
+        assert!(links.check(&text(&dropped)).is_ok());
+        // `.` parts and `/` for `\` are the same path when paths are compared: still the dropped file.
+        assert!(links.check(&text(&dir.join(".").join("dropped.md"))).is_ok());
+        assert!(links.check(&text(&dropped).replace('\\', "/")).is_ok());
+        for made_up in [
+            text(&other),
+            text(&dir.join("sub").join("..").join("dropped.md")),
+            text(&dropped).to_uppercase(),
+            format!("{} ", text(&dropped)),
+            text(&dir),
+            String::new(),
+        ] {
+            assert_eq!(links.check(&made_up), Err("not-allowed".to_string()), "{made_up}");
+        }
+        // What the commands do with a refused path: nothing is read and nothing is written.
+        assert!(links.check(&text(&other)).and_then(|path| read(&path).map(|_| ())).is_err());
+        assert!(links.check(&text(&other)).and_then(|path| write(&path, "x", Eol::Lf, false, Encoding::Utf8)).is_err());
+        assert_eq!(fs::read_to_string(&other).unwrap(), "secret");
+    }
+
+    /// SPEC-039 AC-11: paths are allowed only from a file dialog (main.rs), the session
+    /// (here) and a drop (dropped.rs, the path WebView2 gives). No command takes one from the page.
+    #[test]
+    fn paths_are_allowed_only_in_known_places() {
+        let count = |source: &str| source.matches(".allow(").count();
+        assert_eq!(count(include_str!("main.rs")), 2, "main.rs: the open and save dialogs");
+        assert_eq!(count(include_str!("dropped.rs")), 1, "dropped.rs: the dropped file");
+        for source in [include_str!("preview.rs"), include_str!("path_open.rs"), include_str!("hotkey.rs"), include_str!("session.rs"), include_str!("window_state.rs"), include_str!("fonts.rs")] {
+            assert_eq!(count(source), 0);
+        }
+        // Both dialog calls take the path the dialog returned, not a parameter of the command.
+        let main = include_str!("main.rs");
+        for at in main.match_indices("links.allow(path)").map(|(i, _)| i) {
+            let before = &main[main[..at].rfind("#[tauri::command]").unwrap()..at];
+            assert!(before.contains("dialog") || before.contains("pick"), "{before}");
+            assert!(!before.contains("path: String"), "{before}");
+        }
+    }
+
     #[test]
     fn recent_links_in_the_session_are_allowed() {
         let links = Links::default();

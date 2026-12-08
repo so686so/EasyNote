@@ -5,7 +5,7 @@
 | 상태 | Done (2026-12-04 사용자 확인. AC-9, 10의 미실행 항목은 8절에 남겼다. AC-12의 창 표시 시간과 대기 메모리는 그때 미실행이었고, 2026-12-07 회사 PC의 `perf-idle.ps1`로 쟀다: 8절의 회사 PC 확인) |
 | 요구 사항 | REQ-69 ([REQUIREMENTS.md](../REQUIREMENTS.md)) |
 | 작성일 | 2026-12-04 |
-| 최종 수정일 | 2026-12-08 (SPEC-025 반영) |
+| 최종 수정일 | 2026-12-09 (남은 확인 실행) |
 | 의존 스펙 | SPEC-005 (명령 팔레트), SPEC-007 (자모 역변환), SPEC-022 (줄 표시와 고정), SPEC-038 (파일 링크), SPEC-001 (미리보기), SPEC-004 (강조 모드), SPEC-031 (탭 잠금) |
 
 ## 1. 목적
@@ -102,8 +102,8 @@
 - [x] **AC-6** Given 링크 안 된 탭 When `> unlink` Then 명령이 흐리게 보이고 이유가 보이며 `Enter`를 눌러도 아무 일도 없다.
 - [x] **AC-7** Given 표시와 고정이 있는 탭 When `> clear marks`, `> clear pins` Then 각각 모두 지워지고, 지금의 "모두 지우기"와 같은 방식으로 되돌릴 수 있다.
 - [x] **AC-8** Given `> syntax markdown` When 실행 Then 강조 모드가 Markdown이 되고 버튼의 모습과 세션의 값이 따라간다. 지금 모드의 명령은 흐리다.
-- [ ] **AC-9** Given `> open file`, `> save as`, `> unlink file` When 실행 Then 각각 `Ctrl+O`, 링크 버튼의 해당 선택지와 같은 흐름이 뜬다.
-- [ ] **AC-10** Given `> preview`, `> word wrap`, `> always on top` Then 오른쪽에 지금 상태(`켜짐`/`꺼짐`)가 보이고 실행하면 바뀐다.
+- [x] **AC-9** Given `> open file`, `> save as`, `> unlink file` When 실행 Then 각각 `Ctrl+O`, 링크 버튼의 해당 선택지와 같은 흐름이 뜬다.
+- [x] **AC-10** Given `> preview`, `> word wrap`, `> always on top` Then 오른쪽에 지금 상태(`켜짐`/`꺼짐`)가 보이고 실행하면 바뀐다.
 - [x] **AC-11** Given 이 변경 뒤 Then 넣기 명령, 계산, 자모 역변환이 이 변경 전과 똑같다 (`tools/verify/palette.ps1` 통과).
 - [ ] **AC-12** Given 구현 완료 When 성능을 다시 재면 Then 초기 번들, 시작 시간, 설치 파일 크기가 예산 안이고 증가량을 기록한다.
 
@@ -145,7 +145,9 @@
 | AC-7 | `lineMarks.test.ts`, `palette.ps1` (지우기, `Ctrl+Z`로 되돌리기, 고정만 풀기) | 통과 | 2026-12-04 |
 | AC-8 | `palette.ps1` (`> syntax none`, `> syntax` + `Enter`가 지금 모드를 건너뛴다, 세션의 값), 화면 `s8-syntax` | 통과 | 2026-12-04 |
 | AC-9 | `palette.ps1` "> open file opens the file dialog". `> save as`, `> unlink file`은 링크 버튼의 선택지와 같은 함수를 부르는 것을 코드와 `linkController.test.ts`로만 확인 | 일부 (링크된 탭에서의 두 명령은 화면 미실행) | 2026-12-04 |
+| AC-9 (2026-12-09 남은 확인) | `remaining-palette`: 링크된 탭에서 `> save as` → 파일 창, d.md로 링크가 바뀌고 글이 들어감. `> unlink file` → 링크 해제, 파일 그대로 | 통과 | 2026-12-09 |
 | AC-10 | `system.test.ts` (`켜짐`/`꺼짐`), `palette.ps1` (`> word wrap` 두 번), 화면 `s10-wrap-state`. `> preview`, `> always on top`은 같은 방식의 코드 확인만 | 일부 (두 명령은 화면 미실행) | 2026-12-04 |
+| AC-10 (2026-12-09 남은 확인) | `remaining-palette`: `> preview`, `> always on top`을 실행할 때마다 켜고 끔(세션), 오른쪽에 지금 상태 (캡처 r9 `켜짐 · Ctrl+P`) | 통과 | 2026-12-09 |
 | AC-11 | `palette.ps1`의 SPEC-005, 006, 007 검사 15건 | 통과 | 2026-12-04 |
 | AC-12 | 빌드 실측 | 일부: 초기 번들 151.10 KB (+0.49 KB), 명령창 조각 4.14 KB (+0.95 KB 안팎), 설치 파일 1.36 MiB (변화 없음). 창 표시는 빌드 직후 시나리오에서 1.3~1.8초로 흔들렸다 (예산 1.5초, 마지막 실행 1.62초): 조용한 상태에서 다시 재지 않았다. 대기 메모리(`perf-idle.ps1`) 미실행 | 2026-12-04 |
 | AC-12 (창 표시, 대기 메모리) | `perf-idle.ps1` 3회 (2026-12-07 밤 전체 회귀 때, 회사 PC 배포 빌드 0.2.0) | 통과: 시작 0.74~0.80초, 대기 메모리 106~119 MB (예산 1.5초, 150 MB 안), 설치 파일 2.85 MiB | 2026-12-07 |
