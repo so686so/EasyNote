@@ -31,8 +31,8 @@ describe("highlight modes (SPEC-004 3.2)", () => {
     expect(parseHighlightMode("custom", false)).toBe("custom");
   });
 
-  it("says that the custom mode has no rules yet", () => {
+  it("says the name of the new mode", () => {
     expect(highlightModeNotice("markdown")).toBe("Markdown Syntax");
-    expect(highlightModeNotice("custom")).toBe("Custom Syntax (아직 규칙이 없습니다)");
+    expect(highlightModeNotice("custom")).toBe("Custom Syntax");
   });
 });

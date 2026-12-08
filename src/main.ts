@@ -89,6 +89,7 @@ import { createPreviewButton } from "./shell/previewButton";
 import type { SearchSidebar } from "./search/sidebar";
 import type { SettingsPanel } from "./settings/settingsPanel";
 import { applyColors, sameColors } from "./settings/colors";
+import { applyCustomColors, sameCustomSyntax } from "./editor/customSyntax/rules";
 import { fontStack, glassAlpha, sameSettings, type SettingsDraft } from "./settings/settingsValues";
 import { createTabs, type Tabs } from "./tabs/tabs";
 import { createToaster } from "./toast/toast";
@@ -133,6 +134,9 @@ async function start() {
   // SPEC-050: syntax colours, also before the window shows (AC-8).
   let colors = restored.settings.colors;
   applyColors(colors);
+  // SPEC-037: the Custom Syntax rules; their colours are CSS variables like the ones above.
+  let customSyntax = restored.settings.customSyntax;
+  applyCustomColors(customSyntax);
   const applyLook = () => {
     const root = document.documentElement.style;
     root.setProperty("--font-editor", fontStack(fontFamily));
@@ -146,6 +150,7 @@ async function start() {
     suggest: { ...editor.suggestLanguages() },
     tabLock: tabLockOn,
     colors,
+    customSyntax,
   });
 
   const statusBar = createStatusBar(document.getElementById("statusbar")!);
@@ -287,6 +292,7 @@ async function start() {
     fontSize: restored.settings.fontSize,
     highlightMode: restored.settings.highlightMode,
     suggestLanguages: restored.settings.wordSuggest,
+    customSyntax: restored.settings.customSyntax,
     onUpdate: (update) => {
       if (!tabs) return;
       locations?.onUpdate(update);
@@ -736,6 +742,7 @@ async function start() {
       glass: look.glass,
       tabLock: look.tabLock,
       colors: look.colors,
+      customSyntax: look.customSyntax,
       preview: preview
         ? {
             open: preview.isOpen(),
@@ -850,6 +857,11 @@ async function start() {
     if (!sameColors(look.colors, colors)) {
       colors = look.colors;
       applyColors(colors);
+    }
+    if (!sameCustomSyntax(look.customSyntax, customSyntax)) {
+      customSyntax = look.customSyntax;
+      applyCustomColors(customSyntax);
+      editor.setCustomSyntax(customSyntax);
     }
     if (editor.setFontSize(look.fontSize)) preview?.refresh();
     editor.setSuggestLanguages({ ...look.suggest });

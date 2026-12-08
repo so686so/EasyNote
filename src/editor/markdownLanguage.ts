@@ -89,9 +89,12 @@ export const codeHighlighter: Highlighter = {
   scope: (type) => type !== markdownTop,
 };
 
+/** The stylesheet of the code colours (a custom highlighter does not mount it by itself). */
+export const codeStyleModule: Extension = codeStyle.module ? EditorView.styleModule.of(codeStyle.module) : [];
+
 /** What the Markdown Syntax mode adds: markdown colours, and code colours inside blocks. */
 export const markdownHighlighting: Extension = [
   syntaxHighlighting(markdownHighlight),
   syntaxHighlighting(codeHighlighter),
-  codeStyle.module ? EditorView.styleModule.of(codeStyle.module) : [],
+  codeStyleModule,
 ];

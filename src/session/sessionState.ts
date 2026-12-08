@@ -17,6 +17,7 @@ import { DEFAULT_PREVIEW_WIDTH, parsePreviewSettings, type PreviewSettings } fro
 import { parseSavedLink, type SavedLink } from "../link/linkFile";
 import { parseRecentLinks } from "../link/recentLinks";
 import { type ColorOverrides, parseColors } from "../settings/colors";
+import { type CustomSyntaxSettings, parseCustomSyntax } from "../editor/customSyntax/rules";
 import { parseFontFamily } from "../settings/settingsValues";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
@@ -63,6 +64,8 @@ export interface Settings {
   tabLock: boolean;
   /** Syntax colours that differ from the defaults (SPEC-050). */
   colors: ColorOverrides;
+  /** Custom Syntax rules that differ from the defaults (SPEC-037). */
+  customSyntax: CustomSyntaxSettings;
 }
 
 export interface SessionState {
@@ -101,6 +104,7 @@ export function defaultSessionState(): SessionState {
       glass: true,
       tabLock: true,
       colors: {},
+      customSyntax: {},
     },
     recentLinks: [],
   };
@@ -156,6 +160,7 @@ export function parseSessionState(raw: unknown): SessionState {
     state.settings.glass = raw.settings.glass !== false;
     state.settings.tabLock = raw.settings.tabLock !== false;
     state.settings.colors = parseColors(raw.settings.colors);
+    state.settings.customSyntax = parseCustomSyntax(raw.settings.customSyntax);
   }
   // SPEC-025 3.5: with tab lock switched off no tab is locked.
   if (!state.settings.tabLock) for (const tab of state.tabs) tab.protected = false;

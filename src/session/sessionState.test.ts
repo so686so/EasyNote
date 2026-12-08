@@ -121,6 +121,16 @@ describe("parseSessionState", () => {
     expect(parseSessionState({ tabs, settings: { tabLock: false } }).tabs.some((t) => t.protected)).toBe(false);
   });
 
+  it("reads the Custom Syntax rules; a session without them reads as before (SPEC-037 AC-14)", () => {
+    const read = (customSyntax: unknown) => parseSessionState({ settings: { customSyntax } }).settings.customSyntax;
+    expect(parseSessionState({ settings: {} }).settings.customSyntax).toEqual({});
+    expect(read({ minRule: 3, items: { num: { on: false }, nope: { on: false }, "p1-at": { color: "bad" } } }))
+      .toEqual({ minRule: 3, items: { num: { on: false } } });
+    expect(read("x")).toEqual({});
+    // The other settings are untouched by a damaged value.
+    expect(parseSessionState({ settings: { customSyntax: 5, glass: false } }).settings.glass).toBe(false);
+  });
+
   it("reads the font size", () => {
     expect(parseSessionState({ settings: { fontSize: 18 } }).settings.fontSize).toBe(18);
     expect(parseSessionState({ settings: { fontSize: "big" } }).settings.fontSize).toBe(14);

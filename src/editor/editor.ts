@@ -15,6 +15,8 @@ import {
 } from "@codemirror/view";
 import { addCursorGoal } from "./addCursor";
 import { colorSwatches } from "./colorSwatch";
+import { customSyntaxHighlighting } from "./customSyntax/customSyntax";
+import { type CustomSyntaxSettings, rulesOf, samePlaces } from "./customSyntax/rules";
 import { clampFontSize, DEFAULT_FONT_SIZE } from "./fontSize";
 import { DEFAULT_HIGHLIGHT_MODE, type HighlightMode } from "./highlightMode";
 import { buildKeymap } from "./keymap";
@@ -252,6 +254,8 @@ export interface EditorOptions {
   highlightMode?: HighlightMode;
   /** Languages that get word suggestions (default English only, SPEC-017 3.6). */
   suggestLanguages?: SuggestLanguages;
+  /** The rules of the Custom Syntax mode (SPEC-037). */
+  customSyntax?: CustomSyntaxSettings;
   /** Initial font size in px (default 14). */
   fontSize?: number;
   /** Ctrl+Z with nothing left to undo; true when it was taken (SPEC-038 3.8). */
@@ -281,6 +285,8 @@ export interface Editor {
   /** Which languages get word suggestions in all tabs (SPEC-017 3.6). */
   suggestLanguages(): SuggestLanguages;
   setSuggestLanguages(languages: SuggestLanguages): void;
+  /** Which Custom Syntax rules are on, their whole-line switches and the separator length (SPEC-037). */
+  setCustomSyntax(settings: CustomSyntaxSettings): void;
   /** Applies the app-wide settings (line wrap, highlighting, suggestions) to the state in the view. */
   syncSettings(): void;
 }
@@ -293,11 +299,14 @@ export function createEditor(options: EditorOptions): Editor {
   const wrapExtension = () => (lineWrapEnabled ? EditorView.lineWrapping : []);
 
   // SPEC-004 3.2: what each highlight mode adds. The syntax tree itself is always there.
-  // "custom" has no rules yet (SPEC-037), so it adds nothing.
   const highlight = new Compartment();
   let highlightMode = options.highlightMode ?? DEFAULT_HIGHLIGHT_MODE;
+  // SPEC-037: one set of rules for all tabs; a new value only when the painted places change.
+  let customSettings = options.customSyntax ?? {};
+  let customRules = rulesOf(customSettings);
   const highlightExtension = (): Extension => {
     if (highlightMode === "markdown") return [markdownHighlighting, colorSwatches];
+    if (highlightMode === "custom") return customSyntaxHighlighting(customRules);
     return [];
   };
 
@@ -443,6 +452,13 @@ export function createEditor(options: EditorOptions): Editor {
     setSuggestLanguages(languages) {
       suggestOn = { ...languages };
       syncSettings();
+    },
+    setCustomSyntax(settings) {
+      const repaint = !samePlaces(customSettings, settings);
+      customSettings = settings;
+      if (!repaint) return;
+      customRules = rulesOf(settings);
+      if (highlightMode === "custom") syncSettings();
     },
     syncSettings,
   };

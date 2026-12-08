@@ -286,6 +286,12 @@ Shot "2.2" "view.codeLanguages" {
   Hold 500; Typ "python"; Hold 600; Cursor 5 4; Typ "json"
   End-Shot
 }
+Shot "2.2" "view.customSyntax" {
+  Fresh @{ 1 = (Lines "=====" "회의 메모" "-----" "@ 김 대리: 일정 확인" "-> 다음 주 발표 (자료 준비)" "[o] 초안 쓰기" "[x] 장소 예약 #4ec9b0" "1. 예산 42만 원") }; Cursor 8 1
+  Begin "view.customSyntax" 0 31 480 176 15
+  Hold 500; Key "%'" "Alt+'" 900
+  End-Shot
+}
 
 # ===== 2.3 찾기와 이동 =====
 

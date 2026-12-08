@@ -25,8 +25,7 @@ export function parseHighlightMode(value: unknown, legacyOn?: unknown): Highligh
   return legacyOn === false ? "off" : DEFAULT_HIGHLIGHT_MODE;
 }
 
-/** What the toast says after switching. The custom mode has no rules yet (SPEC-037). */
+/** What the toast says after switching: the name of the mode (SPEC-037 3.1). */
 export function highlightModeNotice(mode: HighlightMode): string {
-  const note = mode === "custom" ? " (아직 규칙이 없습니다)" : "";
-  return `${HIGHLIGHT_MODE_LABELS[mode]}${note}`;
+  return HIGHLIGHT_MODE_LABELS[mode];
 }

@@ -14,11 +14,6 @@ export interface ColorEntry {
   sample: string;
 }
 
-export const COLOR_GROUPS: { id: ColorGroup; name: string }[] = [
-  { id: "markdown", name: "마크다운" },
-  { id: "code", name: "코드 블록" },
-];
-
 export const COLORS: ColorEntry[] = [
   { key: "md-heading", group: "markdown", name: "제목", fallback: "#569cd6", sample: "# 제목" },
   { key: "md-strong", group: "markdown", name: "굵게", fallback: "#569cd6", sample: "**굵게**" },

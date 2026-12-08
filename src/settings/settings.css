@@ -107,6 +107,21 @@
   color: var(--fg-text);
   box-shadow: inset 2px 0 var(--mode-edge);
 }
+/* SPEC-037 3.4 1: 색상 is a title over its three categories; it cannot be chosen. */
+.st-cat-title {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  margin-top: 6px;
+  padding: 0 14px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  cursor: default;
+  user-select: none;
+}
+.st-subcat {
+  padding-left: 28px;
+}
 .st-help {
   margin-top: 12px;
   border-top: 1px solid var(--border);
@@ -328,6 +343,42 @@
 .st-reset.st-dim {
   opacity: 0.35;
   cursor: default;
+}
+/* SPEC-037 3.4 2: the short colour lists, with 모두 기본값 above them. */
+.st-flat-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -22px;
+  padding-bottom: 4px;
+}
+.st-flat > .st-row {
+  padding: 5px 0;
+}
+/* SPEC-037 3.4 4: a Custom Syntax line. */
+.st-custom .st-color-name {
+  flex: 0 0 72px;
+  font-family: var(--font-editor);
+}
+.st-custom .st-color-sample {
+  flex: 1 1 60px;
+}
+.st-color-sample.st-off {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+.st-line-label {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.st-group-inner > .st-row.st-bulk {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-top: 1px solid rgb(255 255 255 / 5%);
+}
+.st-bulk .st-color-name {
+  font-family: inherit;
+  font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
   .st-group-toggle::before,

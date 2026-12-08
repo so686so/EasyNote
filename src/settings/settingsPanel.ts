@@ -4,7 +4,26 @@
 import "./settings.css";
 import { clampFontSize, DEFAULT_FONT_SIZE } from "../editor/fontSize";
 import type { SuggestLanguages } from "../editor/suggestLanguages";
-import { type ColorEntry, colorOf, COLOR_GROUPS, COLORS, normalizeColor, withColor } from "./colors";
+import {
+  type CustomItem,
+  type CustomSyntaxSettings,
+  DEFAULT_RULE,
+  GROUP_SYMBOLS,
+  GROUPS,
+  type GroupId,
+  itemColor,
+  itemInner,
+  itemLine,
+  itemOn,
+  type ItemSetting,
+  ITEMS,
+  minRuleOf,
+  RULES,
+  withDefaults,
+  withItem,
+  withMinRule,
+} from "../editor/customSyntax/rules";
+import { type ColorEntry, type ColorGroup, colorOf, COLORS, normalizeColor, withColor } from "./colors";
 import {
   classifyFont,
   DEFAULT_FONT_STACK,
@@ -36,12 +55,15 @@ export interface SettingsPanel {
   isOpen(): boolean;
 }
 
-type Category = "view" | "input" | "tab" | "colors";
-const CATEGORIES: { id: Category; name: string }[] = [
+type Category = "view" | "input" | "tab" | "code" | "markdown" | "custom";
+/** SPEC-037 3.4 1: the colour categories sit under a 색상 title that cannot be chosen. */
+const CATEGORIES: { id: Category; name: string; sub?: boolean }[] = [
   { id: "view", name: "보기" },
   { id: "input", name: "입력" },
   { id: "tab", name: "탭" },
-  { id: "colors", name: "색상" },
+  { id: "code", name: "공용(코드)", sub: true },
+  { id: "markdown", name: "Markdown Syntax", sub: true },
+  { id: "custom", name: "Custom Syntax", sub: true },
 ];
 
 const NOT_MONO = "고정폭 글꼴이 아님: 표 정렬과 위아래 줄 커서가 어긋남";
@@ -172,6 +194,8 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
       node.classList.toggle("st-on", on);
       node.setAttribute("aria-checked", String(on));
     };
+    // A group line or 기본값 elsewhere changed the value (SPEC-037).
+    node.addEventListener("st-repaint", paint);
     paint();
     return node;
   };
@@ -235,35 +259,25 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
     );
   };
 
-  // SPEC-050: one line per colour: name, colour button, #rrggbb field, sample, 기본값.
-  const colorRow = (entry: ColorEntry) => {
-    const line = el("div", "st-row st-color");
+  // SPEC-050: a colour button and a #rrggbb field for one colour. A typed colour counts once all
+  // six digits are right; a wrong one gets an orange edge and goes back to the last good one
+  // when the field is left (3.3).
+  const colorInputs = (name: string, get: () => string, set: (value: string) => void) => {
     const swatch = el("input", "st-swatch");
     swatch.type = "color";
-    swatch.setAttribute("aria-label", `${entry.name} 색 고르기`);
+    swatch.setAttribute("aria-label", `${name} 색 고르기`);
     const field = el("input", "st-hex");
     field.type = "text";
     field.maxLength = 7;
     field.spellcheck = false;
-    field.setAttribute("aria-label", `${entry.name} 색 (#RRGGBB)`);
-    const sampleText = el("span", "st-color-sample", entry.sample);
-    const reset = button("st-reset", "기본값", () => set(entry.fallback));
-    // Shows the colour in use, as the swatch, the field, the sample and a dim 기본값 at the default.
+    field.setAttribute("aria-label", `${name} 색 (#RRGGBB)`);
     const paint = () => {
-      const value = colorOf(draft!.colors, entry.key);
+      const value = get();
       swatch.value = value;
       field.value = value;
       field.classList.remove("st-bad");
-      sampleText.style.color = value;
-      reset.classList.toggle("st-dim", value === entry.fallback);
-    };
-    const set = (value: string) => {
-      change({ colors: withColor(draft!.colors, entry.key, value) });
-      paint();
     };
     swatch.addEventListener("input", () => set(swatch.value.toLowerCase()));
-    // A typed colour counts once all six digits are right; a wrong one gets an orange edge and
-    // goes back to the last good one when the field is left (3.3).
     field.addEventListener("input", () => {
       const value = normalizeColor(field.value);
       if (value) set(value);
@@ -273,41 +287,221 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
     field.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.ctrlKey) paint();
     });
+    return { nodes: [swatch, field], paint };
+  };
+
+  // SPEC-050: one line per colour: name, colour button, #rrggbb field, sample, 기본값.
+  const colorRow = (entry: ColorEntry) => {
+    const line = el("div", "st-row st-color");
+    const sampleText = el("span", "st-color-sample", entry.sample);
+    const reset = button("st-reset", "기본값", () => set(entry.fallback));
+    const set = (value: string) => {
+      change({ colors: withColor(draft!.colors, entry.key, value) });
+      paint();
+    };
+    const inputs = colorInputs(entry.name, () => colorOf(draft!.colors, entry.key), set);
+    // Shows the colour in use, as the swatch, the field, the sample and a dim 기본값 at the default.
+    const paint = () => {
+      const value = colorOf(draft!.colors, entry.key);
+      inputs.paint();
+      sampleText.style.color = value;
+      reset.classList.toggle("st-dim", value === entry.fallback);
+    };
     paint();
-    line.append(el("div", "st-name st-color-name", entry.name), swatch, field, sampleText, reset);
+    line.append(el("div", "st-name st-color-name", entry.name), ...inputs.nodes, sampleText, reset);
     return { line, paint };
   };
 
-  const colorsPane = (pane: HTMLElement) => {
-    for (const group of COLOR_GROUPS) {
-      // A head button that opens and closes the area, and 모두 기본값 beside it. Not
-      // <details>: a button inside <summary> does not get Enter (Enter toggles the area).
-      const area = el("div", "st-group");
-      const head = el("div", "st-group-head");
-      const body = el("div", "st-group-body");
-      const inner = el("div", "st-group-inner");
-      const opener = button("st-group-toggle", group.name, () => {
-        const opened = !area.classList.contains("st-open");
-        area.classList.toggle("st-open", opened);
-        opener.setAttribute("aria-expanded", String(opened));
-      });
-      opener.setAttribute("aria-expanded", "false");
-      const entries = COLORS.filter((color) => color.group === group.id);
-      const rows = entries.map(colorRow);
-      const resetAll = button("st-reset", "모두 기본값", () => {
-        let colors = draft!.colors;
-        for (const { key, fallback } of entries) colors = withColor(colors, key, fallback);
-        change({ colors });
-        for (const row of rows) row.paint();
-      });
-      head.append(opener, resetAll);
-      inner.append(...rows.map((row) => row.line));
-      body.append(inner);
-      area.append(head, body);
-      pane.append(area);
-    }
+  /** SPEC-037 3.4 2: 공용(코드) and Markdown Syntax are short lists, shown without areas. */
+  const colorsPane = (pane: HTMLElement, group: ColorGroup) => {
+    const entries = COLORS.filter((color) => color.group === group);
+    const rows = entries.map(colorRow);
+    const resetAll = button("st-reset", "모두 기본값", () => {
+      let colors = draft!.colors;
+      for (const { key, fallback } of entries) colors = withColor(colors, key, fallback);
+      change({ colors });
+      for (const row of rows) row.paint();
+    });
+    const head = el("div", "st-flat-head");
+    head.append(resetAll);
+    const list = el("div", "st-flat");
+    list.append(...rows.map((row) => row.line));
+    pane.append(head, list);
   };
 
+  /**
+   * An area that opens and closes: a head button, anything beside it, and its lines. Not
+   * <details>: a button inside <summary> does not get Enter (Enter toggles the area).
+   */
+  const area = (name: string, beside: HTMLElement[], lines: HTMLElement[]) => {
+    const box = el("div", "st-group");
+    const head = el("div", "st-group-head");
+    const body = el("div", "st-group-body");
+    const inner = el("div", "st-group-inner");
+    const opener = button("st-group-toggle", name, () => {
+      const opened = !box.classList.contains("st-open");
+      box.classList.toggle("st-open", opened);
+      opener.setAttribute("aria-expanded", String(opened));
+    });
+    opener.setAttribute("aria-expanded", "false");
+    head.append(opener, ...beside);
+    inner.append(...lines);
+    body.append(inner);
+    box.append(head, body);
+    return box;
+  };
+
+  // SPEC-037 3.4: the Custom Syntax rules. Each line: on, sample, colour(s), whole line, 기본값.
+  const custom = () => draft!.customSyntax;
+  const setCustom = (next: CustomSyntaxSettings) => change({ customSyntax: next });
+
+  /** The example of an item in its colours: symbol, then the rest in the line colour if that is on. */
+  const paintSample = (sampleNode: HTMLElement, item: CustomItem) => {
+    const s = custom();
+    const color = item.color ? itemColor(s, item.id) : item.sample;
+    sampleNode.replaceChildren();
+    const part = (text: string, value: string | null) => {
+      const node = el("span", "", text);
+      if (value) node.style.color = value;
+      sampleNode.append(node);
+    };
+    if (item.inner) {
+      const [open, close] = item.name.split(" ");
+      part(open, color);
+      part(item.sample.slice(open.length, item.sample.length - close.length), itemInner(s, item.id));
+      part(close, color);
+    } else if (item.line !== undefined) {
+      const symbol = item.name;
+      part(symbol, color);
+      part(item.sample.slice(symbol.length), itemLine(s, item.id) ? color : null);
+    } else {
+      part(item.sample, color);
+    }
+    sampleNode.classList.toggle("st-off", !itemOn(s, item.id));
+  };
+
+  const customRow = (item: CustomItem) => {
+    const line = el("div", "st-row st-color st-custom");
+    const on = toggle(`${item.name} 켜기`, () => itemOn(custom(), item.id), (value) => {
+      setCustom(withItem(custom(), item.id, { on: value }));
+      paint();
+    });
+    const sampleNode = el("span", "st-color-sample");
+    const inputs: { nodes: HTMLElement[]; paint: () => void }[] = [];
+    if (item.color) {
+      inputs.push(colorInputs(item.inner ? `${item.name} 기호` : item.name, () => itemColor(custom(), item.id), (value) => {
+        setCustom(withItem(custom(), item.id, { color: value }));
+        paint();
+      }));
+    }
+    if (item.inner) {
+      inputs.push(colorInputs(`${item.name} 안쪽`, () => itemInner(custom(), item.id), (value) => {
+        setCustom(withItem(custom(), item.id, { inner: value }));
+        paint();
+      }));
+    }
+    const lineSwitch = item.line === undefined ? [] : [
+      el("span", "st-line-label", "줄 전체"),
+      toggle(`${item.name} 줄 전체`, () => itemLine(custom(), item.id), (value) => {
+        setCustom(withItem(custom(), item.id, { line: value }));
+        paint();
+      }),
+    ];
+    const reset = button("st-reset", "기본값", () => {
+      setCustom(withDefaults(custom(), [item.id]));
+      repaintAll();
+    });
+    const paint = () => {
+      for (const input of inputs) input.paint();
+      paintSample(sampleNode, item);
+      reset.classList.toggle("st-dim", !custom().items?.[item.id]);
+    };
+    line.append(on, el("div", "st-name st-color-name", item.name), ...inputs.flatMap((input) => input.nodes), sampleNode, ...lineSwitch, reset);
+    rowPainters.push(() => {
+      on.dispatchEvent(new Event("st-repaint"));
+      paint();
+    });
+    paint();
+    return line;
+  };
+
+  /** 3.3: a group line sets every symbol of the group; it shows the first symbol's values. */
+  const groupRow = (group: GroupId, name: string) => {
+    const items = ITEMS.filter((item) => item.group === group);
+    const first = items[0];
+    const all = (patch: ItemSetting) => {
+      let next = custom();
+      for (const item of items) next = withItem(next, item.id, patch);
+      setCustom(next);
+      repaintAll();
+    };
+    const line = el("div", "st-row st-color st-custom st-bulk");
+    const on = toggle(`${name} 모두 켜기`, () => itemOn(custom(), first.id), (value) => all({ on: value }));
+    const inputs = colorInputs(`${name} 모두`, () => itemColor(custom(), first.id), (value) => all({ color: value }));
+    const lineSwitch = toggle(`${name} 모두 줄 전체`, () => itemLine(custom(), first.id), (value) => all({ line: value }));
+    const reset = button("st-reset", "기본값", () => {
+      setCustom(withDefaults(custom(), items.map((item) => item.id)));
+      repaintAll();
+    });
+    const sampleNode = el("span", "st-color-sample", GROUP_SYMBOLS[group].join(" "));
+    rowPainters.push(() => {
+      on.dispatchEvent(new Event("st-repaint"));
+      lineSwitch.dispatchEvent(new Event("st-repaint"));
+      inputs.paint();
+      sampleNode.style.color = itemColor(custom(), first.id);
+      reset.classList.toggle("st-dim", items.every((item) => !custom().items?.[item.id]));
+    });
+    line.append(on, el("div", "st-name st-color-name", name), ...inputs.nodes, sampleNode, el("span", "st-line-label", "줄 전체"), lineSwitch, reset);
+    return line;
+  };
+
+  let rowPainters: (() => void)[] = [];
+  const repaintAll = () => {
+    for (const repaint of rowPainters) repaint();
+  };
+
+  const customPane = (pane: HTMLElement) => {
+    rowPainters = [];
+    for (const rule of RULES) {
+      const beside: HTMLElement[] = [];
+      const lines: HTMLElement[] = [];
+      const ruleItems = ITEMS.filter((item) => item.rule === rule.id);
+      if (rule.id === "sep") {
+        // 3.2: the shortest run of one symbol that counts as a separator.
+        const size = el("span", "st-size");
+        const paintSize = () => (size.textContent = `${minRuleOf(custom())}자`);
+        const step = (by: number) => () => {
+          setCustom(withMinRule(custom(), minRuleOf(custom()) + by));
+          paintSize();
+        };
+        const stepper = el("span", "st-step");
+        const shorter = button("", "−", step(-1));
+        shorter.setAttribute("aria-label", "가름선 최소 길이 줄이기");
+        const longer = button("", "+", step(1));
+        longer.setAttribute("aria-label", "가름선 최소 길이 늘리기");
+        stepper.append(shorter, size, longer);
+        rowPainters.push(paintSize);
+        paintSize();
+        beside.push(el("span", "st-line-label", "최소 길이"), stepper);
+      }
+      if (rule.id === "p2") {
+        for (const group of GROUPS) {
+          lines.push(groupRow(group.id, group.name));
+          lines.push(...ruleItems.filter((item) => item.group === group.id).map(customRow));
+        }
+      } else {
+        lines.push(...ruleItems.map(customRow));
+      }
+      beside.push(button("st-reset", "모두 기본값", () => {
+        let next = withDefaults(custom(), ruleItems.map((item) => item.id));
+        if (rule.id === "sep") next = withMinRule(next, DEFAULT_RULE);
+        setCustom(next);
+        repaintAll();
+      }));
+      pane.append(area(rule.name, beside, lines));
+    }
+    repaintAll();
+  };
   const shut = (refocus: boolean) => {
     if (!backdrop) return;
     backdrop.remove();
@@ -353,16 +547,18 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
 
     const nav = el("nav", "st-nav");
     const pane = el("div", "st-pane");
-    const navButtons = CATEGORIES.map(({ id, name }) => {
-      const node = button("st-cat", name, () => choose(id));
+    const navButtons = CATEGORIES.map(({ id, name, sub }) => {
+      const node = button(sub ? "st-cat st-subcat" : "st-cat", name, () => choose(id));
       node.dataset.category = id;
       return node;
     });
+    const colorsTitle = el("div", "st-cat-title", "색상");
     const helpButton = button("st-cat st-help", "도움말 열기", () => {
       close(false);
       settings.openHelp();
     });
-    nav.append(...navButtons, helpButton);
+    const firstSub = CATEGORIES.findIndex((c) => c.sub);
+    nav.append(...navButtons.slice(0, firstSub), colorsTitle, ...navButtons.slice(firstSub), helpButton);
     const navStops = [...navButtons, helpButton];
 
     function choose(id: Category, focus = false) {
@@ -377,7 +573,8 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
       if (id === "view") viewPane(pane);
       else if (id === "input") inputPane(pane);
       else if (id === "tab") tabPane(pane);
-      else colorsPane(pane);
+      else if (id === "custom") customPane(pane);
+      else colorsPane(pane, id);
       // Only the chosen category is a Tab stop in the list; ↑/↓ move within it (3.3).
       for (const node of navStops) node.tabIndex = node.dataset.category === id ? 0 : -1;
       if (focus) navButtons.find((node) => node.dataset.category === id)?.focus();

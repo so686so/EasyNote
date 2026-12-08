@@ -109,7 +109,9 @@ Expect-None "name removed: one colour again" @("keyword", "control", "comment")
 
 "--- AC-5: highlight modes ---"
 Paste-Text (Block "python" $py)
-Click-Mode; Expect-None "Custom Syntax" @("keyword", "control", "comment")
+# SPEC-037 3.1 2: the Custom Syntax mode keeps the language colours.
+Click-Mode; $px = Line-Pixels 2
+Check "Custom Syntax: language colours kept" ((Has $px "keyword") -and (Has $px "comment"))
 Click-Mode; Expect-None "None Syntax" @("keyword", "control", "comment")
 Click-Mode; $px = Line-Pixels 2
 Check "back to Markdown Syntax: colours again" ((Has $px "keyword") -and (Has $px "comment"))
