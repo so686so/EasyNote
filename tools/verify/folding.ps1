@@ -13,6 +13,9 @@ $text1 = (
 Seed-Tab 1 $text1
 Seed-Tab 2 "other tab"
 Seed-Tab 4 (((1..39 | ForEach-Object { "item $_" }) + "---" + (41..80 | ForEach-Object { "item $_" })) -join $LF)
+# An opaque text background: AC-7 counts the colours of the bottom band, and windows behind a
+# translucent one show through (a failure on 2026-12-09 with VS Code behind).
+[IO.File]::WriteAllText((Join-Path $dir "session.json"), '{"version":1,"settings":{"glass":false}}', (New-Object Text.UTF8Encoding($false)))
 $clip = Get-Clipboard -Raw
 
 function Client { $h = $script:p.MainWindowHandle; $c = New-Object W+RECT; [void][W]::GetClientRect($h, [ref]$c); $s = [W]::GetDpiForWindow($h) / 96.0; @{ W = $c.R / $s; H = $c.B / $s } }
@@ -27,8 +30,10 @@ function Click-At($x, $y) { Point-At $x $y; Press; Start-Sleep -Milliseconds 400
 function Away { [void][W]::SetCursorPos(1300, 980); Start-Sleep -Milliseconds 300 }
 # Lines are 21 px high; the first one starts 4 px under the tab bar (31 px).
 function Line-Y($n) { 35 + 21 * ($n - 0.5) }
-# Two-digit line numbers (16 + 17 + 12 px), then the 14 px column of fold buttons.
-$FOLD_X = 52
+# The line numbers have room for four digits (SPEC-051): 8 + 4 digits + 4 px, then the 12 px
+# column of fold buttons. A digit is 7 px in D2Coding and 8.4 px in Cascadia Mono, so the
+# column runs from 40 to 52 or from 45.6 to 57.6; 49 is in both.
+$FOLD_X = 49
 function Saved($n) { Send-Keys "^s" 600; Tab $n }
 # session.json is written with its keys in alphabetical order ("folds" comes before "id"), so it
 # is read as JSON instead of matched as text.
@@ -81,9 +86,9 @@ Send-Keys "^+]" 500
 Expect "AC-4 Ctrl+Shift+] unfolds it" (Folds-Of 1) ""
 
 # AC-2: the "… N줄" note behind the head unfolds too. It starts after the head text
-# (14 characters of about 8.4 px, from 64 px).
+# (14 characters from 58 px in D2Coding or 64 px in Cascadia Mono, SPEC-051).
 Click-At 300 (Line-Y 6); Send-Keys "^+[" 500
-Click-At 210 (Line-Y 5); Away
+Click-At 202 (Line-Y 5); Away
 Expect "AC-2 a click on '... 3줄' unfolds the section" (Folds-Of 1) ""
 
 # AC-5: fold all and unfold all from the command window.

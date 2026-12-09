@@ -29,6 +29,7 @@ import { DEFAULT_SUGGEST_LANGUAGES, type SuggestLanguages } from "./suggestLangu
 import { suggestLanguages, wordSuggestion } from "./wordSuggest";
 import { linkFields } from "./linkFields";
 import { tableHint } from "./tableHint";
+import { GUTTER_NUMBER_FONT, GUTTER_NUMBER_LINE, GUTTER_WIDTH, gutterNumberSize } from "./gutterWidth";
 import { headerColumn } from "./tableKeys";
 import { trailingSpaceMarks } from "./trailingSpace";
 
@@ -87,12 +88,14 @@ const editorTheme = EditorView.theme(
     ".cm-markedLine": {
       backgroundImage: "linear-gradient(var(--bg-line-mark), var(--bg-line-mark))",
     },
-    ".cm-lineNumbers .cm-markedGutter": {
+    // SPEC-051 3.3: every gutter of the line, the fold column too, so the colour and the pin
+    // lines run unbroken from the number to the text.
+    ".cm-gutterElement.cm-markedGutter": {
       backgroundColor: "var(--bg-line-mark-number)",
       color: "var(--fg-line-mark-number)",
     },
     // SPEC-022 3.2: a pinned line has a thin line above and below, from the number on.
-    ".cm-pinnedLine, .cm-lineNumbers .cm-pinnedGutter": {
+    ".cm-pinnedLine, .cm-gutterElement.cm-pinnedGutter": {
       boxShadow: "inset 0 1px 0 var(--pin-line), inset 0 -1px 0 var(--pin-line)",
     },
     // The band of pinned lines that were scrolled past.
@@ -126,9 +129,13 @@ const editorTheme = EditorView.theme(
     ".cm-pinRow-number": {
       flex: "0 0 auto",
       boxSizing: "border-box",
-      padding: "0 12px 0 16px",
+      // The cell spans the fold column too (SPEC-024): 4px + its 12px, so the number ends
+      // where the line numbers end (SPEC-051 AC-8).
+      padding: "0 16px 0 8px",
       color: "var(--fg-line-active)",
       textAlign: "right",
+      fontSize: GUTTER_NUMBER_FONT,
+      lineHeight: GUTTER_NUMBER_LINE,
     },
     ".cm-pinRow-text": {
       flex: "1 1 0",
@@ -175,10 +182,19 @@ const editorTheme = EditorView.theme(
       color: "var(--fg-line-number)",
       border: "none",
     },
-    ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 16px", cursor: "default" },
+    // SPEC-051: one width whatever the number of lines; long documents get smaller numbers.
+    ".cm-lineNumbers": { flex: "0 0 auto", width: GUTTER_WIDTH, overflow: "hidden" },
+    ".cm-lineNumbers .cm-gutterElement": {
+      boxSizing: "border-box",
+      minWidth: "0",
+      padding: "0 4px 0 8px",
+      cursor: "default",
+      fontSize: GUTTER_NUMBER_FONT,
+      lineHeight: GUTTER_NUMBER_LINE,
+    },
     // SPEC-024 3.4: the fold buttons beside the line numbers. The open ones only show while the
     // mouse is over the gutters; a folded one always does.
-    ".cm-foldGutter .cm-gutterElement": { width: "14px", padding: "0", textAlign: "center", cursor: "pointer" },
+    ".cm-foldGutter .cm-gutterElement": { width: "12px", padding: "0", textAlign: "center", cursor: "pointer" },
     ".cm-foldMarker": { color: "var(--fg-line-number)" },
     ".cm-foldMarker:hover": { color: "var(--fg-text)" },
     ".cm-gutters:not(:hover) .cm-foldMarker-open": { visibility: "hidden" },
@@ -397,6 +413,7 @@ export function createEditor(options: EditorOptions): Editor {
     ),
     editorTheme,
     gutterClip,
+    gutterNumberSize,
     ...(options.extensions ?? []),
     options.onUpdate ? EditorView.updateListener.of(options.onUpdate) : [],
   ];
