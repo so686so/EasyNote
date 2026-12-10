@@ -127,11 +127,11 @@ README 제목 바로 아래 한 줄에 둔다.
 
 | AC | 방법 (테스트 이름 / 수동) | 결과 | 날짜 |
 | --- | --- | --- | --- |
-| AC-1 | `ci.yml`을 썼다. 푸시 전이라 미실행 | 미실행 | |
+| AC-1 | 푸시 `ca7b53c`: 워크플로가 돌았고, 새 단위 테스트 1건이 실패해(Windows 실행기가 줄 끝을 CRLF로 내려받아 대조표 비교가 어긋남) 워크플로가 실패로 끝났다. 같은 조건(CRLF 복제본)에서 재현해 테스트를 고쳤다. 푸시 `27cb2bf`: `test` 작업의 모든 단계 성공 (타입 검사와 빌드, 프런트·Rust 단위 테스트와 커버리지, 화면 만들기) | 통과 | 2026-12-10 |
 | AC-2 | 같음 | 미실행 | |
 | AC-3 | `npm run test:coverage` → 프런트 2,865 / 3,770줄 (도구의 수. 소스 전체로는 2,865 / 9,933줄 = 28.8%). `npm test` 712개 통과, 시간 그대로 (4초대). 단위 테스트 `tools/site.test.mjs` "a file that came out with no lines counts with its code, none covered" | 통과 | 2026-12-10 |
-| AC-4 | 단위 테스트 "reads the totals of cargo llvm-cov". CI에서의 실제 측정은 미실행 | 미실행 | |
-| AC-5 | README에 배지 5개를 넣었다. 푸시와 Pages 설정 전이라 값은 미확인 | 미실행 | |
+| AC-4 | 단위 테스트 "reads the totals of cargo llvm-cov". CI의 `cargo llvm-cov` 단계와 화면 만들기 단계 성공 (`27cb2bf`). 합친 수는 Pages가 켜진 뒤 화면에서 본다 | 단계 성공 (수는 미확인) | 2026-12-10 |
+| AC-5 | README에 배지 5개를 넣었다. `pages` 작업은 실패했다: 저장소의 Pages가 꺼져 있다 (Settings → Pages → Source를 "GitHub Actions"로. 사용자가 한다). 커버리지 배지는 그 뒤에 값이 나온다 | 미실행 | |
 | AC-6 | `LICENSE`(MIT), `package.json`과 `Cargo.toml`의 `license = MIT` | 통과 | 2026-12-10 |
 | AC-7 | 단위 테스트 "shows the same counts as the table". `node tools/site.mjs`로 만든 화면을 헤드리스 브라우저로 캡처해 봤다 (요약 702 / 467 / 945 / 28.8% / 34) | 통과 (Pages에 올라간 화면은 미실행) | 2026-12-10 |
 | AC-8 | 단위 테스트 "has one block for every Done spec, with a row for every AC" | 통과 | 2026-12-10 |
