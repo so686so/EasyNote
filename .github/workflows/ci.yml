@@ -1,0 +1,84 @@
+# SPEC-065: on every push of code: type check and front build, unit tests of the front and
+# of Rust with line coverage, then the page of what was checked (GitHub Pages) with the
+# coverage number the README badge reads. No secrets are used.
+# The screen scenarios (tools/verify) do not run here: they need a real desktop. The page
+# shows their last results from tools/verify/results, run on the development PC.
+name: ci
+
+on:
+  push:
+    branches: [main]
+    # Not for pushes of plain documents; the specs and the table of checks are on the page.
+    paths:
+      - "**"
+      - "!**.md"
+      - "docs/specs/**"
+      - "docs/VERIFICATION.md"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: taiki-e/install-action@cargo-llvm-cov
+
+      - run: npm ci
+
+      - name: Type check and front build
+        run: npm run build
+
+      - name: Unit tests (front) with coverage
+        run: npm run test:coverage
+
+      # Runs the Rust tests (a failing test fails the step) and writes the line counts.
+      - name: Unit tests (Rust) with coverage
+        working-directory: src-tauri
+        run: cargo llvm-cov --json --summary-only --output-path ../rust-coverage.json
+
+      - name: The page of what was checked
+        shell: bash
+        run: |
+          node tools/site.mjs --out site --rust rust-coverage.json
+          cp -r coverage site/coverage
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+
+  pages:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

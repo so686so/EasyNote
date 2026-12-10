@@ -2,6 +2,7 @@
 name = "easynote"
 version = "0.3.1"
 description = "Lightweight markdown notepad"
+license = "MIT"
 edition = "2021"
 
 [build-dependencies]

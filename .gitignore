@@ -1,5 +1,8 @@
 node_modules/
 dist/
+coverage/
+site/
+rust-coverage.json
 src-tauri/target/
 src-tauri/gen/
 *.log

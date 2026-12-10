@@ -1,5 +1,11 @@
 # EasyNote
 
+[![빌드](https://github.com/so686so/EasyNote/actions/workflows/ci.yml/badge.svg)](https://github.com/so686so/EasyNote/actions/workflows/ci.yml)
+[![커버리지](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/coverage.json)](https://so686so.github.io/EasyNote/)
+[![릴리스](https://img.shields.io/github/v/release/so686so/EasyNote)](https://github.com/so686so/EasyNote/releases/latest)
+[![마지막 커밋](https://img.shields.io/github/last-commit/so686so/EasyNote)](https://github.com/so686so/EasyNote/commits/main)
+[![라이선스](https://img.shields.io/github/license/so686so/EasyNote)](LICENSE)
+
 가볍고, 핵심 기능만 쓰기 편한 마크다운 메모장 데스크톱 앱 (Windows).
 
 고정된 탭 5개가 항상 열려 있고, 내용은 앱이 알아서 보존한다. 켜면 어제 쓰던 그대로다. 설치 파일 약 2.8 MB, 실행부터 창이 뜨기까지 1초 안쪽.
@@ -123,21 +129,19 @@ VS Code에서 손에 익은 편집을 그대로 쓴다. Windows 메모장에서�
 
 ## 설치와 업데이트
 
-설치 파일은 [Releases](https://github.com/so686so/EasyNote/releases/latest)에서 받는다 (`EasyNote_<버전>_x64-setup.exe`). 첫 릴리스 전에는 아래의 "소스에서 빌드"로 만든다.
+설치 파일은 [Releases](https://github.com/so686so/EasyNote/releases/latest)에서 받는다 (`EasyNote_<버전>_x64-setup.exe`).
 
 - 코드 서명이 아직 없어서, 받은 파일을 처음 실행하면 Windows가 "PC 보호" 화면을 보일 수 있다 (`추가 정보` → `실행`). 정식 1.0 전에 서명 여부를 정한다.
 - 한 번 설치하면 새 버전이 나왔을 때 하단 바에 `새 버전` 버튼이 생기고, 버튼 한 번으로 업데이트한다. 건너뛴 버전은 다음 버전이 나올 때까지 다시 알리지 않는다. 업데이트 파일은 앱에 든 공개 키로 서명을 확인한 뒤에만 설치한다.
 - 버전은 `Major.Minor.Patch`다. 0.x는 정식 전 버전이고, 바뀐 내용은 [CHANGELOG.md](CHANGELOG.md)와 앱의 `> show patch log`에 있다.
 
-## 구현 예정인 기능
+## 앞으로
 
 스펙 목록은 [docs/specs/README.md](docs/specs/README.md)에, 작업 순서는 [handoff.md](handoff.md)에 있다.
 
-- 최근 링크 파일 선택 창 (`Ctrl+O`, 링크 버튼에서 최근 파일 5개와 미리보기)
-- 설정 창 (글꼴, 색상, 기능 켜기/끄기)
-- 커스텀 텍스트 구문 강조
-- 화면 좌우 2분할, 탭 간 내용 비교
-- 자동 업데이트, 설치 파일 배포와 코드 서명. 다른 OS는 요구가 생기면 검토한다
+- 화면 좌우 2분할 (다음 작업)
+- 코드 서명 (정식 1.0 전에 정한다)
+- 다른 OS는 요구가 생기면 검토한다
 
 ## 소스에서 빌드
 
@@ -167,7 +171,9 @@ npm run tauri build
 | 개발 실행 (코드 수정 시 자동 반영) | `npm run tauri dev` |
 | 단위 테스트 (프런트) | `npm test` |
 | 단위 테스트 (Rust) | `cargo test` (`src-tauri` 폴더에서) |
+| 단위 테스트의 줄 커버리지 | `npm run test:coverage` |
 | 프런트만 타입 검사와 빌드 | `npm run build` |
+| 확인 대조표 다시 만들기 | `npm run verify:map` |
 
 메모는 `%APPDATA%\com.easynote.app\session`에 저장된다. 개발 실행과 배포 빌드가 같은 폴더를 쓰므로, 실제 메모가 있는 PC에서 시험할 때는 주의한다. 배포 빌드를 자동으로 조작하는 확인은 `tools/verify/run.ps1`을 거치면 메모 폴더를 옮겨 두었다가 되돌린다.
 
@@ -175,10 +181,17 @@ npm run tauri build
 
 스펙 주도 개발(SDD)로 만든다. 스펙을 먼저 쓰고, 승인된 수용 기준만 구현하고, 기준마다 검증 결과를 기록한다. 절차는 [CLAUDE.md](CLAUDE.md)에 있다.
 
+확인은 세 가지로 한다. 단위 테스트는 푸시마다 CI에서 돌고, 화면 시나리오(`tools/verify/`)는 배포 빌드를 실제로 조작해 개발 PC에서 돌리고, 느낌과 모양은 사용자가 본다. 수용 기준마다 무엇이 확인하는지는 [확인 결과 화면](https://so686so.github.io/EasyNote/)과 [docs/VERIFICATION.md](docs/VERIFICATION.md)에 있다.
+
 | 문서 | 내용 |
 | --- | --- |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 요구 사항과 범위 (하는 것 / 하지 않는 것) |
 | [docs/specs/README.md](docs/specs/README.md) | 스펙 목록과 상태 |
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) | 확인 대조표: 수용 기준마다 무엇이 확인하는가, 남은 확인 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 기술 스택, 구조, 성능 예산 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 주요 결정 기록 |
 | [handoff.md](handoff.md) | 작업 인계: 환경, 주의 사항, 현재 상태 |
+
+## 라이선스
+
+[MIT](LICENSE)
