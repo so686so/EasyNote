@@ -55,12 +55,12 @@ Open-Search; Send-Keys "apple" 900; Away
 Full-Shot "s1-apple.png"
 "memory, sidebar open after the first search: $(App-Memory)"
 $t = Saved 1
-Check "AC-1 typing went to the search input, not into the text" ($t -ceq (Lines "alpha one" "find apple here" "  Apple and apple again" "한글 사과 줄" "last"))
+Check "032 AC-1 typing went to the search input, not into the text" ($t -ceq (Lines "alpha one" "find apple here" "  Apple and apple again" "한글 사과 줄" "last"))
 
 # AC-4: Enter in the input goes to the first result; the focus is in the text.
 Send-Keys "{ENTER}" 500; Send-Keys "Q" 300
 $t = Saved 1
-Check "AC-4 Enter in the input: first result selected, focus in the text" ($t.Contains("find Q here"))
+Check "032 AC-4 Enter in the input: first result selected, focus in the text" ($t.Contains("find Q here"))
 Full-Shot "s2-after-enter.png"
 Send-Keys "^z" 400
 
@@ -69,21 +69,21 @@ Open-Search; Send-Keys "{DOWN}" 200; Send-Keys "{DOWN}" 200; Send-Keys "{DOWN}" 
 Full-Shot "s3-row-focused.png"
 Send-Keys "{ENTER}" 700
 $active = Active-Tab
-Check "AC-3 result of tab 2 chosen with the keyboard: tab 2 is shown ($active)" ($active -eq 2)
+Check "032 AC-3 result of tab 2 chosen with the keyboard: tab 2 is shown ($active)" ($active -eq 2)
 Send-Keys "Q" 300
 $t = Saved 2
-Check "AC-3 the text found is selected there" ($t.Contains("deep Q line"))
+Check "032 AC-3 the text found is selected there" ($t.Contains("deep Q line"))
 Away; Full-Shot "s4-tab2.png"
 Send-Keys "^z" 400
 # AC-10: back to where the jump started.
 Send-Keys "%{LEFT}" 600
 $active = Active-Tab
-Check "AC-10 Alt+Left goes back to tab 1 ($active)" ($active -eq 1)
+Check "032 AC-10 Alt+Left goes back to tab 1 ($active)" ($active -eq 1)
 
 # AC-3: a result pressed with the mouse (second row of tab 1: line 3).
 Click-At 150 (Row-Y 2); Send-Keys "Q" 300
 $t = Saved 1
-Check "AC-3 row pressed: first match of line 3 selected, focus in the text" ($t.Contains("  Q and apple again") -and $t.Contains("find apple here"))
+Check "032 AC-3 row pressed: first match of line 3 selected, focus in the text" ($t.Contains("  Q and apple again") -and $t.Contains("find apple here"))
 Send-Keys "^z" 400
 
 # AC-3 from the mouse to another tab, AC-2 up (Up from the first row returns to the input).
@@ -91,7 +91,7 @@ Open-Search; Send-Keys "{DOWN}" 200; Send-Keys "{UP}" 200; Send-Keys "{END} here
 Full-Shot "s5-apple-here.png"
 Send-Keys "{ENTER}" 500; Send-Keys "Q" 300
 $t = Saved 1
-Check "AC-4 Up from the first row is the input again (query 'apple here')" ($t.Contains("find Q" + $LF))
+Check "032 AC-4 Up from the first row is the input again (query 'apple here')" ($t.Contains("find Q" + $LF))
 Send-Keys "^z" 400
 
 # AC-5: upper and lower case.
@@ -100,7 +100,7 @@ Click-At 264 68; Start-Sleep -Milliseconds 500; Away
 Full-Shot "s6-case.png"
 Send-Keys "{ENTER}" 500; Send-Keys "Q" 300
 $t = Saved 1
-Check "AC-5 Aa on: only 'Apple' is found" ($t.Contains("  Q and apple again") -and $t.Contains("find apple here"))
+Check "032 AC-5 Aa on: only 'Apple' is found" ($t.Contains("  Q and apple again") -and $t.Contains("find apple here"))
 Send-Keys "^z" 400
 Click-At 264 68
 
@@ -110,23 +110,23 @@ Click-At 600 78; Send-Keys "^{END}" 200; Send-Keys " apple" 1000; Away
 Full-Shot "s7-edited.png"
 Open-Search; Send-Keys "{DOWN}" 200; Send-Keys "{DOWN}" 200; Send-Keys "{DOWN}" 200; Send-Keys "{ENTER}" 500; Send-Keys "Q" 300
 $t = Saved 1
-Check "AC-6 a line typed with the sidebar open is the third row of tab 1 now" ($t.Contains("last Q"))
+Check "032 AC-6 a line typed with the sidebar open is the third row of tab 1 now" ($t.Contains("last Q"))
 Send-Keys "^z" 300; Send-Keys "^z" 300
 
 # AC-7: closing. Ctrl+Shift+F with the focus in the input, Esc, and the button.
 Open-Search; Open-Search; Send-Keys "W" 300; Away
 $t = Saved 1
-Check "AC-7 Ctrl+Shift+F in the input closes it; the focus is in the text" ($t.Contains("W"))
+Check "032 AC-7 Ctrl+Shift+F in the input closes it; the focus is in the text" ($t.Contains("W"))
 Full-Shot "s8-closed-again.png"
 Send-Keys "^z" 300
 Open-Search; Away; Full-Shot "s9-reopened.png"
 Send-Keys "{ESC}" 500; Send-Keys "W" 300
 $t = Saved 1
-Check "AC-7 Esc closes it; the focus is in the text" ($t.Contains("W"))
+Check "032 AC-7 Esc closes it; the focus is in the text" ($t.Contains("W"))
 Send-Keys "^z" 300
 Open-Search; Click-At 266 44; Send-Keys "W" 300
 $t = Saved 1
-Check "AC-7 the close button closes it; the focus is in the text" ($t.Contains("W"))
+Check "032 AC-7 the close button closes it; the focus is in the text" ($t.Contains("W"))
 Send-Keys "^z" 300
 
 # AC-1: a selection inside one line becomes the text to look for.
@@ -145,10 +145,10 @@ Send-Keys "^a" 200; Send-Keys "tail" 900; Away; Full-Shot "s13-long-line.png"
 Send-Keys "{ESC}" 400; Send-Keys "^2" 600; Send-Keys "%l" 500; Send-Keys "^1" 600
 Open-Search; Send-Keys "deep" 900; Send-Keys "{ENTER}" 700
 $active = Active-Tab
-Check "AC-11 result in a locked tab: tab 2 is shown ($active)" ($active -eq 2)
+Check "032 AC-11 result in a locked tab: tab 2 is shown ($active)" ($active -eq 2)
 Send-Keys "Q" 300
 $t = Saved 2
-Check "AC-11 the locked tab is not changed" ($t.Contains("deep apple line"))
+Check "032 AC-11 the locked tab is not changed" ($t.Contains("deep apple line"))
 Send-Keys "%l" 500; Send-Keys "^1" 600
 Open-Search; [K]::Press(0x15, 0); Start-Sleep -Milliseconds 400
 Send-Keys "tkrhk" 1000; Away; Full-Shot "s14-hangul-composing.png"

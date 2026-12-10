@@ -76,49 +76,49 @@ try {
 "--- AC-1: the line count on the left ---"
 Send-Keys "^2" 600; Send-Keys "^{END}" 300; Away; Full-Shot "c1-three-lines.png"
 $t1 = Bar-Text 0 80
-Check "AC-1 a count on the left of the status bar ($t1 px)" ($t1 -gt 20)
-Expect "AC-1 a short memo is blue" (Bar-Colour) "blue"
+Check "055 AC-1 a count on the left of the status bar ($t1 px)" ($t1 -gt 20)
+Expect "055 AC-1 a short memo is blue" (Bar-Colour) "blue"
 Send-Keys "{ENTER}" 400; Away; Full-Shot "c2-four-lines.png"
-Check "AC-1 one more line changes the count (shots c1, c2)" ((Bar-Text 0 80) -gt 20)
+Check "055 AC-1 one more line changes the count (shots c1, c2)" ((Bar-Text 0 80) -gt 20)
 
 "--- AC-2: 9,999 -> 10,000 lines turns a memo yellow, and back ---"
 Send-Keys "^1" 800; Send-Keys "^{END}" 300; Away; Full-Shot "c3-9999.png"
-Expect "AC-2 9,999 lines: blue" (Bar-Colour) "blue"
+Expect "055 AC-2 9,999 lines: blue" (Bar-Colour) "blue"
 $n0 = Bar-Text 0 600
 Send-Keys "{ENTER}" 600; Away; Full-Shot "c4-10000-yellow.png"
-Expect "AC-2 10,000 lines: yellow" (Bar-Colour) "yellow"
+Expect "055 AC-2 10,000 lines: yellow" (Bar-Colour) "yellow"
 $n1 = Bar-Text 0 600
-Check "AC-2 the note follows the count ($n0 -> $n1 white px)" ($n1 -gt $n0 + 200)
+Check "055 AC-2 the note follows the count ($n0 -> $n1 white px)" ($n1 -gt $n0 + 200)
 Send-Keys "{BACKSPACE}" 600; Away
-Expect "AC-2 back to 9,999 lines: blue" (Bar-Colour) "blue"
-Check "AC-2 the note is gone" ((Bar-Text 0 600) -lt $n0 + 100)
+Expect "055 AC-2 back to 9,999 lines: blue" (Bar-Colour) "blue"
+Check "055 AC-2 the note is gone" ((Bar-Text 0 600) -lt $n0 + 100)
 
 "--- AC-3: 15,000 and 20,000 lines ---"
 Send-Keys "^3" 900; Away; Full-Shot "c5-15000-orange.png"
-Expect "AC-3 15,000 lines: orange" (Bar-Colour) "orange"
+Expect "055 AC-3 15,000 lines: orange" (Bar-Colour) "orange"
 Send-Keys "^4" 900; Away; Full-Shot "c6-20000-red.png"
-Expect "AC-3 20,000 lines: red" (Bar-Colour) "red"
+Expect "055 AC-3 20,000 lines: red" (Bar-Colour) "red"
 
 "--- AC-4: a linked tab of 20,000 lines stays green ---"
 Send-Keys "^5" 1200; Away; Full-Shot "c7-linked-20000.png"
-Expect "AC-4 linked 20,000 lines: green" (Bar-Colour) "green"
-Check "AC-4 no note on a linked tab (count only)" ((Bar-Text 0 600) -lt $n0 + 100)
+Expect "055 AC-4 linked 20,000 lines: green" (Bar-Colour) "green"
+Check "055 AC-4 no note on a linked tab (count only)" ((Bar-Text 0 600) -lt $n0 + 100)
 
 "--- AC-5: a failed save covers the count (the linked file made read-only) ---"
 Set-ItemProperty $F -Name IsReadOnly -Value $true
 Send-Keys "^{END}" 300; Send-Keys "x" 300; Send-Keys "^s" 1500; Away; Full-Shot "c8-save-failed.png"
-Expect "AC-5 the save failure turns the bar orange" (Bar-Colour) "orange"
+Expect "055 AC-5 the save failure turns the bar orange" (Bar-Colour) "orange"
 Set-ItemProperty $F -Name IsReadOnly -Value $false
 Send-Keys "{BACKSPACE}" 300; Send-Keys "^s" 1500; Away; Full-Shot "c9-saved-again.png"
-Expect "AC-5 saved again: green with the count back" (Bar-Colour) "green"
-Check "AC-5 the count is back" ((Bar-Text 0 80) -gt 20)
+Expect "055 AC-5 saved again: green with the count back" (Bar-Colour) "green"
+Check "055 AC-5 the count is back" ((Bar-Text 0 80) -gt 20)
 
 "--- AC-6: a narrow window cuts the note only ---"
 Send-Keys "^1" 900; Send-Keys "^{END}" 300; Send-Keys "{ENTER}" 600
 Park 420 500; Away; Full-Shot "c10-narrow.png"
-Expect "AC-6 narrow: still yellow" (Bar-Colour) "yellow"
-Check "AC-6 narrow: the count on the left is there ($(Bar-Text 0 70))" ((Bar-Text 0 70) -gt 20)
-Check "AC-6 narrow: the cursor place and the buttons on the right are there ($(Bar-Text 0 120 -Right))" ((Bar-Text 0 120 -Right) -gt 40)
+Expect "055 AC-6 narrow: still yellow" (Bar-Colour) "yellow"
+Check "055 AC-6 narrow: the count on the left is there ($(Bar-Text 0 70))" ((Bar-Text 0 70) -gt 20)
+Check "055 AC-6 narrow: the cursor place and the buttons on the right are there ($(Bar-Text 0 120 -Right))" ((Bar-Text 0 120 -Right) -gt 40)
 Send-Keys "{BACKSPACE}" 400; Park 1000 720
 }
 finally {

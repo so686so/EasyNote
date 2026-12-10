@@ -240,7 +240,7 @@ Send-Keys "^{HOME}" 200; Send-Keys "{DOWN}{DOWN}{DOWN}{DOWN}" 400; Away
 Send-Keys "^f" 600; $open = Grab
 [K]::Down(0x11, 0x1D); Start-Sleep -Milliseconds 800; $held = Grab; [K]::Up(0x11, 0x1D); Start-Sleep -Milliseconds 300
 $d = Places $open $held
-Check "043 3.3 no hints while the find box is open ($(List $d))" (Hidden $d ("tabs", "tabkey", "preview", "link", "pin"))
+Check "pre 043 3.3 no hints while the find box is open ($(List $d))" (Hidden $d ("tabs", "tabkey", "preview", "link", "pin"))
 Send-Keys "{ESC}" 500
 
 # Ctrl+Alt: the arrows (add a cursor, SPEC-047) right of the cursor. Then a marked and pinned
@@ -270,5 +270,5 @@ function App-Memory {
 }
 "memory after the whole scenario: $(App-Memory)"
 Close-App; Hide-Backdrop
-Check "the linked file was not changed" ([IO.File]::ReadAllText($F) -ceq $fileText)
+Check "pre the linked file was not changed" ([IO.File]::ReadAllText($F) -ceq $fileText)
 $ms = Start-App; "start again: $ms ms"; Start-Sleep -Seconds 6; "memory, idle after a start: $(App-Memory)"; Close-App

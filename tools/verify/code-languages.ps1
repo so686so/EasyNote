@@ -68,59 +68,59 @@ if (-not (In-Front)) { "window could not be brought to the front - aborting"; Cl
 
 "--- AC-1: each language ---"
 $py = 'def f(): return "x"  # note'
-Expect-Colours "JSON" "json" '{"key": 1, "on": true}' @("variable", "number", "keyword") "json.png"
-Expect-Colours "XML" "xml" '<item id="1"><!-- note --></item>' @("keyword", "variable", "string", "comment")
-Expect-Colours "YAML" "yaml" 'key: "value" # note' @("string", "comment")
-Expect-Colours "CSV" "csv" 'name,"a,b",3,x' @("variable", "string", "number", "function") "csv.png"
-Expect-Colours "C" "c" 'int main() { return 0; } // note' @("control", "number", "comment")
-Expect-Colours "C++" "cpp" 'auto s = "x"; // note' @("string", "comment")
-Expect-Colours "Java" "java" 'class A { String s = "x"; } // note' @("keyword", "string", "comment")
-Expect-Colours "Python" "python" $py @("keyword", "control", "string", "comment") "python.png"
-Expect-Colours "Bash" "bash" 'if true; then echo "x"; fi # note' @("keyword", "comment")
-Expect-Colours "C#" "csharp" 'public class A { string s = "x"; } // note' @("keyword", "string", "comment")
-Expect-Colours "JavaScript" "javascript" 'const a = "x"; // note' @("keyword", "string", "comment")
-Expect-Colours "TypeScript" "typescript" 'let a: number = 1; // note' @("keyword", "type", "number", "comment") "typescript.png"
-Expect-Colours "CMake" "cmake" 'set(A "x") # note' @("comment")
-Expect-Colours "HTML" "html" '<div class="a"><!-- note --></div>' @("keyword", "variable", "string", "comment")
-Expect-Colours "Makefile" "makefile" 'all: main.o # note' @("function", "comment")
-Expect-Colours "PowerShell" "powershell" '$a = "x" # note' @("string", "comment")
-Expect-Colours "Rust" "rust" 'fn main() { let s = "x"; } // note' @("keyword", "string", "comment")
-Expect-Colours "SQL" "sql" "SELECT a FROM t WHERE b = 'x' -- note" @("keyword", "string", "comment")
+Expect-Colours "034 AC-1 JSON" "json" '{"key": 1, "on": true}' @("variable", "number", "keyword") "json.png"
+Expect-Colours "034 AC-1 XML" "xml" '<item id="1"><!-- note --></item>' @("keyword", "variable", "string", "comment")
+Expect-Colours "034 AC-1 YAML" "yaml" 'key: "value" # note' @("string", "comment")
+Expect-Colours "034 AC-1,7 CSV" "csv" 'name,"a,b",3,x' @("variable", "string", "number", "function") "csv.png"
+Expect-Colours "034 AC-1 C" "c" 'int main() { return 0; } // note' @("control", "number", "comment")
+Expect-Colours "034 AC-1 C++" "cpp" 'auto s = "x"; // note' @("string", "comment")
+Expect-Colours "034 AC-1 Java" "java" 'class A { String s = "x"; } // note' @("keyword", "string", "comment")
+Expect-Colours "034 AC-1 Python" "python" $py @("keyword", "control", "string", "comment") "python.png"
+Expect-Colours "034 AC-1 Bash" "bash" 'if true; then echo "x"; fi # note' @("keyword", "comment")
+Expect-Colours "034 AC-1 C#" "csharp" 'public class A { string s = "x"; } // note' @("keyword", "string", "comment")
+Expect-Colours "034 AC-1 JavaScript" "javascript" 'const a = "x"; // note' @("keyword", "string", "comment")
+Expect-Colours "034 AC-1 TypeScript" "typescript" 'let a: number = 1; // note' @("keyword", "type", "number", "comment") "typescript.png"
+Expect-Colours "034 AC-1 CMake" "cmake" 'set(A "x") # note' @("comment")
+Expect-Colours "034 AC-1 HTML" "html" '<div class="a"><!-- note --></div>' @("keyword", "variable", "string", "comment")
+Expect-Colours "034 AC-1,7 Makefile" "makefile" 'all: main.o # note' @("function", "comment")
+Expect-Colours "034 AC-1 PowerShell" "powershell" '$a = "x" # note' @("string", "comment")
+Expect-Colours "034 AC-1 Rust" "rust" 'fn main() { let s = "x"; } // note' @("keyword", "string", "comment")
+Expect-Colours "034 AC-1 SQL" "sql" "SELECT a FROM t WHERE b = 'x' -- note" @("keyword", "string", "comment")
 
 "--- AC-2: aliases, case, words after the name ---"
-Expect-Colours "upper case" "PY" $py @("keyword", "comment")
-Expect-Colours "title after the name" 'Js title="a.js"' 'const a = "x"; // note' @("keyword", "comment")
-Expect-Colours "alias" "c#" 'public class A { } // note' @("keyword", "comment")
-Expect-Colours "alias" "ps1" '$a = "x" # note' @("string", "comment")
+Expect-Colours "034 AC-2 upper case" "PY" $py @("keyword", "comment")
+Expect-Colours "034 AC-2 title after the name" 'Js title="a.js"' 'const a = "x"; // note' @("keyword", "comment")
+Expect-Colours "034 AC-2 alias" "c#" 'public class A { } // note' @("keyword", "comment")
+Expect-Colours "034 AC-2 alias" "ps1" '$a = "x" # note' @("string", "comment")
 
 "--- AC-3: unknown or missing name ---"
-Paste-Text (Block "foo" $py); Expect-None "unknown name keeps one colour" @("keyword", "control", "comment")
-Check "unknown name: the code orange" (Has (Line-Pixels 2) "string")
-Paste-Text (Block "" $py); Expect-None "no name keeps one colour" @("keyword", "control", "comment")
+Paste-Text (Block "foo" $py); Expect-None "034 AC-3 unknown name keeps one colour" @("keyword", "control", "comment")
+Check "034 AC-3 unknown name: the code orange" (Has (Line-Pixels 2) "string")
+Paste-Text (Block "" $py); Expect-None "034 AC-3 no name keeps one colour" @("keyword", "control", "comment")
 
 "--- AC-4: renaming the language ---"
 Paste-Text (Block "python" $py)
 Send-Keys "^{HOME}" 200; Send-Keys "{END}" 200; Send-Keys "{BACKSPACE 6}" 300; Send-Keys "rust" 1200
 $px = Line-Pixels 2 "renamed-rust.png"
-Check "python -> rust: # is no comment in Rust" (-not (Has $px "comment"))
-Check "python -> rust: return still a keyword" (Has $px "control")
+Check "034 AC-4 python -> rust: # is no comment in Rust" (-not (Has $px "comment"))
+Check "034 AC-4 python -> rust: return still a keyword" (Has $px "control")
 Send-Keys "{BACKSPACE 4}" 1000
-Expect-None "name removed: one colour again" @("keyword", "control", "comment")
+Expect-None "034 AC-4 name removed: one colour again" @("keyword", "control", "comment")
 
 "--- AC-5: highlight modes ---"
 Paste-Text (Block "python" $py)
 # SPEC-037 3.1 2: the Custom Syntax mode keeps the language colours.
 Click-Mode; $px = Line-Pixels 2
-Check "Custom Syntax: language colours kept" ((Has $px "keyword") -and (Has $px "comment"))
-Click-Mode; Expect-None "None Syntax" @("keyword", "control", "comment")
+Check "034 AC-5 Custom Syntax: language colours kept" ((Has $px "keyword") -and (Has $px "comment"))
+Click-Mode; Expect-None "034 AC-5 None Syntax" @("keyword", "control", "comment")
 Click-Mode; $px = Line-Pixels 2
-Check "back to Markdown Syntax: colours again" ((Has $px "keyword") -and (Has $px "comment"))
+Check "034 AC-5 back to Markdown Syntax: colours again" ((Has $px "keyword") -and (Has $px "comment"))
 
 "--- AC-10: copy gives the text unchanged ---"
 $text = Block "python" $py
 Paste-Text $text
 [Windows.Forms.Clipboard]::SetText("-"); Send-Keys "^a" 200; Send-Keys "^c" 400
-Check "copied text is the original" ([Windows.Forms.Clipboard]::GetText().Replace("`r`n", "`n") -ceq $text)
+Check "034 AC-10 copied text is the original" ([Windows.Forms.Clipboard]::GetText().Replace("`r`n", "`n") -ceq $text)
 
 Send-Keys "^a" 200; Send-Keys "{DELETE}" 300
 Close-App; Hide-Backdrop

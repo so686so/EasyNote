@@ -12,8 +12,8 @@ Send-Keys "^f" 400; Send-Keys "EasyNote" 500; [void][W]::SetCursorPos(1200, 900)
 Full-Shot "screenshot-find.png"; Send-Keys "{ESC}" 300
 Click-Mode; Click-Mode
 Close-App
-Check "mode saved as off: $(Mode)" ((Mode) -eq "off")
+Check "004 AC-6 mode saved asoff: $(Mode)" ((Mode) -eq "off")
 $ms = Start-App; "start: $ms ms"; Park 1000 720
 Click-Mode
 Close-App; Hide-Backdrop
-Check "mode saved as markdown: $(Mode)" ((Mode) -eq "markdown")
+Check "004 AC-6 mode saved asmarkdown: $(Mode)" ((Mode) -eq "markdown")

@@ -91,73 +91,73 @@ $dropY = 140
 # AC-5: the hint while the file is held over the window; leaving drops nothing.
 Drag-Files @($A) $midX $midY -Shot "d1-hint.png" -Back
 Away; Full-Shot "d2-left.png"
-Expect "AC-5 leaving the window: tab 1 is not linked" (Link-Path 1) ""
-Check "AC-5 leaving the window: tab 1 is still empty" (Empty-Tab 1)
+Expect "039 AC-5 leaving the window: tab 1 is not linked" (Link-Path 1) ""
+Check "039 AC-5 leaving the window: tab 1 is still empty" (Empty-Tab 1)
 
 # AC-1: a drop asks the question of Ctrl+O, with the window in front.
 Drag-Files @($A) $midX $dropY
-Check "AC-1 the window is in front after the drop" (In-Front)
+Check "039 AC-1 the window is in front after the drop" (In-Front)
 Away; Full-Shot "d3-choices.png"
 # AC-2: "link and open".
 Send-Keys "{ENTER}" 900
 Away; Full-Shot "d4-linked.png"
-Expect "AC-2 tab 1 is linked to a.md" (Link-Path 1) $A
-Expect "AC-2 the session folder keeps a copy of the file" (Tab 1) "alpha"
+Expect "039 AC-2 tab 1 is linked to a.md" (Link-Path 1) $A
+Expect "039 AC-2 the session folder keeps a copy of the file" (Tab 1) "alpha"
 Send-Keys "X" 300; Send-Keys "^s" 900
-Expect "AC-2 Ctrl+S writes the dropped file" ([IO.File]::ReadAllText($A)) "Xalpha"
+Expect "039 AC-2 Ctrl+S writes the dropped file" ([IO.File]::ReadAllText($A)) "Xalpha"
 
 # AC-3: "take the text only" goes to the cursor, wherever the file was let go (here the
 # status bar), and one undo takes it out.
 Send-Keys "^2" 600; Send-Keys "ab" 300; Send-Keys "{LEFT}" 300
 Drag-Files @($B) $midX ($c.H - 10)
 Send-Keys "{RIGHT}" 300; Send-Keys "{ENTER}" 800
-Expect "AC-3 the text is at the cursor" (Saved 2) "abravob"
-Expect "AC-3 the tab is not linked" (Link-Path 2) ""
+Expect "039 AC-3 the text is at the cursor" (Saved 2) "abravob"
+Expect "039 AC-3 the tab is not linked" (Link-Path 2) ""
 Send-Keys "^z" 400
-Expect "AC-3 one undo takes it out" (Saved 2) "ab"
+Expect "039 AC-3 one undo takes it out" (Saved 2) "ab"
 
 # AC-4: a tab with a memo asks before the file takes its place (dropped on the tab bar).
 Drag-Files @($B) $midX 16
 Send-Keys "{ENTER}" 800; Away; Full-Shot "d5-memo-question.png"
 Send-Keys "{RIGHT}" 300; Send-Keys "{ENTER}" 800
-Expect "AC-4 'do not link': the memo is still there" (Saved 2) "ab"
-Expect "AC-4 'do not link': not linked" (Link-Path 2) ""
+Expect "039 AC-4 'do not link': the memo is still there" (Saved 2) "ab"
+Expect "039 AC-4 'do not link': not linked" (Link-Path 2) ""
 
 # AC-9: a file that is linked to another tab is not linked twice.
 Drag-Files @($A) $midX $dropY
 Send-Keys "{ENTER}" 900; Away; Full-Shot "d6-already-linked.png"
 $s = Session
-Expect "AC-9 tab 2 is not linked" ([string](($s.tabs | Where-Object { $_.id -eq 2 }).link.path)) ""
-Expect "AC-9 the tab of the file is shown" ([string]$s.activeTab) "1"
+Expect "039 AC-9 tab 2 is not linked" ([string](($s.tabs | Where-Object { $_.id -eq 2 }).link.path)) ""
+Expect "039 AC-9 the tab of the file is shown" ([string]$s.activeTab) "1"
 
 # AC-6: several files at once are not opened.
 Send-Keys "^3" 600
 Drag-Files @($A, $B) $midX $dropY
 Away; Full-Shot "d7-many.png"
-Expect "AC-6 several files: tab 3 is not linked" (Link-Path 3) ""
-Check "AC-6 several files: tab 3 is still empty" (Empty-Tab 3)
+Expect "039 AC-6 several files: tab 3 is not linked" (Link-Path 3) ""
+Check "039 AC-6 several files: tab 3 is still empty" (Empty-Tab 3)
 
 # AC-7: a folder, a file that is not text, a file over 5 MB.
 Drag-Files @($SUB) $midX $dropY; Away; Full-Shot "d8-folder.png"
 Drag-Files @($PIC) $midX $dropY; Away; Full-Shot "d9-not-text.png"
 Start-Sleep -Milliseconds 3500
 Drag-Files @($BIG) $midX $dropY; Away; Full-Shot "d10-too-large.png"
-Expect "AC-7 folder, image, big file: tab 3 is not linked" (Link-Path 3) ""
-Check "AC-7 folder, image, big file: tab 3 is still empty" (Empty-Tab 3)
+Expect "039 AC-7 folder, image, big file: tab 3 is not linked" (Link-Path 3) ""
+Check "039 AC-7 folder, image, big file: tab 3 is still empty" (Empty-Tab 3)
 
 # AC-8: a locked tab takes no file.
 Send-Keys "%l" 600
 Drag-Files @($B) $midX $dropY -Shot "d11-locked.png"
 Away; Full-Shot "d12-locked-after.png"
-Expect "AC-8 locked tab: not linked" (Link-Path 3) ""
+Expect "039 AC-8 locked tab: not linked" (Link-Path 3) ""
 Send-Keys "%l" 600
 
 # 3.3: while a question is open another file is ignored.
 Drag-Files @($B) $midX $dropY
 Drag-Files @($A) $midX $dropY -Shot "d13-busy.png"
 Send-Keys "{ESC}" 600
-Expect "3.3 a drop while a question is open: tab 3 is not linked" (Link-Path 3) ""
-Check "3.3 a drop while a question is open: tab 3 is still empty" (Empty-Tab 3)
+Expect "pre 3.3 a drop while a question is open: tab 3 is not linked" (Link-Path 3) ""
+Check "pre 3.3 a drop while a question is open: tab 3 is still empty" (Empty-Tab 3)
 
 # AC-10: dragging selected text inside the text area still moves it, and tabs still move.
 Send-Keys "^4" 600
@@ -171,11 +171,11 @@ for ($i = 1; $i -le 12; $i++) { Move-To $word.X ([int]($word.Y + ($line.Y - $wor
 Start-Sleep -Milliseconds 400; Full-Shot "d14-text-drag.png"
 [W]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 600
 $moved = Saved 4
-Check "AC-10 selected text dragged with the mouse moved down" ($moved.Contains("AAAAAAAAAAAAAAAAAAAAAAAA") -and -not $moved.StartsWith("A"))
+Check "039 AC-10 selected text dragged with the mouse moved down" ($moved.Contains("AAAAAAAAAAAAAAAAAAAAAAAA") -and -not $moved.StartsWith("A"))
 if ($moved.StartsWith("A")) { "  got: $($moved.Replace([string][char]10, '\n'))" }
 Drag-Tab 3 4
 $order = (Session).order -join ","
-Expect "AC-10 a tab dragged to the end moved there" $order "1,2,3,5,4"
+Expect "039 AC-10 a tab dragged to the end moved there" $order "1,2,3,5,4"
 
 Away; Full-Shot "d15-end.png"
 Close-App; Hide-Backdrop

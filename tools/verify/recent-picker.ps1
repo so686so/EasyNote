@@ -80,8 +80,8 @@ if (-not (In-Front)) { "window could not be brought to the front - aborting"; Cl
 
 # AC-1, AC-7: the picker with the files that are there, newest first; the missing one is forgotten.
 Send-Keys "^o" 900; Away; Full-Shot "r1-picker.png"
-Check "AC-1 Ctrl+O opens no file dialog when there are recent files" (In-Front)
-Expect "AC-7 the missing file is forgotten" (Recent) "alpha.md,bravo.md,charlie.txt"
+Check "049 AC-1 Ctrl+O opens no file dialog when there are recent files" (In-Front)
+Expect "049 AC-7 the missing file is forgotten" (Recent) "alpha.md,bravo.md,charlie.txt"
 # AC-2: the arrow goes to the next box and the preview follows (look at the pictures). After
 # the files comes "다른 파일 선택하기", then the first file again.
 Send-Keys "{DOWN}" 600; Away; Full-Shot "r2-second.png"
@@ -95,49 +95,49 @@ Away; Send-Keys "{DOWN}" 300
 # A, from Ctrl+O: the file picked goes to the two choices, then it is linked.
 Send-Keys "{ENTER}" 800; Away; Full-Shot "r3-choices.png"
 Send-Keys "{ENTER}" 900
-Expect "AC-3 Ctrl+O: tab 1 is linked to the file picked" (Link-Path 1) $C
-Expect "3.4 the file linked is on top of the list" (Recent) "charlie.txt,alpha.md,bravo.md"
+Expect "049 AC-3 Ctrl+O: tab 1 is linked to the file picked" (Link-Path 1) $C
+Expect "pre 3.4 the file linked is on top of the list" (Recent) "charlie.txt,alpha.md,bravo.md"
 
 # AC-5: a file linked to a tab is not offered. AC-4: Esc links nothing and says so (toast).
 Send-Keys "^2" 600; Send-Keys "^o" 900; Away; Full-Shot "r4-without-linked.png"
 Send-Keys "{ESC}" 500; Full-Shot "r4b-cancel-toast.png"
-Check "AC-4 Esc: the window is in front, no dialog" (In-Front)
-Expect "AC-4 Esc: tab 2 is not linked" (Link-Path 2) ""
+Check "049 AC-4 Esc: the window is in front, no dialog" (In-Front)
+Expect "049 AC-4 Esc: tab 2 is not linked" (Link-Path 2) ""
 
 # AC-3: the link button, "내용만 가져오기": the text goes in at the cursor; one undo takes it out.
 Send-Keys "memo " 300
 Click-Link; Send-Keys "{ENTER}" 900; Away; Full-Shot "r5-button-take.png"
 Send-Keys "{ENTER}" 900
-Expect "AC-3 take: the text of the first file is at the cursor" (Saved 2) "memo # alpha`nline two`nline three`n"
-Expect "AC-3 take: tab 2 is not linked" (Link-Path 2) ""
-Expect "3.4 a file whose text was taken does not move up" (Recent) "charlie.txt,alpha.md,bravo.md"
+Expect "049 AC-3 take: the text of the first file is at the cursor" (Saved 2) "memo # alpha`nline two`nline three`n"
+Expect "049 AC-3 take: tab 2 is not linked" (Link-Path 2) ""
+Expect "pre 3.4 a file whose text was taken does not move up" (Recent) "charlie.txt,alpha.md,bravo.md"
 Send-Keys "^z" 400
-Expect "AC-3 one undo takes it out" (Saved 2) "memo "
+Expect "049 AC-3 one undo takes it out" (Saved 2) "memo "
 
 # AC-3: the link button, "링크해서 열기".
 Send-Keys "^3" 600; Click-Link; Send-Keys "{RIGHT}" 300; Send-Keys "{ENTER}" 900
 Send-Keys "{DOWN}" 400; Send-Keys "{ENTER}" 900
-Expect "AC-3 button: tab 3 is linked to the second file" (Link-Path 3) $B
+Expect "049 AC-3 button: tab 3 is linked to the second file" (Link-Path 3) $B
 
 # AC-4: a press outside links nothing (toast); the file dialog cancelled says so too;
 # "다른 파일 선택하기" (Tab, then Enter) opens the dialog.
 Send-Keys "^4" 600; Send-Keys "^o" 900; Click-At 40 80; Away; Full-Shot "r4c-outside-toast.png"
-Check "AC-4 outside: no dialog" (In-Front)
+Check "049 AC-4 outside: no dialog" (In-Front)
 Send-Keys "^o" 900; Send-Keys "{TAB}" 200; Send-Keys "{ENTER}" 1500
-Check "AC-4 other file: the file dialog opened" (-not (In-Front))
+Check "049 AC-4 other file: the file dialog opened" (-not (In-Front))
 if (-not (In-Front)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 800 }
 Away; Full-Shot "r4d-dialog-cancel-toast.png"
-Expect "AC-4 outside and dialog cancel: tab 4 is not linked" (Link-Path 4) ""
+Expect "049 AC-4 outside and dialog cancel: tab 4 is not linked" (Link-Path 4) ""
 Send-Keys "^o" 900; Send-Keys "{TAB}" 200; Send-Keys "{ENTER}" 0
 [void](Dialog-Path $D); Send-Keys "{ENTER}" 900
-Expect "AC-4 other file: tab 4 is linked to the file from the dialog" (Link-Path 4) $D
-Expect "3.4 the file from the dialog is on top" (Recent) "delta.md,bravo.md,charlie.txt,alpha.md"
+Expect "049 AC-4 other file: tab 4 is linked to the file from the dialog" (Link-Path 4) $D
+Expect "pre 3.4 the file from the dialog is on top" (Recent) "delta.md,bravo.md,charlie.txt,alpha.md"
 
 # AC-5: an unlinked file is offered again, on top of the files not linked.
 Click-X 1; Away
 Send-Keys "^1" 600; Send-Keys "^o" 900; Away; Full-Shot "r6-after-unlink.png"
 Send-Keys "{ENTER}" 800; Send-Keys "{ENTER}" 900
-Expect "AC-5 the unlinked file was the first choice" (Link-Path 1) $C
+Expect "049 AC-5 the unlinked file was the first choice" (Link-Path 1) $C
 
 # Locked tab: no picker (look at the picture).
 Send-Keys "^5" 600; Send-Keys "%l" 500; Send-Keys "^o" 900; Away; Full-Shot "r7-locked.png"
@@ -147,15 +147,15 @@ Send-Keys "%l" 500
 $before = Recent
 Start-Sleep -Milliseconds 600; Close-App
 $ms = Start-App; "start again: $ms ms"; Park 1000 720
-Expect "AC-6 the list is the same after a restart" (Recent) $before
+Expect "049 AC-6 the list is the same after a restart" (Recent) $before
 
 # AC-7: none left to offer: the file dialog opens at once.
 Click-X 1; Away
 Remove-Item $C; Remove-Item $A
 Send-Keys "^5" 600; Send-Keys "^o" 0; Start-Sleep -Milliseconds 1500
-Check "AC-7 no files left: the file dialog opens at once" (-not (In-Front))
+Check "049 AC-7 no files left: the file dialog opens at once" (-not (In-Front))
 if (-not (In-Front)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 800 }
-Expect "AC-7 the missing files are forgotten" (Recent) "delta.md,bravo.md"
+Expect "049 AC-7 the missing files are forgotten" (Recent) "delta.md,bravo.md"
 
 Close-App
 Hide-Backdrop

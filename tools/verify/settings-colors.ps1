@@ -49,42 +49,42 @@ Show-Backdrop
 $ms = Start-App; "start: $ms ms"; Park 1000 720
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 Away
-Check "defaults: heading and comment are not red" (-not (Is-Red $heading) -and -not (Is-Red $comment))
+Check "pre defaults: heading and comment are not red" (-not (Is-Red $heading) -and -not (Is-Red $comment))
 
 "--- AC-1, AC-2: the list, a typed colour shows at once ---"
 Open-Colors -Fresh
 Full-Shot "c2-markdown-open.png"
 Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 300   # 모두 기본값, colour button, field
 Type-Field "#ff0000"
-Check "AC-2 heading red behind the window" (Is-Red $heading "c3-heading-red.png")
+Check "050 AC-2 heading red behind the window" (Is-Red $heading "c3-heading-red.png")
 
 "--- AC-4: Esc puts it back ---"
 Send-Keys "{ESC}" 900
-Check "AC-4 heading back to its colour" (-not (Is-Red $heading))
-Check "AC-4 nothing saved: '$(Colors)'" ((Colors) -eq "")
+Check "050 AC-4 heading back to its colour" (-not (Is-Red $heading))
+Check "050 AC-4 nothing saved: '$(Colors)'" ((Colors) -eq "")
 
 "--- AC-3: 확인 saves only what differs ---"
 Open-Colors
 Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 300
 Type-Field "#FF0000"
 Send-Keys "^{ENTER}" 900
-Check "AC-3 heading red after 확인" (Is-Red $heading)
-Check "AC-3 saved in lower case, only the changed one: '$(Colors)'" ((Colors) -eq "md-heading=#ff0000")
+Check "050 AC-3 heading red after 확인" (Is-Red $heading)
+Check "050 AC-3 saved in lower case, only the changed one: '$(Colors)'" ((Colors) -eq "md-heading=#ff0000")
 
 "--- AC-6: a wrong colour is not taken ---"
 Open-Colors
 Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 300
 foreach ($wrong in "#12345", "123456", "#ABC", "#GGGGGG") {
   Type-Field $wrong
-  Check "AC-6 '$wrong' not taken: heading still red" (Is-Red $heading)
+  Check "050 AC-6 '$wrong' not taken: heading still red" (Is-Red $heading)
 }
 Send-Keys "{TAB}" 300; Send-Keys "+{TAB}" 300            # leave the field and come back
 Send-Keys "^a" 200; Send-Keys "^c" 300
-Check "AC-6 the field went back to the last good colour: '$([Windows.Forms.Clipboard]::GetText())'" ([Windows.Forms.Clipboard]::GetText() -eq "#ff0000")
+Check "050 AC-6 the field went back to the last good colour: '$([Windows.Forms.Clipboard]::GetText())'" ([Windows.Forms.Clipboard]::GetText() -eq "#ff0000")
 
 "--- AC-2 code colour, AC-5 기본값 ---"
 Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 500           # 기본값 of 제목
-Check "AC-5 기본값: heading not red" (-not (Is-Red $heading))
+Check "050 AC-5 기본값: heading not red" (-not (Is-Red $heading))
 # Back to the list (기본값 → field → button → 모두 기본값 → category), ↑ to 공용(코드).
 for ($i = 0; $i -lt 4; $i++) { Send-Keys "+{TAB}" 150 }
 Send-Keys "{UP}" 600
@@ -92,22 +92,22 @@ Full-Shot "c1-code-list.png"
 # 모두 기본값, then 키워드, 흐름 키워드, 문자열, 숫자 (3 stops each), then the colour button and field of 주석.
 for ($i = 0; $i -lt 15; $i++) { Send-Keys "{TAB}" 120 }
 Type-Field "#ff0000"
-Check "AC-2 the comment in the code block red" (Is-Red $comment "c4-comment-red.png")
+Check "050 AC-2 the comment in the code block red" (Is-Red $comment "c4-comment-red.png")
 Full-Shot "c5-code-open.png"
 Send-Keys "^{ENTER}" 900
-Check "AC-3/5 saved: comment changed, heading back to default: '$(Colors)'" ((Colors) -eq "code-comment=#ff0000")
+Check "050 AC-3,5 saved: comment changed, heading back to default: '$(Colors)'" ((Colors) -eq "code-comment=#ff0000")
 
 "--- AC-5 모두 기본값 ---"
 Open-Colors                                               # opens on 공용(코드), where it was left
 Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 600            # 모두 기본값 of 공용(코드)
-Check "AC-5 모두 기본값: comment not red" (-not (Is-Red $comment))
+Check "050 AC-5 모두 기본값: comment not red" (-not (Is-Red $comment))
 Send-Keys "{ESC}" 900
-Check "AC-4 cancel: comment red again" (Is-Red $comment)
+Check "050 AC-4 cancel: comment red again" (Is-Red $comment)
 
 "--- AC-8: saved colours at start ---"
 Close-App
 $ms = Start-App; "start: $ms ms"; Park 1000 720; Away
-Check "AC-8 comment red right after the start" (Is-Red $comment "c6-after-restart.png")
+Check "050 AC-8 comment red right after the start" (Is-Red $comment "c6-after-restart.png")
 
 "--- AC-7: wrong values in the session ---"
 Close-App
@@ -116,10 +116,10 @@ $json.settings.colors = [pscustomobject]@{ "md-heading" = "blue"; "zzz" = "#1234
 $json.settings.glass = $false
 [IO.File]::WriteAllText((Join-Path $dir "session.json"), ($json | ConvertTo-Json -Depth 8), $utf8)
 $ms = Start-App; "start: $ms ms"; Park 1000 720; Away
-Check "AC-7 heading default, comment red" (-not (Is-Red $heading) -and (Is-Red $comment))
+Check "050 AC-7 heading default, comment red" (-not (Is-Red $heading) -and (Is-Red $comment))
 Send-Keys "^s" 300; Close-App
 $settings = (Session).settings
-Check "AC-7 the other settings kept (glass off): $($settings.glass)" ($settings.glass -eq $false)
-Check "AC-7 only the good colour kept: '$(Colors)'" ((Colors) -eq "code-comment=#ff0000")
+Check "050 AC-7 the other settings kept (glass off): $($settings.glass)" ($settings.glass -eq $false)
+Check "050 AC-7 only the good colour kept: '$(Colors)'" ((Colors) -eq "code-comment=#ff0000")
 Hide-Backdrop
 if ($clip) { [Windows.Forms.Clipboard]::SetText($clip) }

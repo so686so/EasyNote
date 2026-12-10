@@ -78,60 +78,60 @@ Show-Backdrop
 $ms = Start-App; "start: $ms ms"; Park 1000 720
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 Send-Keys "^{END}" 300
-Check "no warning toast when the key is free" (-not (Toast-Orange))
+Check "028 AC-4 no warning toast when the key is free" (-not (Toast-Orange))
 
 # AC-2: behind another window: brought to the front with the keyboard, not minimized.
-Check "the other window has the keyboard" (Backdrop-Front)
+Check "pre the other window has the keyboard" (Backdrop-Front)
 Hotkey; Full-Shot "g1-brought.png"
-Check "AC-2 behind another window: in front again" (In-Front)
-Check "AC-2 not minimized" (-not (Minimized))
+Check "028 AC-2 behind another window: in front again" (In-Front)
+Check "028 AC-2 not minimized" (-not (Minimized))
 Type-Now "A"
-Check "AC-2 typed text went to the cursor" ((Saved).EndsWith("first lineA"))
+Check "028 AC-2 typed text went to the cursor" ((Saved).EndsWith("first lineA"))
 
 # AC-3: in front with the keyboard: minimized, the window used before has the keyboard.
-Check "the other window has the keyboard" (Backdrop-Front)
+Check "pre the other window has the keyboard again" (Backdrop-Front)
 Hotkey
-Check "brought again" (In-Front)
+Check "pre brought again" (In-Front)
 Hotkey
-Check "AC-3 in front with the keyboard: minimized" (Minimized)
-Check "AC-3 the window used before has the keyboard" ([W]::GetForegroundWindow() -eq $script:backdrop.Handle)
+Check "028 AC-3 in front with the keyboard: minimized" (Minimized)
+Check "028 AC-3 the window used before has the keyboard" ([W]::GetForegroundWindow() -eq $script:backdrop.Handle)
 
 # AC-1: minimized: back, in front, typing goes to the cursor.
 Hotkey; Full-Shot "g2-restored.png"
-Check "AC-1 minimized: back and not minimized" (-not (Minimized))
-Check "AC-1 in front" (In-Front)
+Check "028 AC-1 minimized: back and not minimized" (-not (Minimized))
+Check "028 AC-1 in front" (In-Front)
 Type-Now "B"
-Check "AC-1 typed text went to the cursor" ((Saved).EndsWith("first lineAB"))
+Check "028 AC-1 typed text went to the cursor" ((Saved).EndsWith("first lineAB"))
 
 # AC-3: the preview goes away and comes back with the window.
 Send-Keys "^'" 100
 Wait-Preview $true 6000
-Check "the preview is open" (Preview-Shown)
+Check "pre the preview is open" (Preview-Shown)
 [W]::Front((Main)); Start-Sleep -Milliseconds 400
 Hotkey
-Check "AC-3 minimized with the preview open" (Minimized)
-Check "AC-3 the preview went away with it" (-not (Preview-Shown))
+Check "028 AC-3 minimized with the preview open" (Minimized)
+Check "028 AC-3 the preview went away with it" (-not (Preview-Shown))
 Hotkey
 Wait-Preview $true 3000
 Full-Shot "g4-preview-back.png"
-Check "AC-3 the preview came back with it" (Preview-Shown)
+Check "028 AC-3 the preview came back with it" (Preview-Shown)
 Send-Keys "^'" 800
 
 # AC-5: held down (N sent again and again): changed once only.
 [W]::Front((Main)); Start-Sleep -Milliseconds 400
 Hotkey 6
-Check "AC-5 held down from the front: minimized once (not back again)" (Minimized)
+Check "028 AC-5 held down from the front: minimized once (not back again)" (Minimized)
 Hotkey 6
-Check "AC-5 held down again: back once (not minimized again)" (-not (Minimized))
+Check "028 AC-5 held down again: back once (not minimized again)" (-not (Minimized))
 Close-App
 
 # AC-4: another program holds the key: a warning toast once, the app works as usual.
 $held = [K]::RegisterHotKey([IntPtr]::Zero, 77, 0x400C, 0x4E)
-Check "the scenario holds Win+Shift+N" $held
+Check "pre the scenario holds Win+Shift+N" $held
 $ms = Start-App; "start: $ms ms"; Park 1000 720
 Start-Sleep -Milliseconds 500; Full-Shot "g3-taken.png"
-Check "AC-4 the key is taken: an orange toast" (Toast-Orange)
+Check "028 AC-4 the key is taken: an orange toast" (Toast-Orange)
 Send-Keys "^{END}" 200; Send-Keys "C" 300
-Check "AC-4 the app works as usual" ((Saved).EndsWith("first lineABC"))
+Check "028 AC-4 the app works as usual" ((Saved).EndsWith("first lineABC"))
 if ($held) { [void][K]::UnregisterHotKey([IntPtr]::Zero, 77) }
 Close-App; Hide-Backdrop

@@ -156,9 +156,9 @@ Send-Keys "^4" 600; Send-Keys "^{HOME}" 300; Send-Keys "^f" 600; Paste-Field "ap
 Click-FromRight 124 47; Away
 Full-Shot "r14-emphasis-on.png"
 Send-Keys "^f" 400; Send-Keys "%{DOWN}" 500; Paste-Field "pear"; Send-Keys "^%{ENTER}" 700; Send-Keys "{ESC}" 500
-Expect "036 AC-10 before the restart the button is on (only **apple** replaced)" (Saved 4) (Lines "plain apple text" "**pear** x" "end")
+Expect "pre before the restart the button is on (only **apple** replaced)" (Saved 4) (Lines "plain apple text" "**pear** x" "end")
 Send-Keys "^z" 500; Send-Keys "^s" 600
-Expect "036 AC-10 undone before the restart" (Tab 4) (Lines "plain apple text" "**apple** x" "end")
+Expect "pre undone before the restart" (Tab 4) (Lines "plain apple text" "**apple** x" "end")
 Close-App
 Start-Sleep -Milliseconds 1500
 $ms = Start-App; "restart: $ms ms"; Park 1000 720

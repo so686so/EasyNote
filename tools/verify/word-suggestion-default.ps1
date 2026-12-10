@@ -28,9 +28,9 @@ Send-Keys "{TAB}" 500; Send-Keys "r" 400
 Toggle-Hangul
 Send-Keys "^s" 500
 $ok = (Tab 1) -ceq (Lines "EasyNote 프로젝트" "EasyNote" "프로    ㄱ")
-Check "AC-20 default: English is suggested, 한글 is not (Tab indents)" $ok
+Check "017 AC-20 default: English is suggested, 한글 is not (Tab indents)" $ok
 if (-not $ok) { Tab 1 }
 
 Close-App; Hide-Backdrop
 $saved = [IO.File]::ReadAllText((Join-Path $dir "session.json"))
-Check "AC-20 the default is saved" (($saved -replace '\s', '').Contains('"wordSuggest":{"english":true,"hangul":false}'))
+Check "017 AC-20 the default is saved" (($saved -replace '\s', '').Contains('"wordSuggest":{"english":true,"hangul":false}'))

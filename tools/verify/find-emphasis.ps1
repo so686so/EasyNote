@@ -48,7 +48,7 @@ Full-Shot "e1-all-emphasis.png"
 # Third match is **apple**: Esc leaves it selected, typing replaces all of it (marks included).
 Send-Keys "{ENTER}" 250; Send-Keys "{ENTER}" 250; Send-Keys "{ESC}" 300; Send-Keys "Q" 300
 $t = Saved 1
-Check "AC-2/3 third emphasis is **apple**, selected with its marks" ($t.Contains("`nQ x *apple*`n"))
+Check "036 AC-2,3 third emphasis is **apple**, selected with its marks" ($t.Contains("`nQ x *apple*`n"))
 Send-Keys "^z" 400
 
 # AC-10 (reopen keeps the button on), AC-5: text inside emphasis only.
@@ -58,17 +58,17 @@ Full-Shot "e2-apple-in-emphasis.png"
 Send-Keys "%{DOWN}" 400; Send-Keys "pear" 300; Send-Keys "^%{ENTER}" 700
 Full-Shot "e3-replaced.png"
 $t = Saved 1
-Check "AC-6 only emphasised apple replaced" ($t.Contains("**pear** x *pear*") -and $t.Contains("plain apple text") -and $t.Contains("two* and apple"))
+Check "036 AC-6 only emphasised apple replaced" ($t.Contains("**pear** x *pear*") -and $t.Contains("plain apple text") -and $t.Contains("two* and apple"))
 # Undo belongs to the editor: leave the find box first.
 Send-Keys "{ESC}" 300; Send-Keys "^z" 400
 $t = Saved 1
-Check "AC-6 one undo restores" ($t.Contains("**apple** x *apple*"))
+Check "036 AC-6 one undo restores" ($t.Contains("**apple** x *apple*"))
 
 # AC-7: empty text: replace and replace all do nothing.
 Send-Keys "^f" 400; Send-Keys "{DEL}" 400; Send-Keys "%{DOWN}" 300; Send-Keys "zzz" 300
 Send-Keys "{ENTER}" 400; Send-Keys "^%{ENTER}" 500
 $t = Saved 1
-Check "AC-7 nothing replaced with an empty text" (-not $t.Contains("zzz") -and $t.Contains("***both***"))
+Check "036 AC-7 nothing replaced with an empty text" (-not $t.Contains("zzz") -and $t.Contains("***both***"))
 
 # AC-8: editing with the box open adds a match.
 Click-Body; Send-Keys "^{END}" 200; Send-Keys " **new**" 600; Away

@@ -150,20 +150,20 @@ Away; $script:closed = Grab
 
 # AC-12, AC-13: the colour while Ctrl is held, and the ring of actions.
 $r = Ctrl-Over 1 "p0-hover-address.png"
-Expect "AC-13 Ctrl over a web address: mode colour" $r.Tone "blue"
-Check "AC-12 Ctrl let go: back as before" $r.Back
-Expect "AC-13 Ctrl over a quoted path that exists: mode colour" (Ctrl-Over 4 "p0-hover-quoted.png").Tone "blue"
-Expect "AC-13 Ctrl over RTSP: mode colour" (Ctrl-Over 3).Tone "blue"
+Expect "021 AC-13 Ctrl over a web address: mode colour" $r.Tone "blue"
+Check "021 AC-12 Ctrl let go: back as before" $r.Back
+Expect "021 AC-13 Ctrl over a quoted path that exists: mode colour" (Ctrl-Over 4 "p0-hover-quoted.png").Tone "blue"
+Expect "021 AC-13 Ctrl over RTSP: mode colour" (Ctrl-Over 3).Tone "blue"
 $r = Ctrl-Over 6 "p0-hover-missing.png"
-Expect "AC-13 Ctrl over a missing path: orange" $r.Tone "orange"
+Expect "021 AC-13 Ctrl over a missing path: orange" $r.Tone "orange"
 $onPath = $r.Ring
-Expect "AC-13 Ctrl over sftp://: orange" (Ctrl-Over 10).Tone "orange"
-Expect "AC-13 Ctrl over a relative path on a tab that is not linked: orange" (Ctrl-Over 11 "p0-hover-relative.png").Tone "orange"
-Expect "AC-13 Ctrl over a missing file in a folder that exists: mode colour" (Ctrl-Over 12).Tone "blue"
-Expect "AC-12 Ctrl over a path that is not enclosed: nothing changes" (Ctrl-Over 8).Tone "none"
+Expect "021 AC-13 Ctrl over sftp://: orange" (Ctrl-Over 10).Tone "orange"
+Expect "021 AC-13 Ctrl over a relative path on a tab that is not linked: orange" (Ctrl-Over 11 "p0-hover-relative.png").Tone "orange"
+Expect "021 AC-13 Ctrl over a missing file in a folder that exists: mode colour" (Ctrl-Over 12).Tone "blue"
+Expect "021 AC-12 Ctrl over a path that is not enclosed: nothing changes" (Ctrl-Over 8).Tone "none"
 $r = Ctrl-Over 7 "p0-ring-on-words.png"
 $onWords = $r.Ring
-Check "AC-13 the ring comes over plain words ($onWords px) but not over a coloured path ($onPath px)" ($onWords -gt 100 -and $onPath -lt 20)
+Check "021 AC-13 the ring comes over plain words ($onWords px) but not over a coloured path ($onPath px)" ($onWords -gt 100 -and $onPath -lt 20)
 
 # AC-1: a web address: the popup with only '웹으로 열기'. Not opened.
 Ctrl-Click 1; Away; Full-Shot "p1-google.png"; Send-Keys "{ESC}" 400
@@ -173,72 +173,72 @@ Toasts-Gone
 Set-Clipboard -Value "before"
 Ctrl-Click 3; Away; Full-Shot "p3-rtsp.png"
 Send-Keys "{ENTER}" 500
-Expect "AC-14 RTSP: the address is on the clipboard" ((Get-Clipboard -Raw) -replace "\s+$", "") "rtsp://192.168.0.10:554/stream"
+Expect "021 AC-14 RTSP: the address is on the clipboard" ((Get-Clipboard -Raw) -replace "\s+$", "") "rtsp://192.168.0.10:554/stream"
 Full-Shot "p3-rtsp-copied.png"
-Expect "AC-14 RTSP: a toast says it was copied" (ToastEdge) "blue"
+Expect "021 AC-14 RTSP: a toast says it was copied" (ToastEdge) "blue"
 
 # AC-14: sftp://: an orange toast and no popup; what is typed goes into the text.
 Toasts-Gone
 Ctrl-Click 10; Away; Full-Shot "p10-sftp.png"
-Expect "AC-14 sftp://: an orange toast" (ToastEdge) "orange"
-Check "AC-14 sftp://: no popup" (-not (Popup-Open))
+Expect "021 AC-14 sftp://: an orange toast" (ToastEdge) "orange"
+Check "021 AC-14 sftp://: no popup" (-not (Popup-Open))
 # AC-14: a relative path on a tab that is not linked: the warning toast, no popup.
 Toasts-Gone
 Ctrl-Click 11; Away; Full-Shot "p11-relative.png"
-Expect "AC-14 relative path, tab not linked: an orange toast" (ToastEdge) "orange"
-Check "AC-14 relative path, tab not linked: no popup" (-not (Popup-Open))
+Expect "021 AC-14 relative path, tab not linked: an orange toast" (ToastEdge) "orange"
+Check "021 AC-14 relative path, tab not linked: no popup" (-not (Popup-Open))
 
 # AC-4, AC-7, AC-14: www. without a scheme, a path that is not enclosed, plain words: no
 # toast, no popup, the cursor goes there.
 Toasts-Gone
 Ctrl-Click 2; Away; Full-Shot "p2-naver.png"
-Expect "AC-14 www.naver.com: no toast" (ToastEdge) "none"
+Expect "021 AC-14 www.naver.com: no toast" (ToastEdge) "none"
 Send-Keys "N" 300
 $t = Saved
-Check "AC-4 www.naver.com is not an address: the cursor went into it ($(Line-Of $t 2))" ((Line-Of $t 2).Contains("N") -and (Line-Of $t 2).Replace("N", "") -eq "www.naver.com")
+Check "021 AC-4 www.naver.com is not an address: the cursor went into it ($(Line-Of $t 2))" ((Line-Of $t 2).Contains("N") -and (Line-Of $t 2).Replace("N", "") -eq "www.naver.com")
 Send-Keys "^z" 300
 Ctrl-Click 8; Away; Send-Keys "B" 300
 $t = Saved
-Check "AC-4 a path that is not enclosed is not valid: the cursor went into it" ((Line-Of $t 8).Contains("B"))
+Check "021 AC-4 a path that is not enclosed is not valid: the cursor went into it" ((Line-Of $t 8).Contains("B"))
 Send-Keys "^z" 300
 Toasts-Gone
 Ctrl-Click 7; Away; Full-Shot "p7-plain.png"
-Expect "AC-7 plain words: no toast" (ToastEdge) "none"
+Expect "021 AC-7 plain words: no toast" (ToastEdge) "none"
 Send-Keys "Q" 300
 $t = Saved
-Check "AC-7 the cursor went into 'plain words here' ($(Line-Of $t 7))" ((Line-Of $t 7).Contains("Q") -and (Line-Of $t 7).Replace("Q", "") -eq "plain words here")
+Check "021 AC-7 the cursor went into 'plain words here' ($(Line-Of $t 7))" ((Line-Of $t 7).Contains("Q") -and (Line-Of $t 7).Replace("Q", "") -eq "plain words here")
 Send-Keys "^z" 300
 
 # AC-4, AC-2: a quoted path with a space: the file exists, '폴더 열기' selects it.
 Ctrl-Click 4; Away; Full-Shot "p4-quoted-file.png"
 Send-Keys "{ENTER}" 300
-Check "AC-2/4 the quoted path with a space: a.md shown in Explorer" (Close-Explorer "My Files")
+Check "021 AC-2,4 the quoted path with a space: a.md shown in Explorer" (Close-Explorer "My Files")
 # AC-3, AC-4: a 한글 folder in a table cell.
 Ctrl-Click 5; Away; Full-Shot "p5-table-folder.png"
 Send-Keys "{ENTER}" 300
-Check "AC-3/4 the folder in a table cell opened in Explorer" (Close-Explorer "폴더")
+Check "021 AC-3,4 the folder in a table cell opened in Explorer" (Close-Explorer "폴더")
 # AC-4: a folder with a space in [].
 Ctrl-Click 9; Away; Full-Shot "p9-bracket-folder.png"
 Send-Keys "{ENTER}" 300
-Check "AC-4 the folder with a space in [] opened in Explorer" (Close-Explorer "My Files")
+Check "021 AC-4 the folder with a space in [] opened in Explorer" (Close-Explorer "My Files")
 # AC-15: a file that is not there, in a folder that is: '폴더 열기' opens that folder.
 Ctrl-Click 12; Away; Full-Shot "p12-missing-file.png"
 Send-Keys "{ENTER}" 300
-Check "AC-15 the folder of the missing file opened in Explorer" (Close-Explorer "폴더")
+Check "021 AC-15 the folder of the missing file opened in Explorer" (Close-Explorer "폴더")
 
 # AC-6: a missing path: only Cancel; Enter closes and opens nothing.
 Ctrl-Click 6; Away; Full-Shot "p6-missing.png"
 Send-Keys "{ENTER}" 300; Start-Sleep -Milliseconds 1500
-Check "AC-6 nothing opened for a missing path" ((Explorer-Windows).Count -eq $before)
+Check "021 AC-6 nothing opened for a missing path" ((Explorer-Windows).Count -eq $before)
 
 # AC-10: Esc, and a press on the text outside the popup, close it; the text has the keyboard.
 Ctrl-Click 1; Send-Keys "{ESC}" 400; Send-Keys "^{END}" 200; Send-Keys "E" 300
 $t = Saved
-Check "AC-10 after Esc the text has the keyboard" ($t.EndsWith("E"))
+Check "021 AC-10 after Esc the text has the keyboard" ($t.EndsWith("E"))
 Send-Keys "^z" 300
 Ctrl-Click 1; Point-At 100 (Line-Y 7); Press; Start-Sleep -Milliseconds 500; Send-Keys "W" 300
 $t = Saved
-Check "AC-10 a press outside closes it and the text has the keyboard again" ((Line-Of $t 7).Contains("W"))
+Check "021 AC-10 a press outside closes it and the text has the keyboard again" ((Line-Of $t 7).Contains("W"))
 Send-Keys "^z" 300
 
 Close-App; Hide-Backdrop

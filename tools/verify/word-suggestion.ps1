@@ -57,12 +57,12 @@ Full-Shot "w1-one-character-nothing.png"
 Send-Keys "a" 400
 Full-Shot "w2-suggestion.png"
 # AC-7: the faint text is not in the saved text.
-Expect "AC-7 the suggestion is not saved" (Saved 1) (Lines "EasyNote" "Ea")
+Expect "017 AC-7 the suggestion is not saved" (Saved 1) (Lines "EasyNote" "Ea")
 # AC-2: Tab takes it; one undo.
 Send-Keys "{TAB}" 400
-Expect "AC-2 Tab takes the suggestion" (Saved 1) (Lines "EasyNote" "EasyNote")
+Expect "017 AC-2 Tab takes the suggestion" (Saved 1) (Lines "EasyNote" "EasyNote")
 Send-Keys "^z" 400
-Expect "AC-2 one undo" (Saved 1) (Lines "EasyNote" "Ea")
+Expect "017 AC-2 one undo" (Saved 1) (Lines "EasyNote" "Ea")
 # AC-4: typing on follows. AC-3: Esc turns it down for this word (Tab then indents); a new word gets one
 # again (the nearest word is now the "Easy" just typed, AC-6).
 Send-Keys "s" 400
@@ -70,17 +70,17 @@ Full-Shot "w3-follows-typing.png"
 Send-Keys "{ESC}" 300; Send-Keys "y" 300
 Full-Shot "w4-turned-down.png"
 Send-Keys "{TAB}" 300; Send-Keys "x Ea" 400; Send-Keys "{TAB}" 400
-Expect "AC-3/4 Esc turns down, Tab indents, a new word is suggested again" (Saved 1) (Lines "EasyNote" "Easy    x Easy")
+Expect "017 AC-3,4,6 Esc turns down, Tab indents, a new word is suggested again" (Saved 1) (Lines "EasyNote" "Easy    x Easy")
 
 # AC-5: moving the cursor removes it (Tab then indents); Enter does not take it.
 Send-Keys "^{TAB}" 600; Send-Keys "^{END}" 300; Send-Keys "Ea" 400; Send-Keys "{LEFT}" 300; Send-Keys "{TAB}" 300
 Send-Keys "{END}" 300; Send-Keys "{ENTER}" 300; Send-Keys "Ea" 400; Send-Keys "{ENTER}" 300; Send-Keys "z" 300
-Expect "AC-5 cursor movement removes it, Enter ignores it" (Saved 2) (Lines "EasyNote" "E    a" "Ea" "z")
+Expect "017 AC-5 cursor movement removes it, Enter ignores it" (Saved 2) (Lines "EasyNote" "E    a" "Ea" "z")
 
 # AC-10: in a table Tab first takes the suggestion, then moves to the next cell (the "v" typed
 # into the empty cell widens it until the next Tab lines the table up).
 Send-Keys "^{TAB}" 600; Send-Keys "^{END}" 300; Send-Keys "Ea" 400; Send-Keys "{TAB}" 400; Send-Keys "{TAB}" 400; Send-Keys "v" 300
-Expect "AC-10 table: Tab takes the suggestion, the next Tab moves on" (Saved 3) (Lines "| EasyNote | b   |" "| -------- | --- |" "| EasyNote | v    |")
+Expect "017 AC-10 table: Tab takes the suggestion, the next Tab moves on" (Saved 3) (Lines "| EasyNote | b   |" "| -------- | --- |" "| EasyNote | v    |")
 
 # AC-12: with the find box open, Esc first turns the suggestion down, then closes the box.
 Send-Keys "^{TAB}" 600; Send-Keys "^f" 500; Click-Text 500 400; Send-Keys "^{END}" 300; Send-Keys "Ea" 400; Away
@@ -102,7 +102,7 @@ Send-Keys "^s" 500
 Full-Shot "w14-third-candidate-after-ctrl-s.png"
 # AC-19: Ctrl+Tab does not switch tabs while candidates are shown: it takes the one shown.
 Send-Keys "^{TAB}" 500
-Expect "AC-15/16/17 Ctrl goes round the candidates, Ctrl+S does not, typed case kept" (Saved 4) (Lines "EasyNote" "Ea" "Eagle Earnest" "easyNote")
+Expect "017 AC-15,16,17,19 Ctrl goes round the candidates, Ctrl+S does not, typed case kept" (Saved 4) (Lines "EasyNote" "Ea" "Eagle Earnest" "easyNote")
 # AC-17: Esc removes the faint text and the note.
 Send-Keys " ea" 500; Send-Keys "{ESC}" 400
 Full-Shot "w15-esc-removes-note.png"
@@ -113,14 +113,14 @@ Toggle-Hangul
 Send-Keys "vmfh" 500
 Full-Shot "w8-hangul-composing-suggestion.png"
 Send-Keys "{TAB}" 500
-Expect "AC-8 한글: Tab while composing takes the suggestion" (Saved 5) (Lines "프로그램 프로젝트" "프로젝트")
+Expect "017 AC-8 한글: Tab while composing takes the suggestion" (Saved 5) (Lines "프로그램 프로젝트" "프로젝트")
 # The next consonant must join the syllable being composed although the faint text is shown.
 Send-Keys "{ENTER}" 300; Send-Keys "vmfh" 500; Send-Keys "w" 400
 Full-Shot "w9-hangul-next-consonant.png"
 Send-Keys "pr" 500
 Full-Shot "w10-hangul-suggestion-again.png"
 Send-Keys "{TAB}" 500
-Expect "AC-9 한글: composing goes on under the suggestion" (Saved 5) (Lines "프로그램 프로젝트" "프로젝트" "프로젝트")
+Expect "017 AC-9 한글: composing goes on under the suggestion" (Saved 5) (Lines "프로그램 프로젝트" "프로젝트" "프로젝트")
 # AC-18: a tap on Ctrl while composing shows the other word (Tab takes it); on the next line
 # composing goes on after the tap ("r" joins as 록).
 Send-Keys "{ENTER}" 300; Send-Keys "vmfh" 500
@@ -128,7 +128,7 @@ Full-Shot "w16-hangul-two-candidates.png"
 Tap-Ctrl
 Full-Shot "w17-hangul-second-candidate.png"
 Send-Keys "{TAB}" 500; Send-Keys "{ENTER}" 300; Send-Keys "vmfh" 500; Tap-Ctrl; Send-Keys "r" 400; Send-Keys "m" 500; Send-Keys "{TAB}" 500
-Expect "AC-18 한글: Ctrl while composing shows the next word, composing goes on" (Saved 5) (Lines "프로그램 프로젝트" "프로젝트" "프로젝트" "프로그램" "프로그램")
+Expect "017 AC-18 한글: Ctrl while composing shows the next word, composing goes on" (Saved 5) (Lines "프로그램 프로젝트" "프로젝트" "프로젝트" "프로그램" "프로그램")
 Toggle-Hangul
 
 # AC-5: a tab that is left with a suggestion shown comes back without it (Tab then indents).
@@ -137,9 +137,9 @@ Send-Keys "^{TAB}" 600; Send-Keys "^{END}" 300; Send-Keys " EasyN" 400
 Send-Keys "^{TAB}" 600; Send-Keys "^+{TAB}" 600; Away
 Full-Shot "w11-back-on-the-tab.png"
 Send-Keys "{TAB}" 300; Send-Keys "q" 300
-Expect "AC-5 switching tabs removes the suggestion" (Saved 1) (Lines "EasyNote" "Easy    x Easy EasyN    q")
+Expect "017 AC-5 switching tabs removes the suggestion" (Saved 1) (Lines "EasyNote" "Easy    x Easy EasyN    q")
 
 Close-App; Hide-Backdrop
 # AC-21: the setting is written back as it was read.
 $saved = [IO.File]::ReadAllText((Join-Path $dir "session.json"))
-Check "AC-21 the setting is kept in session.json" (($saved -replace '\s', '').Contains('"wordSuggest":{"english":true,"hangul":true}'))
+Check "017 AC-21 the setting is kept in session.json" (($saved -replace '\s', '').Contains('"wordSuggest":{"english":true,"hangul":true}'))

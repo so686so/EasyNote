@@ -69,12 +69,12 @@ Send-Keys "%'" 1500
 Measure-Typing "custom" -Keep
 Send-Keys "^s" 1500
 $saved = [IO.File]::ReadAllText((Join-Path $dir "tab-1.md")).Replace("`r`n", "`n")
-Check "AC-9 typed outside at the top" ($saved.StartsWith("outside top$keys`n"))
-Check "AC-9 typed inside the python block at the top" ($saved.Contains("`nx = 1$keys`n"))
-Check "AC-9 typed outside at the end" ($saved.TrimEnd().EndsWith("outside end$keys"))
-Check "AC-9 typed inside the javascript block at the end" ($saved.Contains("`nconst a = 1;$keys`n"))
-Check "AC-9 the markdown pass was undone (each text once)" (([regex]::Matches($saved, [regex]::Escape($keys))).Count -eq 4)
+Check "034 AC-9 typed outside at the top" ($saved.StartsWith("outside top$keys`n"))
+Check "034 AC-9 typed inside the python block at the top" ($saved.Contains("`nx = 1$keys`n"))
+Check "034 AC-9 typed outside at the end" ($saved.TrimEnd().EndsWith("outside end$keys"))
+Check "034 AC-9 typed inside the javascript block at the end" ($saved.Contains("`nconst a = 1;$keys`n"))
+Check "pre the markdown pass was undone (each text once)" (([regex]::Matches($saved, [regex]::Escape($keys))).Count -eq 4)
 $mode = if ([IO.File]::ReadAllText((Join-Path $dir "session.json")) -match '"highlightMode"\s*:\s*"(\w+)"') { $Matches[1] } else { "<none>" }
-Check "AC-9 last pass in Custom Syntax: $mode" ($mode -eq "custom")
+Check "pre last pass in Custom Syntax: $mode" ($mode -eq "custom")
 
 Close-App; Hide-Backdrop

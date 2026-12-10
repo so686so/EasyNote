@@ -56,7 +56,7 @@ function Closes-Once($label, [switch]$Inactive, [switch]$NoLinks) {
   Check "$label (app in front before the press: $front)" $closed
 }
 
-Closes-Once "AC-25 linked tabs, always on top, another program in front: one press closes" -Inactive
-Closes-Once "AC-25 the same again" -Inactive
-Closes-Once "linked tabs, the app in front: one press closes"
-Closes-Once "no linked tabs, another program in front: one press closes" -Inactive -NoLinks
+Closes-Once "038 AC-25 linked tabs, always on top, another program in front: one press closes" -Inactive
+Closes-Once "038 AC-25 the same again" -Inactive
+Closes-Once "038 AC-25 linked tabs, the app in front: one press closes"
+Closes-Once "038 AC-25 no linked tabs, another program in front: one press closes" -Inactive -NoLinks

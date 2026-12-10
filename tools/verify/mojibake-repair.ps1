@@ -49,44 +49,44 @@ Send-Keys "{ESC}" 400
 Click-Repair; Click-Body; Away
 Full-Shot "m2-closed-by-click-outside.png"
 Send-Keys "^{HOME}" 300
-Expect "AC-6 cancel and click outside change nothing" (Saved 1) $broken1
+Expect "003 AC-6 cancel and click outside change nothing" (Saved 1) $broken1
 # AC-1, 2, 3: apply.
 Click-Repair; Send-Keys "{ENTER}" 500; Away
 Full-Shot "m3-applied.png"
-Expect "AC-1/2/3 all seven places repaired, fine text untouched" (Saved 1) $fixed1
+Expect "003 AC-1,2,3 all seven places repaired, fine text untouched" (Saved 1) $fixed1
 # AC-7: one undo.
 Send-Keys "^z" 500
-Expect "AC-7 one undo brings everything back" (Saved 1) $broken1
+Expect "003 AC-7 one undo brings everything back" (Saved 1) $broken1
 # AC-11, AC-4: repair again, then nothing is left to repair.
 Send-Keys "^{HOME}" 300; Click-Repair; Send-Keys "{ENTER}" 500
 # The button is gone once nothing is left (SPEC-058): Alt+R does the same as a press.
 Send-Keys "^{HOME}" 300; Send-Keys "%r" 600; Away
 Full-Shot "m4-nothing-left.png"
-Expect "AC-11 a second press changes nothing" (Saved 1) $fixed1
+Expect "003 AC-11 a second press changes nothing" (Saved 1) $fixed1
 
 # AC-8: only the selected line.
 Send-Keys "^{TAB}" 600; Send-Keys "^{HOME}" 200; Send-Keys "{DOWN}" 200; Send-Keys "+{DOWN}" 300
 Click-Repair -WithSelection; Away
 Full-Shot "m5-selection-preview.png"
 Send-Keys "{ENTER}" 500
-Expect "AC-8 only the selected line repaired" (Saved 2) ((A '첫 줄') + $LF + "둘째 줄" + $LF + "끝")
+Expect "003 AC-8 only the selected line repaired" (Saved 2) ((A '첫 줄') + $LF + "둘째 줄" + $LF + "끝")
 
 # AC-9: only lost characters: a warning, nothing changes.
 Send-Keys "^{TAB}" 600; Send-Keys "^{HOME}" 300; Click-Repair; Away
 Full-Shot "m6-lost-only.png"
-Expect "AC-9 lost characters left alone" (Saved 3) "깨진 $LOST$LOST 글"
+Expect "003 AC-9 lost characters left alone" (Saved 3) "깨진 $LOST$LOST 글"
 # AC-9: a lost byte inside a broken run: the rest is repaired and the preview says so.
 Send-Keys "^{TAB}" 600; Send-Keys "^{HOME}" 300; Click-Repair; Away
 Full-Shot "m7-lost-and-repairable.png"
 Send-Keys "{ENTER}" 500
 $t = Saved 4
-Check "AC-9 syllable with a lost byte kept, the rest repaired -> $t" ($t.StartsWith("안") -and $t.EndsWith("하 $LOST") -and $t.Contains("?"))
+Check "003 AC-9 syllable with a lost byte kept, the rest repaired -> $t" ($t.StartsWith("안") -and $t.EndsWith("하 $LOST") -and $t.Contains("?"))
 
 # AC-10: a locked tab.
 Send-Keys "^{TAB}" 600; Send-Keys "%l" 500; Send-Keys "^{HOME}" 300; Click-Repair; Away
 Full-Shot "m8-locked.png"
 Send-Keys "%l" 500
-Expect "AC-10 locked tab unchanged" (Saved 5) (A '잠금')
+Expect "003 AC-10 locked tab unchanged" (Saved 5) (A '잠금')
 
 # AC-13: about 1 MB, broken text on every tenth line, paragraphs of five lines.
 $big = (1..16000 | ForEach-Object {
@@ -101,7 +101,7 @@ Send-Keys "{ENTER}" 1000; Away
 Full-Shot "m10-big-applied.png"
 $t = Saved 5
 "AC-13 document: $([math]::Round($big.Length / 1MB, 2)) MB"
-Check "AC-13 big document: 1600 lines repaired, none left" ($t.Contains("line 16000 깨진 줄 16000 입니다 and plain") -and (-not $t.Contains([string][char]0xEC)))
+Check "003 AC-13 big document: 1600 lines repaired, none left" ($t.Contains("line 16000 깨진 줄 16000 입니다 and plain") -and (-not $t.Contains([string][char]0xEC)))
 
 Close-App; Hide-Backdrop
 if ($clipboardBefore) { [Windows.Forms.Clipboard]::SetText($clipboardBefore) } else { [Windows.Forms.Clipboard]::Clear() }

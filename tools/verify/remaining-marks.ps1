@@ -162,12 +162,12 @@ Expect "022 AC-12 locked tab: marked" (Lines-Of "marks" 2) "2"
 Expect "022 AC-12 locked tab: pinned" (Lines-Of "pins" 2) "1,2"
 Send-Keys "%l" 500
 Send-Keys "{UP}" 200; Send-Keys "^m" 300; Send-Keys "{DOWN}" 200; Send-Keys "^m" 300; Send-Keys "^h" 400
-Expect "setup: tab 2 has no marks or pins again" ((Lines-Of "marks" 2) + "|" + (Lines-Of "pins" 2)) "|"
+Expect "pre tab 2 has no marks or pins again" ((Lines-Of "marks" 2) + "|" + (Lines-Of "pins" 2)) "|"
 
 "--- SPEC-022 AC-7: the band takes at most half of the text area ---"
 Send-Keys "^1" 600; Send-Keys "^{HOME}" 300; Send-Keys "+{DOWN 30}" 800; Send-Keys "^m" 800
 $pins = Lines-Of "pins" 1
-Check "setup: 30 lines of tab 1 pinned ($(($pins -split ',').Count))" (($pins -split ',').Count -eq 30)
+Check "pre 30 lines of tab 1 pinned ($(($pins -split ',').Count))" (($pins -split ',').Count -eq 30)
 Send-Keys "^{END}" 800; Away; Full-Shot "r4-band-half.png"
 # Down a column right of the text: band colour until the band ends, then the text background.
 function Band-Height {
@@ -195,11 +195,11 @@ $band = Band-Height; $half = $band.Area / 2
 Check "022 AC-7 a band is there over the text ($([int]$band.Height) px)" ($band.Differ -and $band.Height -gt 40)
 Check "022 AC-7 30 pinned lines: the band is not higher than half the text area ($([int]$band.Height) <= $([int]$half) px)" ($band.Height -le $half + 2)
 Send-Keys "^{HOME}" 300; Send-Keys "+{DOWN 30}" 800; Send-Keys "^m" 800
-Expect "setup: the pins of tab 1 released" (Lines-Of "pins" 1) ""
+Expect "pre the pins of tab 1 released" (Lines-Of "pins" 1) ""
 
 "--- SPEC-022 AC-19: the line gone to with Ctrl+PageDown / PageUp lights up ---"
 Send-Keys "^4" 800; Send-Keys "^{HOME}" 300; Send-Keys "{DOWN 9}" 300; Send-Keys "^m" 300; Send-Keys "{DOWN 30}" 300; Send-Keys "^m" 400
-Expect "setup: lines 10 and 40 of tab 4 pinned" (Lines-Of "pins" 4) "10,40"
+Expect "pre lines 10 and 40 of tab 4 pinned" (Lines-Of "pins" 4) "10,40"
 Send-Keys "^{HOME}" 800; Away; Start-Sleep -Milliseconds 800
 # Blue in the text (not the line numbers, not the buttons at the bottom right), every third pixel.
 function Blue-In($b) { (Tones $b 60 33 ($W - 160) ($H - 150) 3).blue }
@@ -231,7 +231,7 @@ Send-Keys "^2" 800; Send-Keys "^{END}" 300
 Point-At $PX $PY; $base = Grab
 Ctrl-Down; Start-Sleep -Milliseconds 700; $held = Grab; Ctrl-Up; Start-Sleep -Milliseconds 500
 $n = Ring-Diff $base $held
-Check "044 3.3 control: Ctrl held 0.7 s brings the ring ($n px)" ($n -gt 700)
+Check "pre 044 3.3 control: Ctrl held 0.7 s brings the ring ($n px)" ($n -gt 700)
 $base.Dispose(); $held.Dispose()
 Send-Keys "{ENTER}" 300; Send-Keys "ea" 600; Send-Keys "{TAB}" 400
 $w1 = ((Saved 2) -split $LF)[-1]
@@ -240,12 +240,12 @@ Point-At $PX $PY; $base = Grab
 Ctrl-Down; Start-Sleep -Milliseconds 70; Ctrl-Up
 Start-Sleep -Milliseconds 150; $early = Grab; Start-Sleep -Milliseconds 350; $tap = Grab; Full-Shot "r6-ctrl-tap-suggestion.png"
 $n = (Ring-Diff $base $early) + (Ring-Diff $base $tap)
-Check "044 3.3 a Ctrl tap with a suggestion shown brings no ring ($n px)" ($n -lt 20)
+Check "pre 044 3.3 a Ctrl tap with a suggestion shown brings no ring ($n px)" ($n -lt 20)
 $base.Dispose(); $early.Dispose(); $tap.Dispose()
 Send-Keys "{TAB}" 400
 $w2 = ((Saved 2) -split $LF)[-1]
 $words = @("eagle", "earnest", "easyNote")
-Check "044 3.3 / 017 AC-16 the tap went to the next candidate ($w1, then $w2)" (($words -ccontains $w1) -and ($words -ccontains $w2) -and ($w1 -cne $w2))
+Check "017 AC-16 (044 3.3) the tap went to the next candidate ($w1, then $w2)" (($words -ccontains $w1) -and ($words -ccontains $w2) -and ($w1 -cne $w2))
 
 "--- SPEC-021 AC-4, AC-5: the current popup and what is no path ---"
 function Ctrl-Click($n) {
@@ -352,7 +352,7 @@ try {
   Close-App
   [void][Sys]::SetBool($SPI_SET, 0, [IntPtr]0, 2)
   $now = 1; [void][Sys]::GetBool($SPI_GET, 0, [ref]$now, 0)
-  Check "setup: animation effects are off ($now)" ($now -eq 0)
+  Check "pre animation effects are off ($now)" ($now -eq 0)
   $ms = Start-App; "start (animations off): $ms ms"; Park 1000 720
   if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
   $off = Glide-Moves "off"

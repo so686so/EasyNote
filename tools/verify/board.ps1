@@ -192,9 +192,11 @@ public class Board : Form {
     // 2. what the scenario looks at and when it passes, with the inputs it takes
     if (!finished) {
       int textW = inner - Px(56);
-      string summary = Get("summary"), criteria = Get("criteria");
+      string summary = Get("summary"), criteria = Get("criteria"), last = Get("last");
       int h2 = pad + TextH(g, "무엇을 보는가", small, textW) + TextH(g, summary, body, textW) + Px(6)
              + TextH(g, "성공 기준", small, textW) + TextH(g, criteria, body, inner) + pad;
+      // SPEC-064: how many checks it has and what they said the last time
+      if (last != "") h2 += Px(6) + TextH(g, last, small, inner);
       Box(g, new Rectangle(0, y, w, h2), BOX);
       ty = y + pad;
       Write(g, "무엇을 보는가", small, MUTED, pad, ty, textW);
@@ -204,6 +206,7 @@ public class Board : Form {
       Write(g, "성공 기준", small, MUTED, pad, ty, textW);
       ty += TextH(g, "성공 기준", small, textW);
       Write(g, criteria, body, TEXT, pad, ty, inner);
+      if (last != "") Write(g, last, small, MUTED, pad, ty + TextH(g, criteria, body, inner) + Px(6), inner);
       int ix = w - pad - Px(48);
       Box(g, new Rectangle(ix, y + Px(10), Px(22), Px(22)), Color.FromArgb(52, 55, 60));
       Box(g, new Rectangle(ix + Px(26), y + Px(10), Px(22), Px(22)), Color.FromArgb(52, 55, 60));

@@ -105,11 +105,11 @@ Go-Middle; Point-At $PX $PY; $base = Grab
 Ctrl-Down; Start-Sleep -Milliseconds 180; $early = Grab
 Start-Sleep -Milliseconds 700; $ring = Grab; Full-Shot "radial-full.png"
 Ctrl-Up; Start-Sleep -Milliseconds 500; $after = Grab
-Check "AC-7 nothing in the first 0.2 s ($(Ring-Diff $base $early $PX $PY 70))" ((Ring-Diff $base $early $PX $PY 70) -eq 0)
+Check "044 AC-7 nothing in the first 0.2 s ($(Ring-Diff $base $early $PX $PY 70))" ((Ring-Diff $base $early $PX $PY 70) -eq 0)
 $n = Ring-Diff $base $ring $PX $PY 70
-Check "AC-1 a ring around the mouse ($n px)" ($n -gt 3000)
+Check "044 AC-1 a ring around the mouse ($n px)" ($n -gt 3000)
 Point-At $PX $PY; Ctrl-Down; Start-Sleep -Milliseconds 330; $quick = Grab; Ctrl-Up; Start-Sleep -Milliseconds 400
-Check "AC-1 it is there 0.33 s after Ctrl went down, before the hints ($(Ring-Diff $base $quick $PX $PY 70))" (((Ring-Diff $base $quick $PX $PY 70) -gt 3000) -and ((Pixel-Diff $base $quick ($W - 260) 35 250 26) -eq 0))
+Check "044 AC-1 it is there 0.33 s after Ctrl went down, before the hints ($(Ring-Diff $base $quick $PX $PY 70))" (((Ring-Diff $base $quick $PX $PY 70) -gt 3000) -and ((Pixel-Diff $base $quick ($W - 260) 35 250 26) -eq 0))
 
 "--- AC-12: after a pause of the mouse, the outline after 1 s ---"
 Start-Sleep -Milliseconds 3300
@@ -118,45 +118,45 @@ Start-Sleep -Milliseconds 550; $line = Grab; Full-Shot "radial-outline.png"
 Point-At ($PX + 4) $PY; $whole = Grab
 Ctrl-Up; Start-Sleep -Milliseconds 400
 $n1 = Ring-Diff $base $wait $PX $PY 70; $n2 = Ring-Diff $base $line $PX $PY 70; $n3 = Ring-Diff $base $whole $PX $PY 70
-Check "AC-12 nothing 0.75 s after Ctrl went down ($n1)" ($n1 -eq 0)
-Check "AC-12 the outline alone after 1 s ($n2 px, the whole ring $n3 px)" (($n2 -gt 100) -and ($n2 -lt $n3 / 2))
-Check "AC-12 the rest once the mouse moves ($n3)" ($n3 -gt 3000)
-Check "AC-1 on all four sides" (((Pixel-Diff $base $ring ($PX - 10) ($PY - 60) 20 30) -gt 100) -and ((Pixel-Diff $base $ring ($PX + 30) ($PY - 10) 30 20) -gt 100) -and ((Pixel-Diff $base $ring ($PX - 10) ($PY + 30) 20 30) -gt 100) -and ((Pixel-Diff $base $ring ($PX - 60) ($PY - 10) 30 20) -gt 100))
-Check "AC-1 the hole in the middle is empty" ((Pixel-Diff $base $ring ($PX - 12) ($PY - 12) 24 24) -eq 0)
-Check "AC-4 Ctrl let go without moving: the ring is gone and nothing moved" (((Ring-Diff $base $after $PX $PY 70) -eq 0) -and ((Text-Diff $base $after) -eq 0))
+Check "044 AC-12 nothing 0.75 s after Ctrl went down ($n1)" ($n1 -eq 0)
+Check "044 AC-12 the outline alone after 1 s ($n2 px, the whole ring $n3 px)" (($n2 -gt 100) -and ($n2 -lt $n3 / 2))
+Check "044 AC-12 the rest once the mouse moves ($n3)" ($n3 -gt 3000)
+Check "044 AC-1 on all four sides" (((Pixel-Diff $base $ring ($PX - 10) ($PY - 60) 20 30) -gt 100) -and ((Pixel-Diff $base $ring ($PX + 30) ($PY - 10) 30 20) -gt 100) -and ((Pixel-Diff $base $ring ($PX - 10) ($PY + 30) 20 30) -gt 100) -and ((Pixel-Diff $base $ring ($PX - 60) ($PY - 10) 30 20) -gt 100))
+Check "044 AC-1 the hole in the middle is empty" ((Pixel-Diff $base $ring ($PX - 12) ($PY - 12) 24 24) -eq 0)
+Check "044 AC-4 Ctrl let go without moving: the ring is gone and nothing moved" (((Ring-Diff $base $after $PX $PY 70) -eq 0) -and ((Text-Diff $base $after) -eq 0))
 Ctrl-Down; Start-Sleep -Milliseconds 60; [K]::Down(0x43, 0x2E); Start-Sleep -Milliseconds 40; [K]::Up(0x43, 0x2E)
 Start-Sleep -Milliseconds 700; $held = Grab; Ctrl-Up; Start-Sleep -Milliseconds 300
-Check "AC-7 no ring on Ctrl+C with Ctrl kept down" ((Ring-Diff $base $held $PX $PY 70) -eq 0)
+Check "044 AC-7 no ring on Ctrl+C with Ctrl kept down" ((Ring-Diff $base $held $PX $PY 70) -eq 0)
 
 "--- AC-2: to the top and to the bottom ---"
 Pick $PX $PY 0 -45 "radial-top-picked.png"
 Start-Sleep -Milliseconds 300; $a = Grab; Start-Sleep -Milliseconds 700; $z = Grab; Full-Shot "radial-at-top.png"
-Check "AC-6 the slice under the mouse is blue on a memo tab" ((Look $script:held ($PX - 30) ($PY - 64) 60 38) -eq "blue")
-Check "AC-13 the text area is tinted while a slice is picked ($(Pixel-Diff $base $script:held 700 100 200 100))" ((Pixel-Diff $base $script:held 700 100 200 100) -gt 15000)
-Check "AC-13 the box is in the middle of the text, also with the ring there" ((Is-Card $script:held (31 + ($H - 53) / 2)) -and -not (Is-Card $script:held (31 + ($H - 53) * 0.8)))
-Check "AC-14 a toast after the slice ran ($(Pixel-Diff $base $z 20 ($H - 80) 120 30))" ((Pixel-Diff $base $z 20 ($H - 80) 120 30) -gt 100)
-Check "AC-2 50,000 lines: the view moved and stands still 0.3 s after Ctrl was let go" (((Text-Diff $base $a) -gt 0) -and ((Text-Diff $a $z) -eq 0))
+Check "044 AC-6 the slice under the mouse is blue on a memo tab" ((Look $script:held ($PX - 30) ($PY - 64) 60 38) -eq "blue")
+Check "044 AC-13 the text area is tinted while a slice is picked ($(Pixel-Diff $base $script:held 700 100 200 100))" ((Pixel-Diff $base $script:held 700 100 200 100) -gt 15000)
+Check "044 AC-13 the box is in the middle of the text, also with the ring there" ((Is-Card $script:held (31 + ($H - 53) / 2)) -and -not (Is-Card $script:held (31 + ($H - 53) * 0.8)))
+Check "044 AC-14 a toast after the slice ran ($(Pixel-Diff $base $z 20 ($H - 80) 120 30))" ((Pixel-Diff $base $z 20 ($H - 80) 120 30) -gt 100)
+Check "044 AC-2 50,000 lines: the view moved and stands still 0.3 s after Ctrl was let go" (((Text-Diff $base $a) -gt 0) -and ((Text-Diff $a $z) -eq 0))
 Send-Keys "T" 300
-Check "AC-2 top slice: the cursor is at the start of the text" ((Saved 1).StartsWith("Tline 00001"))
+Check "044 AC-2 top slice: the cursor is at the start of the text" ((Saved 1).StartsWith("Tline 00001"))
 Send-Keys "{BS}" 300; Send-Keys "%{LEFT}" 600; Send-Keys "M" 300
-Check "AC-2 Alt+Left returns to the place left" ((Saved 1).Contains("${LF}Mline 04500"))
+Check "044 AC-2 Alt+Left returns to the place left" ((Saved 1).Contains("${LF}Mline 04500"))
 Send-Keys "{BS}" 300
 Pick $PX $PY 0 45 $null
 Start-Sleep -Milliseconds 300; $a = Grab; Start-Sleep -Milliseconds 700; $z = Grab; Full-Shot "radial-at-bottom.png"
-Check "AC-2 bottom slice: the view stands still 0.3 s after Ctrl was let go" ((Text-Diff $a $z) -eq 0)
+Check "044 AC-2 bottom slice: the view stands still 0.3 s after Ctrl was let go" ((Text-Diff $a $z) -eq 0)
 Send-Keys "B" 300
-Check "AC-2 bottom slice: the cursor is at the end of the text" ((Saved 1).EndsWith("abcdefghijklB"))
+Check "044 AC-2 bottom slice: the cursor is at the end of the text" ((Saved 1).EndsWith("abcdefghijklB"))
 Send-Keys "{BS}" 300; Send-Keys "%{LEFT}" 600; Send-Keys "M" 300
-Check "AC-2 Alt+Left returns from the bottom too" ((Saved 1).Contains("${LF}Mline 04500"))
+Check "044 AC-2 Alt+Left returns from the bottom too" ((Saved 1).Contains("${LF}Mline 04500"))
 Send-Keys "{BS}" 300
 
 "--- AC-4, AC-5, AC-7: nothing runs ---"
 Go-Middle; Point-At $PX $PY; $base = Grab
 Pick $PX $PY 0 -120 $null; Start-Sleep -Milliseconds 600
-Check "AC-4 let go outside the ring: nothing moved" ((Text-Diff $base (Grab)) -eq 0)
+Check "044 AC-4 let go outside the ring: nothing moved" ((Text-Diff $base (Grab)) -eq 0)
 Pick $PX $PY 45 0 "radial-split-dim.png"; Start-Sleep -Milliseconds 600
-Check "AC-5 the split slice does not light up, and nothing is tinted" (((Look $script:held ($PX + 26) ($PY - 30) 38 60) -eq "none") -and ((Pixel-Diff $base $script:held 700 100 200 100) -eq 0))
-Check "AC-5 let go on the split slice: nothing moved, no preview" (((Text-Diff $base (Grab)) -eq 0) -and -not (Preview-Open))
+Check "044 AC-5 the split slice does not light up, and nothing is tinted" (((Look $script:held ($PX + 26) ($PY - 30) 38 60) -eq "none") -and ((Pixel-Diff $base $script:held 700 100 200 100) -eq 0))
+Check "044 AC-5 let go on the split slice: nothing moved, no preview" (((Text-Diff $base (Grab)) -eq 0) -and -not (Preview-Open))
 # SPEC-052 AC-4 (was SPEC-044 AC-7): a press in the hole takes the ring away and runs nothing.
 Point-At $PX $PY; Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At ($PX + 3) ($PY + 3)
 [W]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50; [W]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
@@ -205,7 +205,7 @@ Check "052 AC-3 the lock slice of the Alt ring, pressed: the tab is locked" ([IO
 Send-Keys "%l" 600
 Go-Middle; Point-At $PX $PY; Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At $PX ($PY - 45); Wheel 1; Ctrl-Up; Start-Sleep -Milliseconds 600
 Send-Keys "^0" 400; Send-Keys "K" 300
-Check "AC-7 Ctrl+wheel on the top slice did not go to the top" (-not (Saved 1).StartsWith("K"))
+Check "044 AC-7 Ctrl+wheel on the top slice did not go to the top" (-not (Saved 1).StartsWith("K"))
 Send-Keys "{BS}" 300
 
 "--- AC-8: not over the tab bar or the status bar ---"
@@ -213,7 +213,7 @@ Point-At $PX $PY; $base = Grab
 foreach ($place in @(@{ n = "status bar"; x = 300; y = ($H - 10) }, @{ n = "tab bar"; x = 300; y = 15 })) {
   Point-At $place.x $place.y; Ctrl-Down; Start-Sleep -Milliseconds 800; $held = Grab; Ctrl-Up; Start-Sleep -Milliseconds 400
   $near = if ($place.y -gt 100) { Pixel-Diff $base $held ($place.x - 60) ($place.y - 70) 120 50 } else { Pixel-Diff $base $held ($place.x - 60) ($place.y + 25) 120 50 }
-  Check "AC-8 no ring with the mouse over the $($place.n) ($near)" ($near -eq 0)
+  Check "044 AC-8 no ring with the mouse over the $($place.n) ($near)" ($near -eq 0)
 }
 
 "--- AC-10: half and quarter circles ---"
@@ -221,30 +221,30 @@ Go-Middle
 # Left edge: a half circle to the right. Slices of 45 degrees from the top; the middle radius is 62.
 Point-At 6 $PY; $base = Grab
 Pick 6 $PY 0 0 "radial-half-left.png"; Start-Sleep -Milliseconds 500
-Check "AC-10 left edge: drawn to the right, larger than the full circle ($(Pixel-Diff $base $script:held 70 ($PY - 30) 22 60))" ((Pixel-Diff $base $script:held 70 ($PY - 30) 22 60) -gt 200)
-Check "AC-10 left edge: let go without moving, nothing happens" (((Text-Diff $base (Grab)) -eq 0) -and -not (Preview-Open))
+Check "044 AC-10 left edge: drawn to the right, larger than the full circle ($(Pixel-Diff $base $script:held 70 ($PY - 30) 22 60))" ((Pixel-Diff $base $script:held 70 ($PY - 30) 22 60) -gt 200)
+Check "044 AC-10 left edge: let go without moving, nothing happens" (((Text-Diff $base (Grab)) -eq 0) -and -not (Preview-Open))
 Pick 6 $PY 57 -24 "radial-half-left-preview.png"; Start-Sleep -Milliseconds 2500
-Check "AC-13 the box is in the middle of the text when the ring is elsewhere" ((Is-Card $script:held (31 + ($H - 53) / 2)) -and -not (Is-Card $script:held (31 + ($H - 53) * 0.8)))
-Check "AC-10 left edge: the second slice from the top is the preview / AC-3 it opens" (Preview-Open)
+Check "044 AC-13 the box is in the middle of the text when the ring is elsewhere" ((Is-Card $script:held (31 + ($H - 53) / 2)) -and -not (Is-Card $script:held (31 + ($H - 53) * 0.8)))
+Check "044 AC-3,10 left edge: the second slice from the top is the preview / it opens" (Preview-Open)
 Pick 6 $PY 57 -24 $null; Start-Sleep -Milliseconds 2500
-Check "AC-3 picked again, the preview closes" (-not (Preview-Open))
+Check "044 AC-3 picked again, the preview closes" (-not (Preview-Open))
 Pick 6 $PY 24 57 $null; Start-Sleep -Milliseconds 600; Send-Keys "B" 300
-Check "AC-10 left edge: the lowest slice goes to the bottom" ((Saved 1).EndsWith("abcdefghijklB"))
+Check "044 AC-10 left edge: the lowest slice goes to the bottom" ((Saved 1).EndsWith("abcdefghijklB"))
 Send-Keys "{BS}" 300
 # Right edge: a half circle to the left, the same order from the top.
 Pick ($W - 20) $PY -24 -57 "radial-half-right.png"; Start-Sleep -Milliseconds 600; Send-Keys "T" 300
-Check "AC-10 right edge: the highest slice goes to the top" ((Saved 1).StartsWith("Tline 00001"))
+Check "044 AC-10 right edge: the highest slice goes to the top" ((Saved 1).StartsWith("Tline 00001"))
 Send-Keys "{BS}" 300
 # Bottom edge: a half circle upwards, the same order from the left.
 Pick 500 ($H - 30) -57 -24 "radial-half-bottom.png"; Start-Sleep -Milliseconds 600; Send-Keys "T" 300
-Check "AC-10 bottom edge: the leftmost slice goes to the top" ((Saved 1).StartsWith("Tline 00001"))
+Check "044 AC-10 bottom edge: the leftmost slice goes to the top" ((Saved 1).StartsWith("Tline 00001"))
 Send-Keys "{BS}" 300
 # Top left corner of the text: a quarter circle of two slices of 45 degrees (top, bottom).
 Pick 6 40 24 57 "radial-quarter.png"; Start-Sleep -Milliseconds 600; Send-Keys "B" 300
-Check "AC-10 corner: the lowest slice of the quarter circle goes to the bottom" ((Saved 1).EndsWith("abcdefghijklB"))
+Check "044 AC-10 corner: the lowest slice of the quarter circle goes to the bottom" ((Saved 1).EndsWith("abcdefghijklB"))
 Send-Keys "{BS}" 300
 Pick 6 40 57 24 $null; Start-Sleep -Milliseconds 600; Send-Keys "T" 300
-Check "AC-10 corner: the highest slice goes to the top" ((Saved 1).StartsWith("Tline 00001"))
+Check "044 AC-10 corner: the highest slice goes to the top" ((Saved 1).StartsWith("Tline 00001"))
 Send-Keys "{BS}" 300
 
 "--- SPEC-046: the ring of Alt (link above, lock below) ---"
@@ -269,13 +269,13 @@ Alt-Pick -30 -40 "radial-alt-link.png"; Start-Sleep -Milliseconds 900; $open = G
 Check "046 AC-3 upper half: the choices of the link button open ($(Pixel-Diff $base $open ($W / 2 - 200) (31 + ($H - 53) / 2 - 50) 400 100))" ((Pixel-Diff $base $open ($W / 2 - 200) (31 + ($H - 53) / 2 - 50) 400 100) -gt 3000)
 Send-Keys "{ESC}" 600
 Send-Keys "q" 300
-Check "046 after Alt alone the text still has the keyboard" ((Saved 1).Contains("${LF}qline 04500"))
+Check "046 AC-7 after Alt alone the text still has the keyboard" ((Saved 1).Contains("${LF}qline 04500"))
 Send-Keys "{BS}" 300
 
 "--- AC-6: green on a linked tab ---"
 Send-Keys "^2" 800
 Pick $PX $PY 0 -45 "radial-link.png"; Start-Sleep -Milliseconds 500
-Check "AC-6 the slice under the mouse is green on a linked tab" ((Look $script:held ($PX - 30) ($PY - 64) 60 38) -eq "green")
+Check "044 AC-6 the slice under the mouse is green on a linked tab" ((Look $script:held ($PX - 30) ($PY - 64) 60 38) -eq "green")
 Send-Keys "^1" 600
 
 function App-Memory {
@@ -288,6 +288,6 @@ function App-Memory {
 }
 "memory after the whole scenario (50,000 lines open): $(App-Memory)"
 Close-App; Hide-Backdrop
-Check "the linked file was not changed" ([IO.File]::ReadAllText($F) -ceq $fileText)
+Check "pre the linked file was not changed" ([IO.File]::ReadAllText($F) -ceq $fileText)
 Remove-Item (Join-Path $dir "tab-1.md") -Force -ErrorAction SilentlyContinue
 $ms = Start-App; "start again: $ms ms"; Start-Sleep -Seconds 6; "memory, idle after a start: $(App-Memory)"; Close-App

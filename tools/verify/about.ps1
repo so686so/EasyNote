@@ -44,11 +44,11 @@ Send-Keys "zz" 300; Send-Keys "^p" 600
 # AC-2: the focus starts on the last button; Shift+Tab goes back over 최신 버전인지 확인
 # (SPEC-061) and 폴더 열기 to the copy button of the folder (SPEC-063: icon buttons).
 Send-Keys "+{TAB}" 300; Send-Keys "+{TAB}" 300; Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 400
-Expect "AC-2 the folder of the notes is copied" (Copied) $dir
+Expect "041 AC-2 the folder of the notes is copied" (Copied) $dir
 Full-Shot "a2-copied.png"
 # Over 웹으로 열기 to the copy button of the repository.
 Send-Keys "+{TAB}" 300; Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 400
-Expect "AC-2 the address of the repository is copied" (Copied) "https://github.com/so686so/EasyNote"
+Expect "041 AC-2 the address of the repository is copied" (Copied) "https://github.com/so686so/EasyNote"
 # 3.6: Tab stays inside the window: five more Tabs are back on the last button.
 # AC-4: its Enter changes the window to the patch notes.
 for ($i = 0; $i -lt 5; $i++) { Send-Keys "{TAB}" 250 }; Send-Keys "{ENTER}" 700
@@ -57,8 +57,8 @@ Full-Shot "a3-log-from-about.png"
 # a second Esc closes it and the text has the focus again; nothing was typed meanwhile.
 Send-Keys "{ESC}" 600; Full-Shot "a3b-back-to-about.png"; Send-Keys "zz" 300
 Send-Keys "{ESC}" 500; Send-Keys "a" 300
-Expect "AC-5/7, 063 AC-5 Esc goes back to 정보, Esc closes, the focus is in the text, nothing was typed while open" (Saved 1) "a"
-Check "3.6 Ctrl+P was not heard while the window was up" ((Session).settings.alwaysOnTop -ne $true)
+Expect "041 AC-5,7 Esc goes back to 정보 (063 AC-5), Esc closes, the focus is in the text, nothing was typed while open" (Saved 1) "a"
+Check "041 AC-7 Ctrl+P was not heard while the window was up" ((Session).settings.alwaysOnTop -ne $true)
 
 # AC-3: > show patch log (found by "patch"); the page keys scroll the list.
 Run-Command "patch"
@@ -69,16 +69,16 @@ Full-Shot "a5-log-scrolled.png"
 Send-Keys "^+p" 700
 Full-Shot "a6-palette-over.png"
 Send-Keys "{ESC}" 400; Send-Keys "b" 300
-Expect "3.6 the palette key closes the window; Esc of the palette gives the text back" (Saved 1) "ab"
+Expect "041 AC-7 the palette key closes the window; Esc of the palette gives the text back" (Saved 1) "ab"
 
 # AC-5: a press outside the window closes it.
 Run-Command "about"
 Click-Text 120 560; Send-Keys "^{END}" 300; Send-Keys "c" 300
-Expect "AC-5 a press outside closes" (Saved 1) "abc"
+Expect "041 AC-5 a press outside closes" (Saved 1) "abc"
 
 # AC-6: both commands run on a locked tab.
 Run-Command "lock"
-Check "AC-6 the tab is locked first" ((Tab-State 1).protected -eq $true)
+Check "pre the tab is locked first" ((Tab-State 1).protected -eq $true)
 Send-Keys "^+p" 600; Send-Keys "about" 500; Away; Full-Shot "a7-locked-list.png"; Send-Keys "{ENTER}" 900
 Full-Shot "a8-locked-about.png"
 Send-Keys "{ESC}" 500
@@ -86,7 +86,7 @@ Run-Command "patch"
 Full-Shot "a9-locked-log.png"
 Send-Keys "{ESC}" 500
 Run-Command "unlock"; Send-Keys "d" 300
-Expect "AC-6 the text after the locked tab" (Saved 1) "abcd"
+Expect "041 AC-6 the text after the locked tab" (Saved 1) "abcd"
 
 # SPEC-063 AC-1: F4 opens the 정보 window and closes it again.
 Send-Keys "{F4}" 700; Full-Shot "a10-f4.png"; Send-Keys "zz" 300

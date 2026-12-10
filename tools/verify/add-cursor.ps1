@@ -40,21 +40,21 @@ Send-Keys "^%{DOWN}" 300; Send-Keys "^%{DOWN}" 300; Away
 Full-Shot "c1-three-cursors.png"
 Send-Keys "X" 300
 $t = Saved
-Check "AC-1/2 down: column 6, end of the short line, column 6 again" ($t.StartsWith("abcdefXgh${LF}abX${LF}abcdefXgh${LF}abcdefgh$LF"))
+Check "047 AC-1,2 down: column 6, end of the short line, column 6 again" ($t.StartsWith("abcdefXgh${LF}abX${LF}abcdefXgh${LF}abcdefgh$LF"))
 Undo-One
 
 # AC-1 up: column 3 of line 4, three presses up.
 Go-Line 4; Send-Keys "{RIGHT 3}" 300
 Send-Keys "^%{UP}" 300; Send-Keys "^%{UP}" 300; Send-Keys "^%{UP}" 300; Send-Keys "Y" 300
 $t = Saved
-Check "AC-1 up: four cursors, typed in all four" ($t.StartsWith("abcYdefgh${LF}abY${LF}abcYdefgh${LF}abcYdefgh$LF"))
+Check "047 AC-1 up: four cursors, typed in all four" ($t.StartsWith("abcYdefgh${LF}abY${LF}abcYdefgh${LF}abcYdefgh$LF"))
 Undo-One
 
 # AC-3: from the end of a line, every new cursor goes to the end of its line.
 Go-Line 6; Send-Keys "{END}" 300
 Send-Keys "^%{DOWN}" 300; Send-Keys "^%{DOWN}" 300; Send-Keys "!" 300
 $t = Saved
-Check "AC-3 line ends follow the line ends" ($t.Contains("${LF}short!${LF}a much longer line!${LF}mid line!$LF"))
+Check "047 AC-3 line ends follow the line ends" ($t.Contains("${LF}short!${LF}a much longer line!${LF}mid line!$LF"))
 Undo-One
 
 # AC-4: 한글 takes two cells (as in VS Code). After 메모 is cell 4.
@@ -62,39 +62,39 @@ Go-Line 10; Send-Keys "{RIGHT 2}" 300; Send-Keys "^%{DOWN}" 300; Away
 Full-Shot "c2-hangul-down.png"
 Send-Keys "Z" 300
 $t = Saved
-Check "AC-4 down from 한글: after 메모 is cell 4" ($t.Contains("${LF}메모Z장 메모${LF}abcdZefghij${LF}"))
+Check "047 AC-4 down from 한글: after 메모 is cell 4" ($t.Contains("${LF}메모Z장 메모${LF}abcdZefghij${LF}"))
 Undo-One
 # Cell 4 up onto 한글: after two syllables.
 Go-Line 11; Send-Keys "{RIGHT 4}" 300; Send-Keys "^%{UP}" 300; Away
 Full-Shot "c3-hangul-up.png"
 Send-Keys "Z" 300
 $t = Saved
-Check "AC-4 up onto 한글: cell 4 is after 메모" ($t.Contains("${LF}메모Z장 메모${LF}abcdZefghij${LF}"))
+Check "047 AC-4 up onto 한글: cell 4 is after 메모" ($t.Contains("${LF}메모Z장 메모${LF}abcdZefghij${LF}"))
 Undo-One
 # Cell 3 falls in the middle of 모: the place before it (as in VS Code).
 Go-Line 11; Send-Keys "{RIGHT 3}" 300; Send-Keys "^%{UP}" 300; Send-Keys "Z" 300
 $t = Saved
-Check "AC-4 the middle of a 한글 syllable: before it" ($t.Contains("${LF}메Z모장 메모${LF}abcZdefghij${LF}"))
+Check "047 AC-4 the middle of a 한글 syllable: before it" ($t.Contains("${LF}메Z모장 메모${LF}abcZdefghij${LF}"))
 Undo-One
 # After a tab and one letter is cell 5 (tab size 4).
 Go-Line 12; Send-Keys "{RIGHT 2}" 300; Send-Keys "^%{DOWN}" 300; Send-Keys "T" 300
 $t = Saved
-Check "AC-4 a tab counts as its width" ($t.Contains("${LF}abcdeTfghij${LF}last"))
+Check "047 AC-4 a tab counts as its width" ($t.Contains("${LF}abcdeTfghij${LF}last"))
 Undo-One
 
 # AC-5: Esc goes back to the first cursor; nothing is added past the top or the bottom.
 Go-Line 1; Send-Keys "{RIGHT 1}" 300; Send-Keys "^%{DOWN}" 300; Send-Keys "^%{DOWN}" 300
 Send-Keys "{ESC}" 300; Send-Keys "E" 300
 $t = Saved
-Check "AC-5 Esc: one cursor, the first one" ($t.StartsWith("aEbcdefgh${LF}ab${LF}abcdefgh$LF"))
+Check "047 AC-5 Esc: one cursor, the first one" ($t.StartsWith("aEbcdefgh${LF}ab${LF}abcdefgh$LF"))
 Send-Keys "^z" 300
 Send-Keys "^{HOME}" 250; Send-Keys "^%{UP}" 300; Send-Keys "Q" 300
 $t = Saved
-Check "AC-5 at the top: no cursor added" ($t.StartsWith("Qabcdefgh$LF") -and ($t.Split("Q").Count -eq 2))
+Check "047 AC-5 at the top: no cursor added" ($t.StartsWith("Qabcdefgh$LF") -and ($t.Split("Q").Count -eq 2))
 Send-Keys "^z" 300
 Send-Keys "^{END}" 250; Send-Keys "^%{DOWN}" 300; Send-Keys "W" 300
 $t = Saved
-Check "AC-5 at the bottom: no cursor added" ($t.EndsWith("lastW") -and ($t.Split("W").Count -eq 2))
+Check "047 AC-5 at the bottom: no cursor added" ($t.EndsWith("lastW") -and ($t.Split("W").Count -eq 2))
 Send-Keys "^z" 300
 
 Close-App; Hide-Backdrop

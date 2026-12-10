@@ -50,40 +50,40 @@ $clipboardBefore = [Windows.Forms.Clipboard]::GetText()
 try {
 "--- AC-1: fine text, no button ---"
 Top; Full-Shot "b1-fine.png"
-Check "AC-1 no button on a tab of fine text ($(Button-Px) px)" (-not (Shown))
+Check "058 AC-1 no button on a tab of fine text ($(Button-Px) px)" (-not (Shown))
 
 "--- AC-2: pasting broken text brings it; repairing takes it away ---"
 Send-Keys "^{END}" 200; [Windows.Forms.Clipboard]::SetText(" " + (A '반갑습니다')); Start-Sleep -Milliseconds 200
 Send-Keys "^v" 300; Top; Full-Shot "b2-pasted.png"
-Check "AC-2 the button is there after the paste ($(Button-Px) px)" (Shown)
+Check "058 AC-2 the button is there after the paste ($(Button-Px) px)" (Shown)
 Send-Keys "%r" 700; Send-Keys "{ENTER}" 500; Top; Full-Shot "b3-repaired.png"
-Check "AC-2 repaired: the button is gone ($(Button-Px) px)" (-not (Shown))
-Check "AC-2 the text was repaired" ((Saved 1) -ceq "한글 메모 English 123 반갑습니다")
+Check "058 AC-2 repaired: the button is gone ($(Button-Px) px)" (-not (Shown))
+Check "058 AC-2 the text was repaired" ((Saved 1) -ceq "한글 메모 English 123 반갑습니다")
 Send-Keys "^z" 300; Top
-Check "AC-2 Ctrl+Z: broken again, the button is back" (Shown)
+Check "058 AC-2 Ctrl+Z: broken again, the button is back" (Shown)
 Send-Keys "%r" 700; Send-Keys "{ENTER}" 500
 
 "--- AC-3: tabs with and without ---"
 Send-Keys "^2" 600; Top
-Check "AC-3 tab 2 (broken): the button is there" (Shown)
+Check "058 AC-3 tab 2 (broken): the button is there" (Shown)
 Send-Keys "^1" 600; Top
-Check "AC-3 tab 1 (repaired): no button" (-not (Shown))
+Check "058 AC-3 tab 1 (repaired): no button" (-not (Shown))
 Send-Keys "^2" 600; Top
-Check "AC-3 tab 2 again: the button is there" (Shown)
+Check "058 AC-3 tab 2 again: the button is there" (Shown)
 
 "--- AC-4: Alt+R without the button ---"
 Send-Keys "^1" 600; Top; Send-Keys "%r" 400; Full-Shot "b4-alt-r-nothing.png"
-Check "AC-4 Alt+R on a fine tab changes nothing (the notice is in shot b4)" ((Saved 1) -ceq "한글 메모 English 123 반갑습니다")
+Check "058 AC-4 Alt+R on a fine tab changes nothing (the notice is in shot b4)" ((Saved 1) -ceq "한글 메모 English 123 반갑습니다")
 
 "--- AC-5: only a lost character: the button is there and warns ---"
 Send-Keys "^3" 600; Top
-Check "AC-5 tab 3 (only a lost character): the button is there" (Shown)
+Check "058 AC-5 tab 3 (only a lost character): the button is there" (Shown)
 Send-Keys "%r" 500; Full-Shot "b5-lost-warning.png"
-Check "AC-5 nothing changes (the warning is in shot b5)" ((Saved 3) -ceq "깨진 $LOST 글")
+Check "058 AC-5 nothing changes (the warning is in shot b5)" ((Saved 3) -ceq "깨진 $LOST 글")
 
 "--- clue characters in fine text: no button ---"
 Send-Keys "^4" 1200; Top; Full-Shot "b6-clue-fine.png"
-Check "3.3 smart quotes, an accent and a dash in fine text: no button" (-not (Shown))
+Check "058 AC-1 smart quotes, an accent and a dash in fine text (3.3): no button" (-not (Shown))
 
 "--- AC-6: typing in 1 MB with and without clue characters ---"
 $keys = "abcdefghijklmnopqrstuvwxyz0123"
@@ -94,7 +94,7 @@ foreach ($round in 1..3) {
 }
 "typing 30 keys, with clue characters: $($with -join ', ') ms; without: $($without -join ', ') ms"
 $w = ($with | Measure-Object -Average).Average; $o = ($without | Measure-Object -Average).Average
-Check "AC-6 typing is as fast with clue characters (avg $([int]$w) vs $([int]$o) ms)" ($w -le $o * 1.2 + 30)
+Check "058 AC-6 typing is as fast with clue characters (avg $([int]$w) vs $([int]$o) ms)" ($w -le $o * 1.2 + 30)
 }
 finally {
   Close-App; Hide-Backdrop

@@ -99,9 +99,9 @@ if (-not (In-Front)) { "window could not be brought to the front - aborting"; Cl
 Away
 
 "--- Markdown Syntax first: no rule colours ---"
-Check "markdown: -> not purple" (-not (Has 5 "c586c0"))
-Check "markdown: @ not light blue" (-not (Has-Family 4 "lightblue"))
-Check "markdown: 42 not number green" (-not (Has 8 "b5cea8"))
+Check "pre markdown:-> not purple" (-not (Has 5 "c586c0"))
+Check "pre markdown:@ not light blue" (-not (Has-Family 4 "lightblue"))
+Check "pre markdown:42 not number green" (-not (Has 8 "b5cea8"))
 
 "--- AC-1: Custom Syntax, default colours ---"
 Send-Keys "%'" 900; Away
@@ -109,13 +109,13 @@ Full-Shot "x1-custom.png"
 foreach ($name in $expect.Keys) {
   $line, $hex = $expect[$name]
   $ok = if ($hex -match '^[0-9a-f]{6}$') { Has $line $hex "line-$line.png" } else { Has-Family $line $hex "line-$line.png" }
-  Check "AC-1 $name $hex" $ok
+  Check "037 AC-1 $name $hex" $ok
 }
-Check "AC-2 2 the line between separators is plain" (-not (Has 2 "dcdcaa"))
-Check "AC-7 9 hex value in its own colour (red)" (Is-Red 9)
-Check "AC-2 18 **** (4) is no separator at 5" (-not (Has 18 "c586c0"))
+Check "037 AC-2 2 the line between separators is plain" (-not (Has 2 "dcdcaa"))
+Check "037 AC-7 9 hex value in its own colour (red)" (Is-Red 9)
+Check "037 AC-2 18 **** (4) is no separator at 5" (-not (Has 18 "c586c0"))
 $mode = (Session).settings.highlightMode
-Check "AC-1 mode saved: $mode" ($mode -eq "custom")
+Check "037 AC-1 mode saved: $mode" ($mode -eq "custom")
 
 "--- AC-11: a rule switched off, saved ---"
 Open-Settings -Fresh
@@ -124,34 +124,34 @@ Tabs 17; Send-Keys "{ENTER}" 600                                  # 기타 head:
 Full-Shot "x3-other-open.png"
 Tabs 4; Send-Keys " " 500                                         # 모두 기본값, 헥스값 on, 기본값, 숫자 on: off
 Send-Keys "^{ENTER}" 900; Away
-Check "AC-11 number off: 42 not green" (-not (Has 8 "b5cea8"))
-Check "AC-11 saved only the change: $(Custom)" ((Custom) -eq '{"items":{"num":{"on":false}}}')
+Check "037 AC-11 number off: 42 not green" (-not (Has 8 "b5cea8"))
+Check "037 AC-11 saved only the change: $(Custom)" ((Custom) -eq '{"items":{"num":{"on":false}}}')
 
 "--- AC-2, AC-4, AC-11: shows at once, cancel puts it back ---"
 Open-Settings
 Change-Separator-And-Arrows
-Check "AC-4 arrow group red at once" (Is-Red 5 "x4-arrow-red.png")
+Check "037 AC-4 arrow group red at once" (Is-Red 5 "x4-arrow-red.png")
 Full-Shot "x4-p2-open.png"
 Send-Keys "{ESC}" 900; Away
-Check "AC-11 cancel: arrow purple again" ((Has 5 "c586c0") -and -not (Is-Red 5))
-Check "AC-11 cancel: **** no separator" (-not (Has 18 "c586c0"))
+Check "037 AC-11 cancel: arrow purple again" ((Has 5 "c586c0") -and -not (Is-Red 5))
+Check "037 AC-11 cancel: **** no separator" (-not (Has 18 "c586c0"))
 
 "--- AC-2, AC-4, AC-11: 확인 saves ---"
 Open-Settings
 Change-Separator-And-Arrows
 Send-Keys "^{ENTER}" 900; Away
-Check "AC-4 arrow red after 확인" (Is-Red 5)
-Check "AC-2 minimum 3: **** is a separator" (Has 18 "c586c0" "x5-star-separator.png")
+Check "037 AC-4 arrow red after 확인" (Is-Red 5)
+Check "037 AC-2 minimum 3: **** is a separator" (Has 18 "c586c0" "x5-star-separator.png")
 $saved = (Session).settings.customSyntax
 $arrows = @(1..8 | Where-Object { $saved.items."p2-arrow-$_".color -eq "#ff0000" })
-Check "AC-11 saved: minimum 3, eight arrows red, number off: $(Custom)" (($saved.minRule -eq 3) -and ($arrows.Count -eq 8) -and ($saved.items.num.on -eq $false))
+Check "037 AC-11 saved: minimum 3, eight arrows red, number off: $(Custom)" (($saved.minRule -eq 3) -and ($arrows.Count -eq 8) -and ($saved.items.num.on -eq $false))
 
 "--- AC-11: kept after a restart ---"
 Close-App
 $ms = Start-App; "start: $ms ms"; Park 1000 720; Away
-Check "AC-11 after restart: arrow red" (Is-Red 5)
-Check "AC-11 after restart: **** separator" (Has 18 "c586c0")
-Check "AC-11 after restart: number off" (-not (Has 8 "b5cea8"))
+Check "037 AC-11 after restart: arrow red" (Is-Red 5)
+Check "037 AC-11 after restart: **** separator" (Has 18 "c586c0")
+Check "037 AC-11 after restart: number off" (-not (Has 8 "b5cea8"))
 
 "--- AC-14: wrong values in the session ---"
 Close-App
@@ -163,12 +163,12 @@ $json.settings.customSyntax = [pscustomobject]@{
 $json.settings.glass = $false
 [IO.File]::WriteAllText((Join-Path $dir "session.json"), ($json | ConvertTo-Json -Depth 8), $utf8)
 $ms = Start-App; "start: $ms ms"; Park 1000 720; Away
-Check "AC-14 wrong arrow colour: default purple" (Has 5 "c586c0")
-Check "AC-14 wrong minimum: back to 5, **** no separator" (-not (Has 18 "c586c0"))
-Check "AC-14 the good colour kept: @ red" (Is-Red 4)
-Check "AC-14 number back on" (Has 8 "b5cea8")
+Check "037 AC-14 wrong arrow colour: default purple" (Has 5 "c586c0")
+Check "037 AC-14 wrong minimum: back to 5, **** no separator" (-not (Has 18 "c586c0"))
+Check "037 AC-14 the good colour kept: @ red" (Is-Red 4)
+Check "037 AC-14 number back on" (Has 8 "b5cea8")
 Send-Keys "^s" 300; Close-App
-Check "AC-14 the other settings kept (glass off)" ((Session).settings.glass -eq $false)
-Check "AC-14 only the good value kept: $(Custom)" ((Custom) -eq '{"items":{"p1-at":{"color":"#ff0000"}}}')
+Check "037 AC-14 the other settings kept (glass off)" ((Session).settings.glass -eq $false)
+Check "037 AC-14 only the good value kept: $(Custom)" ((Custom) -eq '{"items":{"p1-at":{"color":"#ff0000"}}}')
 Hide-Backdrop
 if ($clip) { [Windows.Forms.Clipboard]::SetText($clip) }

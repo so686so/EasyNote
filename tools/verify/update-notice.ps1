@@ -77,7 +77,7 @@ After-Look
 $base = Bar-Columns
 $s = Session
 Check "062 AC-4 a new installation shows no popup: letters reach the text at once" ($(Send-Keys "a" 300; Saved 1) -eq "a")
-Check "062 3.3 a new installation takes the version of the build as seen ($($s.update.lastSeen))" ($s.update.lastSeen -eq $now)
+Check "062 AC-4 a new installation takes the version of the build as seen ($($s.update.lastSeen))" ($s.update.lastSeen -eq $now)
 Check "061 AC-9 nothing is said when latest.json cannot be read (no button, $(Light $base) light px)" ($null -eq $s.update.found)
 Check "061 AC-9 a look that failed is not the last look" (-not $s.update.checkedAt)
 Run-Command "check update"; Full-Shot "u0-could-not-check.png"
@@ -94,7 +94,7 @@ Check "061 AC-1 its toast was shown once (noticed $($s.update.noticed))" ($s.upd
 Check "061 AC-1 the status bar has the button ($(Light $base) -> $(Light $offer) light px)" ((Light $offer) -gt (Light $base) + 40)
 Check "061 AC-1 the text kept the focus: what was typed meanwhile is there" ($(Send-Keys "d" 300; Saved 1) -eq "cd")
 $bx = New-Button-X $offer $base
-Check "found the button in the bar (x $bx)" ($null -ne $bx)
+Check "pre found the button in the bar (x $bx)" ($null -ne $bx)
 
 # AC-3, AC-13: the button opens the box; Esc closes it and is not a refusal.
 if ($bx) { Click-Bar $bx }; Away; Full-Shot "u2-box.png"
@@ -181,7 +181,7 @@ Write-Session "{`"update`":{`"lastSeen`":`"0.0.1`"}}"
 Start-Again -News
 Full-Shot "n1-popup.png"
 Send-Keys "zz" 300; Send-Keys "{ENTER}" 600; Send-Keys "j" 300
-Check "062 AC-1 the popup was up at the start; Enter closed it (AC-6)" ((Saved 1) -eq "j")
+Check "062 AC-1,6 the popup was up at the start; Enter closed it" ((Saved 1) -eq "j")
 Check "062 AC-2 the version of the build is seen now ($((Session).update.lastSeen))" ((Session).update.lastSeen -eq $now)
 # AC-2: not again at the next start.
 Start-Again -News
@@ -199,7 +199,7 @@ Check "062 AC-5 seen after the change log" ((Session).update.lastSeen -eq $now)
 Close-App; Write-Session "{`"update`":{`"lastSeen`":`"99.0.0`"}}"
 Start-Again -News
 Send-Keys "^{END}" 200; Send-Keys "m" 300
-Check "062 3.3 a higher version seen before: no popup" ((Saved 1) -eq "jklm")
-Check "062 3.3 the version of the build is taken ($((Session).update.lastSeen))" ((Session).update.lastSeen -eq $now)
+Check "pre 062 3.3 a higher version seen before: no popup" ((Saved 1) -eq "jklm")
+Check "pre 062 3.3 the version of the build is taken ($((Session).update.lastSeen))" ((Session).update.lastSeen -eq $now)
 
 Close-App; Hide-Backdrop

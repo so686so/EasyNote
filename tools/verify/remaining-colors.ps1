@@ -146,7 +146,7 @@ try {
   Check "042 AC-1 apply button of the repair window is blue ($more more blue pixels)" ($more -ge 40)
   Send-Keys "{ESC}" 500
   Send-Keys "^s" 700
-  Check "042 the repair window closed with Esc, tab 1 unchanged" ((Tab 1) -ceq $tab1)
+  Check "003 AC-6 the repair window closed with Esc, tab 1 unchanged" ((Tab 1) -ceq $tab1)
 
   "--- SPEC-042 AC-5: a failed save of a linked tab ---"
   Send-Keys "^2" 700; Away; $g = Grab

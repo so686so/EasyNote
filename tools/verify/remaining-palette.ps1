@@ -117,7 +117,7 @@ Palette; Full-Shot "r2-palette-over-find.png"; Send-Keys "{ESC}" 600; Away
 $after = Find-Strip
 Full-Shot "r3-after-esc.png"
 "  strip: closed $closed, open $open, after Esc $after"
-Check "005 AC-11 the find box changed the strip (the check can tell)" ([math]::Abs($open - $closed) -gt 2000)
+Check "pre the find box changed the strip (the check can tell)" ([math]::Abs($open - $closed) -gt 2000)
 Check "005 AC-11 one Esc closed only the palette: the find box is still open" ([math]::Abs($after - $open) -lt [math]::Abs($after - $closed))
 Send-Keys "Y" 300
 Expect "005 AC-11 the cursor is where it was" (Saved 1) "abc XY"
@@ -162,7 +162,7 @@ Check "040 AC-10 > always on top again turns it off" ((Session).settings.alwaysO
 "--- SPEC-040 AC-9: > save as and > unlink file on a linked tab ---"
 Send-Keys "^5" 600
 Send-Keys "^o" 0; [void](Dialog-Path $A); Away; Full-Shot "r10-open-choices.png"; Send-Keys "{ENTER}" 900
-Expect "040 AC-9 tab 5 is linked to a.md first" (Link-Path 5) $A
+Expect "pre tab 5 is linked to a.md first" (Link-Path 5) $A
 Run-Command "save as"; [void](Dialog-Path $D); Away; Full-Shot "r11-saved-as.png"
 Expect "040 AC-9 > save as: linked to d.md" (Link-Path 5) $D
 Check "040 AC-9 > save as: d.md has the text" ((Test-Path $D) -and ([IO.File]::ReadAllText($D) -ceq "alpha"))

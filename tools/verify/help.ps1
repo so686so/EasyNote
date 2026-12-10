@@ -69,18 +69,18 @@ $panel = @{ X = $pl + 4; Y = $pt + 4; W = $pw - 8; H = $ph - 8 }
 Away
 Send-Keys "{F1}" 800; Full-Shot "h1-open.png"
 Send-Keys "z" 300; Send-Keys "{ESC}" 500; Send-Keys "a" 300
-Expect "AC-1 F1 opens, Esc closes, the text has the focus again" (Saved 1) "a"
+Expect "013 AC-1 F1 opens, Esc closes, the text has the focus again" (Saved 1) "a"
 # AC-1: F1 again closes it.
 Send-Keys "{F1}" 800; Send-Keys "z" 300; Send-Keys "{F1}" 500; Send-Keys "b" 300
-Expect "AC-1 F1 closes" (Saved 1) "ab"
+Expect "013 AC-1 F1 closes" (Saved 1) "ab"
 # AC-1: > help opens it; the close button closes it.
 Run-Command "help"; Send-Keys "z" 300; Click-At $closeX $headY; Send-Keys "c" 300
-Expect "AC-1 > help opens, the close button closes" (Saved 1) "abc"
+Expect "013 AC-1 > help opens, the close button closes" (Saved 1) "abc"
 # AC-1: > 도움말 opens it (pasted into the palette); a press outside the window closes it.
 [Windows.Forms.Clipboard]::SetText("도움말")
 Send-Keys "^+p" 600; Send-Keys "^v" 500; Send-Keys "{ENTER}" 900; Send-Keys "z" 300
 Click-At 16 ($hostTop + 200); Send-Keys "d" 300
-Expect "AC-1 > 도움말 opens, a press outside closes" (Saved 1) "abcd"
+Expect "013 AC-1 > 도움말 opens, a press outside closes" (Saved 1) "abcd"
 
 # AC-2: 단축키별 changes the tree; 기능별 brings it back. Tab puts the focus on the tree again,
 # so that both pictures have it at the same place.
@@ -88,22 +88,22 @@ Send-Keys "{F1}" 800; Away
 $t0 = Grab $tree "c-tree-first.png"
 Click-At ($closeX - 58) $headY; Send-Keys "{TAB}" 300; Away
 $t1 = Grab $tree; Full-Shot "h2-by-keys.png"
-Check "AC-2 단축키별 changes the tree" (-not (Same $t0 $t1))
+Check "013 AC-2 단축키별 changes the tree" (-not (Same $t0 $t1))
 Click-At ($closeX - 124) $headY; Send-Keys "{TAB}" 300; Away
 Full-Shot "h3-by-function.png"
-Check "AC-2 기능별 brings the first tree back" (Same $t0 (Grab $tree "c-tree-back.png"))
+Check "013 AC-2 기능별 brings the first tree back" (Same $t0 (Grab $tree "c-tree-back.png"))
 
 # AC-3 and AC-6 (keys): ↓ and Enter in the tree choose the first group; only its cards are shown.
 $m0 = Grab $main
 Send-Keys "{DOWN}" 300; Send-Keys "{ENTER}" 500
 Full-Shot "h4-group.png"
-Check "AC-3 a group of level 2 shows its own cards" (-not (Same $m0 (Grab $main)))
+Check "013 AC-3 a group of level 2 shows its own cards" (-not (Same $m0 (Grab $main)))
 # ← goes up to level 1; ← again folds it, → unfolds it.
 Send-Keys "{LEFT}" 300; $ta = Grab $tree
 Send-Keys "{LEFT}" 400
-Check "AC-6 ← folds level 1" (-not (Same $ta (Grab $tree)))
+Check "013 AC-6 ← folds level 1" (-not (Same $ta (Grab $tree)))
 Send-Keys "{RIGHT}" 400
-Check "AC-6 → unfolds it again" (Same $ta (Grab $tree))
+Check "013 AC-6 → unfolds it again" (Same $ta (Grab $tree))
 
 # AC-4: Tab goes to the cards; Enter on the third card opens it in place: nothing above it
 # moves. Enter again closes it.
@@ -111,23 +111,23 @@ Send-Keys "{TAB}" 300; Send-Keys "{DOWN}" 300; Send-Keys "{DOWN}" 400
 $top0 = Grab $mainTop "c-top-closed.png"; $all0 = Grab $main
 Send-Keys "{ENTER}" 800
 Full-Shot "h5-card-open.png"
-Check "AC-4 Enter opens the card" (-not (Same $all0 (Grab $main)))
-Check "AC-4 the cards above it did not move" (Same $top0 (Grab $mainTop "c-top-opened.png"))
+Check "013 AC-4 Enter opens the card" (-not (Same $all0 (Grab $main)))
+Check "013 AC-4 the cards above it did not move" (Same $top0 (Grab $mainTop "c-top-opened.png"))
 Send-Keys "{ENTER}" 500
-Check "AC-4 Enter again closes it" (Same $all0 (Grab $main))
+Check "013 AC-4 Enter again closes it" (Same $all0 (Grab $main))
 # AC-4: a press on the same card (the third: cards are about 64 px apart below the crumb)
 # opens it as well, in place. A press leaves no focus ring, so the closed picture for the
 # presses is taken after one press to open and one to close.
 $cardX = $main.X + 120; $cardY = $main.Y + 178
 Click-At $cardX $cardY; Away
 Full-Shot "h6-card-pressed.png"
-Check "AC-4 a press: the cards above did not move" (Same $top0 (Grab $mainTop))
+Check "013 AC-4 a press: the cards above did not move" (Same $top0 (Grab $mainTop))
 Click-At $cardX $cardY; Away
 $c0 = Grab $main
 Click-At $cardX $cardY; Away
-Check "AC-4 a press opens the card" (-not (Same $c0 (Grab $main)))
+Check "013 AC-4 a press opens the card" (-not (Same $c0 (Grab $main)))
 Click-At $cardX $cardY; Away
-Check "AC-4 a second press closes it" (Same $c0 (Grab $main))
+Check "013 AC-4 a second press closes it" (Same $c0 (Grab $main))
 
 # AC-6: it opens again where it was left: by keys, the list scrolled, the focus in the tree.
 Click-At ($closeX - 58) $headY; Send-Keys "{TAB}" 300; Send-Keys "{TAB}" 300
@@ -136,9 +136,9 @@ Send-Keys "{TAB}" 400; Away
 $p0 = Grab $panel; Full-Shot "h7-before-close.png"
 Send-Keys "{ESC}" 500; Send-Keys "{F1}" 900; Away
 Full-Shot "h8-opened-again.png"
-Check "AC-6 opens again by keys, at the same group and scroll" (Same $p0 (Grab $panel))
+Check "013 AC-6 opens again by keys, at the same group and scroll" (Same $p0 (Grab $panel))
 Send-Keys "{ESC}" 500; Send-Keys "e" 300
-Expect "AC-1 the text after the last close" (Saved 1) "abcde"
+Expect "013 AC-1 the text after the last close" (Saved 1) "abcde"
 
 Close-App; Hide-Backdrop
 if ($clip) { [Windows.Forms.Clipboard]::SetText($clip) } else { [Windows.Forms.Clipboard]::Clear() }

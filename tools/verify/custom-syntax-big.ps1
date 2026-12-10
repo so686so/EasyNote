@@ -54,8 +54,8 @@ Send-Keys "%'" 1500
 Measure-Typing "custom"
 Send-Keys "^s" 1500
 $saved = [IO.File]::ReadAllText((Join-Path $dir "tab-1.md"))
-Check "AC-13 typing reached the end of the 1 MB text" ($saved.TrimEnd().EndsWith($keys + $keys))
+Check "037 AC-13 typing reached the end of the 1 MB text" ($saved.TrimEnd().EndsWith($keys + $keys))
 $mode = if ([IO.File]::ReadAllText((Join-Path $dir "session.json")) -match '"highlightMode"\s*:\s*"(\w+)"') { $Matches[1] } else { "<none>" }
-Check "AC-13 measured in Custom Syntax: $mode" ($mode -eq "custom")
+Check "037 AC-13 measured in Custom Syntax: $mode" ($mode -eq "custom")
 
 Close-App; Hide-Backdrop

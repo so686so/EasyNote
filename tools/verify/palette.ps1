@@ -61,7 +61,7 @@ Expect "008 AC-20 한글 behind the last | adds a column" (Saved 1) (Lines "| x 
 Send-Keys "^{TAB}" 600; Send-Keys "abc" 300; Palette; Send-Keys "table 2 2" 400
 Full-Shot "p2-table-size.png"
 Send-Keys "{ENTER}" 500
-Expect "005 AC-3/4 table 2 2 (header row counted, SPEC-057) below the text" (Saved 2) (Lines "abc" "" "|     |     |" "| --- | --- |" "|     |     |")
+Expect "005 AC-3,4 table 2 2 (header row counted, SPEC-057) below the text" (Saved 2) (Lines "abc" "" "|     |     |" "| --- | --- |" "|     |     |")
 Send-Keys "^z" 400
 Expect "005 AC-2 one undo" (Saved 2) "abc"
 
@@ -75,7 +75,7 @@ Toggle-Hangul
 Away
 Full-Shot "p3-link-address.png"
 Send-Keys "u" 300; Send-Keys "+{TAB}" 400; Send-Keys "T" 300; Send-Keys "{TAB}" 400; Send-Keys "{TAB}" 400; Send-Keys "!" 300
-Expect "005 AC-5/6/8 link: text, address, Tab and Shift+Tab" (Saved 2) "[T](u)!"
+Expect "005 AC-5,6,8 link: text, address, Tab and Shift+Tab" (Saved 2) "[T](u)!"
 
 # SPEC-005 AC-6: an image without a selection: text first, Tab to the address, Tab out.
 Send-Keys "{ENTER}" 300; Palette; Send-Keys "im" 400; Send-Keys "{ENTER}" 500
@@ -88,13 +88,13 @@ Expect "005 AC-6 image: Tab through the parts" (Saved 2) (Lines "[T](u)!" "![cat
 Palette; Send-Keys "zzz" 400
 Full-Shot "p5-no-match.png"
 Send-Keys "{ENTER}" 400; Send-Keys "{ESC}" 400; Send-Keys "w" 300
-Expect "005 AC-9/11 no match, Esc closes, cursor kept" (Saved 2) (Lines "[T](u)!" "![cat](c.png).w")
+Expect "005 AC-9,11 no match, Esc closes, cursor kept" (Saved 2) (Lines "[T](u)!" "![cat](c.png).w")
 
 # SPEC-006: a sum. Enter puts the result in; Down picks the sum with its result.
 Send-Keys "{ENTER}" 300; Palette; Send-Keys "{(}2{+}3{)}*4" 500
 Full-Shot "c1-sum.png"
 Send-Keys "{ENTER}" 500; Send-Keys "{ENTER}" 300; Palette; Send-Keys "10/4" 400; Send-Keys "{DOWN}" 300; Send-Keys "{ENTER}" 500
-Expect "006 AC-1/2/3 result, and the sum with its result" (Saved 2) (Lines "[T](u)!" "![cat](c.png).w" "20" "10/4 = 2.5")
+Expect "006 AC-1,2,3 result, and the sum with its result" (Saved 2) (Lines "[T](u)!" "![cat](c.png).w" "20" "10/4 = 2.5")
 Palette; Send-Keys "3/0" 400
 Full-Shot "c2-zero.png"
 Send-Keys "{ENTER}" 300; Send-Keys "{ESC}" 300
@@ -123,7 +123,7 @@ Full-Shot "j1-jamo.png"
 Send-Keys "{ENTER}" 700
 Toggle-Hangul
 Send-Keys "z" 300
-Expect "007 AC-1/2, 005 AC-14 한글 mode: keys of table 2 2" (Saved 3) (Lines "q" "" "| z    |     |" "| --- | --- |" "|     |     |")
+Expect "007 AC-1,2 한글 mode: keys of table 2 2 (also 005 AC-14)" (Saved 3) (Lines "q" "" "| z    |     |" "| --- | --- |" "|     |     |")
 
 # SPEC-005 AC-10: a click on an item (the second line: link), then a click outside.
 Send-Keys "^{TAB}" 600; Palette
@@ -163,7 +163,7 @@ Check "040 AC-2 > lock: the tab is locked" ((Tab-State 4).protected -eq $true)
 # 3.4: on a locked tab the palette opens with Ctrl+Shift+P; what changes the text is faint.
 System-Palette; Away; Full-Shot "s3-locked-tab.png"
 Send-Keys "unlock" 500; Send-Keys "{ENTER}" 700; Send-Keys "c" 300
-Expect "040 3.4 > unlock from a locked tab, and nothing was typed while locked" (Saved 4) "[hi]()!ac"
+Expect "040 AC-4 > unlock from a locked tab (3.4), and nothing was typed while locked" (Saved 4) "[hi]()!ac"
 # AC-3: without ">" the name finds nothing.
 Palette; Send-Keys "lock" 500; Away; Full-Shot "s4-no-prefix.png"; Send-Keys "{ENTER}" 400; Send-Keys "{ESC}" 400
 Check "040 AC-3 lock without > does nothing" ((Tab-State 4).protected -eq $false)
@@ -178,7 +178,7 @@ Send-Keys "{ENTER}" 500; Full-Shot "s6b-still-open.png"; Send-Keys "{ESC}" 400
 # AC-7: marks and pins of the tab are taken off at once; Ctrl+Z puts the marks back.
 Send-Keys "^h" 400; Send-Keys "^m" 400
 $t = Tab-State 4
-Check "040 AC-7 the line is marked and pinned first" ($t.marks.Count -eq 1 -and $t.pins.Count -eq 1)
+Check "pre the line is marked and pinned first" ($t.marks.Count -eq 1 -and $t.pins.Count -eq 1)
 Run-Command "clear highlights"; Away; Full-Shot "s7-cleared.png"
 Check "040 AC-7 > clear highlights" ((Tab-State 4).marks.Count -eq 0)
 Send-Keys "^z" 500
@@ -208,6 +208,6 @@ Run-Command "open file"; Start-Sleep -Milliseconds 1500
 Check "040 AC-9 > open file opens the file dialog" (-not (In-Front))
 [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 800
 if (-not (In-Front)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 800 }
-Expect "040 the text of the tab after all of this" (Saved 4) "[hi]()!ac"
+Expect "pre the text of the tab after all of this" (Saved 4) "[hi]()!ac"
 
 Close-App; Hide-Backdrop
