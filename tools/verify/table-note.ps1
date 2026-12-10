@@ -1,8 +1,6 @@
-﻿# Scenario (remaining checks, 2026-12-09): SPEC-008 AC-19, 015 AC-14, 017 AC-5 and AC-19,
-# 036 AC-10, 003 AC-6, 041 AC-5. Text results are read back from the saved tabs (Ctrl+S) and
-# session.json; what is only visible (the table note, the replace row) is judged by comparing
-# screen regions, and captured.
-# Start through run.ps1. Takes the mouse and the keyboard for about four minutes (one restart).
+﻿# Scenario (SPEC-008 AC-19): the note of a table shows with one cursor only, and not while a
+# word is suggested. Judged by comparing screen regions, and captured.
+# Start through run.ps1. Takes the mouse and the keyboard for about half a minute.
 param([string]$Exe, [string]$ShotDir)
 . (Join-Path $PSScriptRoot "lib.ps1")
 
@@ -105,99 +103,6 @@ $after = Lines-Region 3 4 "r5-note-after-esc.png"
 Full-Shot "r5-note-after-esc-full.png"
 $d3 = Differ $sugg $after
 Check "008 AC-19 no note while a word is suggested, the note after Esc ($d3 px differ)" ($d3 -gt $BIG)
-
-"--- SPEC-017 AC-5 and AC-19: word suggestion ---"
-Send-Keys "^2" 600; Send-Keys "^{END}" 300; Send-Keys "Ea" 600; Away
-Full-Shot "r6-suggestion.png"
-# A click at the end of line 1: the suggestion of line 2 goes; Tab there indents (a kept
-# suggestion would take Tab and put its word into line 2). The q keeps the indent from the
-# line end trimming of Ctrl+S.
-Click-At 600 45; Away
-Full-Shot "r7-after-click.png"
-Send-Keys "{TAB}" 400; Send-Keys "q" 300
-Expect "017 AC-5 a mouse click removes the suggestion (Tab indents, the word is not put in)" (Saved 2) (Lines "EasyNote    q" "Ea")
-# Three candidates, then Ctrl+Shift+Tab: no tab switch and nothing else (spec 3.x: "Ctrl+Shift+Tab은
-# 아무 일도 하지 않는다"; only Ctrl+Tab takes the shown candidate).
-Send-Keys "^{END}" 300; Send-Keys "{ENTER}" 300; Send-Keys "Eagle Earnest" 300; Send-Keys "{ENTER}" 300; Send-Keys "ea" 700; Away
-Full-Shot "r8-three-candidates.png"
-Send-Keys "^+{TAB}" 600; Send-Keys "!" 300
-$last = ((Saved 2) -split $LF)[-1]
-Check "017 AC-19 Ctrl+Shift+Tab does nothing and stays on the tab ($last)" ($last -ceq "ea!")
-Check "017 AC-19 tab 1 got nothing" (-not (Tab 1).Contains("!"))
-
-"--- SPEC-015 AC-14: Alt+Down and Alt+Up in the find box ---"
-Send-Keys "^3" 600; Send-Keys "^{HOME}" 300
-Send-Keys "^f" 600; Paste-Field "appl"; Away
-$findOnly = Find-Region "r10-find-only.png"
-Send-Keys "%{DOWN}" 600; Paste-Field "pear"; Away
-$expanded = Find-Region "r11-replace-row.png"
-Full-Shot "r11-replace-row-full.png"
-$d4 = Differ $findOnly $expanded
-Check "015 AC-14 Alt+Down opens the replace row ($d4 px differ)" ($d4 -gt $SMALL)
-# Alt+Up: the row folds and the keys go to the find field again ("appl" + "e").
-Send-Keys "%{UP}" 600; Send-Keys "{END}" 200; Send-Keys "e" 500; Away
-$folded = Find-Region "r12-folded.png"
-$d5 = Differ $expanded $folded
-Check "015 AC-14 Alt+Up folds the replace row ($d5 px differ)" ($d5 -gt $SMALL)
-# Alt+Down again: replace all with what the two fields hold now.
-Send-Keys "%{DOWN}" 500; Send-Keys "^%{ENTER}" 700
-Send-Keys "{ESC}" 500
-Expect "015 AC-14 the replace field kept pear, the find field got the e (apple -> pear everywhere)" (Saved 3) (Lines "plain pear text" "**pear** x" "end")
-# Ctrl+H marks the line and opens no find box: the next key goes into the text.
-Send-Keys "^z" 500; Send-Keys "^{HOME}" 300; Send-Keys "^h" 700; Away
-Full-Shot "r13-ctrl-h.png"
-Send-Keys "w" 300
-Expect "015 AC-14 Ctrl+H opens no find box (the key goes into the text)" (Saved 3) (Lines "wplain apple text" "**apple** x" "end")
-Check "015 AC-14 Ctrl+H marked the line" ((Tab-State 3).marks.Count -eq 1)
-
-"--- SPEC-036 AC-10: the emphasis button is off after a restart ---"
-# On: replace all touches only the emphasised apple (as in find-emphasis.ps1 AC-6).
-Send-Keys "^4" 600; Send-Keys "^{HOME}" 300; Send-Keys "^f" 600; Paste-Field "apple"
-Click-FromRight 124 47; Away
-Full-Shot "r14-emphasis-on.png"
-Send-Keys "^f" 400; Send-Keys "%{DOWN}" 500; Paste-Field "pear"; Send-Keys "^%{ENTER}" 700; Send-Keys "{ESC}" 500
-Expect "pre before the restart the button is on (only **apple** replaced)" (Saved 4) (Lines "plain apple text" "**pear** x" "end")
-Send-Keys "^z" 500; Send-Keys "^s" 600
-Expect "pre undone before the restart" (Tab 4) (Lines "plain apple text" "**apple** x" "end")
-Close-App
-Start-Sleep -Milliseconds 1500
-$ms = Start-App; "restart: $ms ms"; Park 1000 720
-if (-not (In-Front)) { "window could not be brought to the front after the restart - aborting"; Close-App; Hide-Backdrop; exit 1 }
-Send-Keys "^4" 600; Send-Keys "^{HOME}" 300; Send-Keys "^f" 600; Paste-Field "apple"; Away
-Full-Shot "r15-after-restart.png"
-Send-Keys "%{DOWN}" 500; Paste-Field "pear"; Send-Keys "^%{ENTER}" 700; Send-Keys "{ESC}" 500
-Expect "036 AC-10 after the restart the button is off (every apple replaced)" (Saved 4) (Lines "plain pear text" "**pear** x" "end")
-
-"--- SPEC-003 AC-6: the cancel button of the repair preview ---"
-Send-Keys "^5" 600; Send-Keys "^{HOME}" 300
-Click-FromCorner 166 11; Away
-Full-Shot "r16-repair-preview.png"
-# The focus starts on 적용; Tab goes to 취소, Enter presses it (its own click handler).
-Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 600; Away
-Full-Shot "r17-repair-cancelled.png"
-Send-Keys "^{END}" 200; Send-Keys "z" 300
-Expect "003 AC-6 취소: the window closed, the text is unchanged and has the focus" (Saved 5) ($broken + "z")
-
-"--- SPEC-041 AC-5: the close button of the about window ---"
-Send-Keys "^1" 600; Send-Keys "^{END}" 300
-$before = Saved 1
-Send-Keys "^+p" 600; Send-Keys "patch" 500; Send-Keys "{ENTER}" 900; Away
-Full-Shot "r19-patch-log.png"
-# The change log window is 520 x 440, in the middle of the text area (top 31, bottom 22 px
-# of status bar); its × is at the top right inside 16 px of padding.
-$c = Client; $cx = $c.W / 2; $cy = 31 + ($c.H - 53) / 2
-$o = New-Object W+POINT; [void][W]::ClientToScreen($script:p.MainWindowHandle, [ref]$o); $s = Scale
-[void][W]::SetCursorPos([int]($o.X + ($cx + 260 - 29) * $s), [int]($o.Y + ($cy - 220 + 27) * $s)); Start-Sleep -Milliseconds 500
-Full-Shot "r20-hover-close.png"
-Click-At ($cx + 260 - 29) ($cy - 220 + 27); Away
-Full-Shot "r21-closed.png"
-Send-Keys "k" 300
-$t = Saved 1
-Check "041 AC-5 × closes the window, the focus is in the text, nothing else changed" ($t -ceq ($before + "k"))
-if ($t -cne ($before + "k")) {
-  "  (× missed: closing with Esc to go on)"
-  Send-Keys "{ESC}" 500
-}
 
 Close-App; Hide-Backdrop
 if ($clip) { [Windows.Forms.Clipboard]::SetText($clip) } else { [Windows.Forms.Clipboard]::Clear() }

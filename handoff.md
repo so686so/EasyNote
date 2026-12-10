@@ -117,7 +117,7 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - **버전 0.3.1**을 릴리스했다 (태그 `v0.3.1`, 커밋 `0f605ef`까지 푸시). 앱 안 업데이트로 0.3.0 → 0.3.1이 되는 것을 사용자가 확인했다.
 - 끝난 스펙과 상태는 [docs/specs/README.md](docs/specs/README.md)에 있다. 폐기: 026 형광펜, 035 에디터 안 서식 표시, 023 탭 비교(2026-12-10, 정식 릴리스 뒤 재검토).
 - **릴리스 전 정리 중** (2026-12-10 사용자 요청: 지난 테스트와 문서 정리). 커밋 전이다.
-  - [SPEC-064](docs/specs/SPEC-064-verification-map.md) 확인 정리 (In Progress): 확인 문구 규칙(`NNN AC-M …`)을 시나리오 42개에 적용, `run.ps1`의 결과 파일과 `-Group`/`-Spec`, 진행판의 지난 결과 줄, 대조표 [docs/VERIFICATION.md](docs/VERIFICATION.md)(`npm run verify:map`), 남은 확인 목록 `tools/verify/remaining.json`, 재검토 목록 [docs/VERIFICATION-REVIEW.md](docs/VERIFICATION-REVIEW.md)까지 했다. 고친 시나리오는 **아직 돌리지 않았다**.
+  - [SPEC-064](docs/specs/SPEC-064-verification-map.md) 확인 정리 (In Progress): 확인 문구 규칙(`NNN AC-M …`)을 모든 시나리오에 적용, `remaining-*` 4개를 스펙별 파일 19개로 나눔, `run.ps1`의 결과 파일과 `-Group`/`-Spec`, 진행판의 지난 결과 줄, 대조표 [docs/VERIFICATION.md](docs/VERIFICATION.md)(`npm run verify:map`), 남은 확인 목록 `tools/verify/remaining.json`, 재검토 목록 [docs/VERIFICATION-REVIEW.md](docs/VERIFICATION-REVIEW.md)까지 했다. **고친 시나리오와 나눈 시나리오는 아직 한 번도 돌리지 않았다.** 전체 실행(약 90분)은 사용자가 자리를 비울 때 직접 말하면 돌린다 (2026-12-10 사용자 결정). 돌리면 AC-4, 5, 6, 10을 닫는다.
   - [SPEC-065](docs/specs/SPEC-065-ci-coverage-badges.md) CI·커버리지·배지·공개 (Approved, 구현 중): `ci.yml`, `npm run test:coverage`, `tools/site.mjs`, `LICENSE`(MIT), README 배지까지 썼다. 푸시해서 CI와 Pages가 도는 것은 **아직 보지 않았다**. 저장소 설정의 Pages 출처를 "GitHub Actions"로 바꾸는 일은 사용자가 한다.
   - 문서 정리: 이 문서의 옛 기록을 [docs/HISTORY.md](docs/HISTORY.md)로 옮겼다.
 

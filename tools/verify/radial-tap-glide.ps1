@@ -1,11 +1,10 @@
-﻿# Scenario (remaining checks, 2026-12-09): SPEC-020 AC-3, SPEC-031 AC-1, SPEC-022 AC-7, 12, 19,
-# SPEC-044 3.3 and AC-11, SPEC-021 AC-4, 5, SPEC-032 AC-6.
-# Marks, pins, names and the order are read back from session.json, text from the saved tabs,
-# the rest from the pixels of the window.
-# SPEC-044 AC-11 turns the Windows setting "animation effects" (SPI_SETCLIENTAREAANIMATION) off
-# for the last part, without writing it to the profile, and puts the old value back in a
-# finally block (also when the script stops early).
-# Start through run.ps1. Takes the mouse and the keyboard for about five minutes.
+﻿# Scenario (SPEC-044 3.3 and AC-11, SPEC-017 AC-16): a short Ctrl tap with a word suggestion turns
+# the word and brings no ring; with the Windows setting "animation effects" off the top slice goes
+# to the top at once.
+# The setting (SPI_SETCLIENTAREAANIMATION) is turned off for the last part without writing it to
+# the profile, and the old value is put back in a finally block (also when the script stops early).
+# Read back from session.json, the saved tabs and the pixels of the window.
+# Start through run.ps1. Takes the mouse and the keyboard for about two minutes (three starts).
 param([string]$Exe, [string]$ShotDir)
 . (Join-Path $PSScriptRoot "lib.ps1")
 Add-Type @'
@@ -113,116 +112,6 @@ function Pin-Button($b) { Look $b ($W - 31) 0 31 31 }
 function Toast-Edge($b) { Look $b 16 ($H - 95) 8 55 }
 function Topmost { ([Sys]::GetWindowLong($script:p.MainWindowHandle, -20) -band 0x8) -ne 0 }
 
-"--- SPEC-020 AC-3: Ctrl+P turns always on top off again ---"
-Send-Keys "^p" 900; Away; $g = Grab
-Check "020 AC-3 Ctrl+P first: on (session)" ((Session).settings.alwaysOnTop -eq $true)
-Check "020 AC-3 Ctrl+P first: the window is topmost" (Topmost)
-Expect "020 AC-3 Ctrl+P first: the pin button is lit" (Pin-Button $g) "blue"
-$g.Dispose(); Start-Sleep -Milliseconds 600
-Send-Keys "^p" 700; Away; $g = Grab; Full-Shot "r1-on-top-off.png"
-Check "020 AC-3 Ctrl+P again: off (session)" ((Session).settings.alwaysOnTop -eq $false)
-Check "020 AC-3 Ctrl+P again: the window is not topmost" (-not (Topmost))
-Expect "020 AC-3 Ctrl+P again: the pin button is not lit" (Pin-Button $g) "none"
-Expect "020 AC-3 Ctrl+P again: a toast" (Toast-Edge $g) "blue"
-$g.Dispose()
-
-"--- SPEC-031 AC-1: the lock button locks and unlocks ---"
-# The lock button: bottom right of the 2x2 block (SPEC-043, mode-hints.ps1 Button 0 0).
-function Click-Lock { Click-At ($W - 29) ($H - 51) }
-Start-Sleep -Milliseconds 3500
-Send-Keys "^1" 600; Send-Keys "^{HOME}" 300
-Click-Lock; Away; Full-Shot "r2-locked-by-button.png"; $g = Grab
-Check "031 AC-1 button: tab 1 is locked (session)" ((Tab-State 1).protected -eq $true)
-Expect "031 AC-1 button: the lock button is lit" (Look $g ($W - 44) ($H - 66) 30 30) "blue"
-Expect "031 AC-1 button: a toast" (Toast-Edge $g) "blue"
-$g.Dispose()
-Send-Keys "Q" 300
-Check "031 AC-1 locked: typing does not go in" ((Saved 1).StartsWith("line 1 text"))
-Click-Lock; Away; Full-Shot "r3-unlocked-by-button.png"
-Check "031 AC-1 button again: unlocked (session)" ((Tab-State 1).protected -eq $false)
-Send-Keys "^{HOME}" 200; Send-Keys "Q" 300
-Check "031 AC-1 unlocked: typing goes in" ((Saved 1).StartsWith("Qline 1 text"))
-Send-Keys "^z" 400
-
-"--- SPEC-022 AC-12: toggling a mark or a pin is not undone by Ctrl+Z ---"
-Send-Keys "^2" 600; Click-At 300 (Line-Y 1)
-Send-Keys "^h" 400
-Expect "022 AC-12 Ctrl+H marks line 1" (Lines-Of "marks" 2) "1"
-Send-Keys "^z" 500
-Expect "022 AC-12 Ctrl+Z after marking: still marked" (Lines-Of "marks" 2) "1"
-Send-Keys "^m" 400
-Expect "022 AC-12 Ctrl+M pins line 1" (Lines-Of "pins" 2) "1"
-Send-Keys "^z" 500
-Expect "022 AC-12 Ctrl+Z after pinning: still pinned" (Lines-Of "pins" 2) "1"
-Send-Keys "^h" 400; Send-Keys "^z" 500
-Expect "022 AC-12 mark taken off, Ctrl+Z: still off" (Lines-Of "marks" 2) ""
-Check "022 AC-12 the text is unchanged" ((Saved 2) -ceq (Lines "second one" "second apple" "Eagle Earnest EasyNote"))
-Send-Keys "%l" 500; Send-Keys "{DOWN}" 200; Send-Keys "^h" 400; Send-Keys "^m" 400
-Expect "022 AC-12 locked tab: marked" (Lines-Of "marks" 2) "2"
-Expect "022 AC-12 locked tab: pinned" (Lines-Of "pins" 2) "1,2"
-Send-Keys "%l" 500
-Send-Keys "{UP}" 200; Send-Keys "^m" 300; Send-Keys "{DOWN}" 200; Send-Keys "^m" 300; Send-Keys "^h" 400
-Expect "pre tab 2 has no marks or pins again" ((Lines-Of "marks" 2) + "|" + (Lines-Of "pins" 2)) "|"
-
-"--- SPEC-022 AC-7: the band takes at most half of the text area ---"
-Send-Keys "^1" 600; Send-Keys "^{HOME}" 300; Send-Keys "+{DOWN 30}" 800; Send-Keys "^m" 800
-$pins = Lines-Of "pins" 1
-Check "pre 30 lines of tab 1 pinned ($(($pins -split ',').Count))" (($pins -split ',').Count -eq 30)
-Send-Keys "^{END}" 800; Away; Full-Shot "r4-band-half.png"
-# Down a column right of the text: band colour until the band ends, then the text background.
-function Band-Height {
-  $g = Grab; $s = Scale; $x = [int](($W - 150) * $s); $top = [int](31 * $s)
-  $band = $g.GetPixel($x, $top + [int](5 * $s)); $body = $g.GetPixel($x, [int](($H - 100) * $s))
-  $differ = ([Math]::Abs($band.R - $body.R) + [Math]::Abs($band.G - $body.G) + [Math]::Abs($band.B - $body.B)) -ge 6
-  $end = $top; $run = 0
-  if ($differ) {
-    for ($y = $top; $y -lt $g.Height; $y++) {
-      $p = $g.GetPixel($x, $y)
-      $dBody = [Math]::Abs($p.R - $body.R) + [Math]::Abs($p.G - $body.G) + [Math]::Abs($p.B - $body.B)
-      $dBand = [Math]::Abs($p.R - $band.R) + [Math]::Abs($p.G - $band.G) + [Math]::Abs($p.B - $band.B)
-      # The band ends at its first row that is not band colour (its 1 px edge line counts as band).
-      if ($y -gt $top + [int](5 * $s) -and $dBand -gt 12) { $end = $y + 1; break }
-    }
-  }
-  # The text area ends where the status bar (mode colour, blue on a memo tab) starts.
-  $bar = $g.Height - 1
-  while ($bar -gt $top) { $p = $g.GetPixel($x, $bar); if (-not ($p.B -gt 150 -and $p.B -gt $p.R + 60)) { break }; $bar-- }
-  $g.Dispose()
-  @{ Differ = $differ; Height = ($end - $top) / $s; Area = ($bar + 1 - $top) / $s }
-}
-$band = Band-Height; $half = $band.Area / 2
-"  band $([math]::Round($band.Height, 1)) px, text area $([math]::Round($band.Area, 1)) px (CSS)"
-Check "022 AC-7 a band is there over the text ($([int]$band.Height) px)" ($band.Differ -and $band.Height -gt 40)
-Check "022 AC-7 30 pinned lines: the band is not higher than half the text area ($([int]$band.Height) <= $([int]$half) px)" ($band.Height -le $half + 2)
-Send-Keys "^{HOME}" 300; Send-Keys "+{DOWN 30}" 800; Send-Keys "^m" 800
-Expect "pre the pins of tab 1 released" (Lines-Of "pins" 1) ""
-
-"--- SPEC-022 AC-19: the line gone to with Ctrl+PageDown / PageUp lights up ---"
-Send-Keys "^4" 800; Send-Keys "^{HOME}" 300; Send-Keys "{DOWN 9}" 300; Send-Keys "^m" 300; Send-Keys "{DOWN 30}" 300; Send-Keys "^m" 400
-Expect "pre lines 10 and 40 of tab 4 pinned" (Lines-Of "pins" 4) "10,40"
-Send-Keys "^{HOME}" 800; Away; Start-Sleep -Milliseconds 800
-# Blue in the text (not the line numbers, not the buttons at the bottom right), every third pixel.
-function Blue-In($b) { (Tones $b 60 33 ($W - 160) ($H - 150) 3).blue }
-function Flash($keys, $label) {
-  $base = Grab; $before = Blue-In $base; $base.Dispose()
-  Send-Keys $keys 0
-  $frames = @(); for ($i = 0; $i -lt 6; $i++) { $frames += Grab }
-  Start-Sleep -Milliseconds 1500; $late = Grab
-  $peak = 0; foreach ($f in $frames) { $n = Blue-In $f; if ($n -gt $peak) { $peak = $n } }
-  $frames[0].Save((Join-Path $ShotDir "r5-flash-$label.png")); foreach ($f in $frames) { $f.Dispose() }
-  $after = Blue-In $late; $late.Dispose()
-  # What stays blue at the new place (the band, the pin mark) is the measure, not the old view.
-  Start-Sleep -Milliseconds 1500; $settled = Grab; $still = Blue-In $settled; $settled.Dispose()
-  Check "022 AC-19 ${label}: the line lights up blue (before $before, peak $peak)" ($peak -gt $before + 300)
-  Check "022 AC-19 ${label}: and goes back (after 1.5 s $after, after 3 s $still)" ($after -le $still + 60 -and $after -lt $peak - 300)
-}
-Flash "^{PGDN}" "pgdn-line10"
-Flash "^{PGDN}" "pgdn-line40"
-Flash "^{PGUP}" "pgup-line10"
-Send-Keys "Z" 300
-Check "022 AC-19 Ctrl+PageUp ended on line 10" ((Saved 4).Contains($LF + "Zitem 10" + $LF))
-Send-Keys "{BS}" 300
-
 "--- SPEC-044 3.3: a short Ctrl tap with a word suggestion turns the word, no ring ---"
 $PX = 800; $PY = 520
 function Ring-Diff($a, $z) { Pixel-Diff $a $z ($PX - 70) ($PY - 70) 140 140 2 }
@@ -246,63 +135,6 @@ Send-Keys "{TAB}" 400
 $w2 = ((Saved 2) -split $LF)[-1]
 $words = @("eagle", "earnest", "easyNote")
 Check "017 AC-16 (044 3.3) the tap went to the next candidate ($w1, then $w2)" (($words -ccontains $w1) -and ($words -ccontains $w2) -and ($w1 -cne $w2))
-
-"--- SPEC-021 AC-4, AC-5: the current popup and what is no path ---"
-function Ctrl-Click($n) {
-  Point-At 100 (Line-Y $n)
-  Ctrl-Down; Start-Sleep -Milliseconds 60; Press; Start-Sleep -Milliseconds 60; Ctrl-Up
-  Start-Sleep -Milliseconds 900
-}
-Send-Keys "^5" 800; Send-Keys "^{END}" 300; Away; Start-Sleep -Milliseconds 4500
-$closed = Grab
-function Popup-Open { $g = Grab; $r = Pixel-Diff $g $closed ($W / 2 - 240) (31 + ($H - 53) / 2 - 80) 480 150 2; $g.Dispose(); $r -gt 50 }
-Set-Clipboard -Value "before"
-Ctrl-Click 1; Away; Full-Shot "r7-rtsp-popup.png"
-Check "021 AC-5 RTSP: a popup (its kind name is in r7-rtsp-popup.png)" (Popup-Open)
-Send-Keys "{ENTER}" 600
-Expect "021 AC-5 RTSP: the first choice copies the address" ((Get-Clipboard -Raw) -replace "\s+$", "") "rtsp://192.168.0.10:554/stream"
-Ctrl-Click 4; Away; Full-Shot "r8-image-popup.png"
-Check "021 AC-5 image address: a popup (its kind name is in r8-image-popup.png)" (Popup-Open)
-Send-Keys "{ESC}" 600; Away
-Check "021 AC-5 Esc closes the popup" (-not (Popup-Open))
-Ctrl-Click 2; Away
-Check "021 AC-4 C:\My Files\a.md not enclosed: no popup" (-not (Popup-Open))
-Send-Keys "N" 300
-$line = (Saved 5).Split($LF)[1]
-Check "021 AC-4 the cursor went into it ($line)" ($line.Contains("N") -and $line.Replace("N", "") -eq "C:\My Files\a.md")
-Send-Keys "^z" 400
-Ctrl-Click 3; Away
-Check "021 AC-4 www.naver.com: no popup" (-not (Popup-Open))
-Send-Keys "N" 300
-$line = (Saved 5).Split($LF)[2]
-Check "021 AC-4 the cursor went into www.naver.com ($line)" ($line.Contains("N") -and $line.Replace("N", "") -eq "www.naver.com")
-Send-Keys "^z" 400
-$closed.Dispose()
-
-"--- SPEC-032 AC-6: the sidebar follows tab names and order ---"
-function Active-Tab { Send-Keys "^s" 600; $j = [IO.File]::ReadAllText((Join-Path $dir "session.json")); if ($j -match '"activeTab"\s*:\s*(\d)') { [int]$Matches[1] } else { -1 } }
-# The list starts 104 px under the top of the window's content; heads and rows are 22 px high.
-function Row-Y($index) { 104 + 22 * $index + 11 }
-Send-Keys "^1" 800
-Send-Keys "^+f" 600; Send-Keys "apple" 900; Away; Full-Shot "r9-search-before.png"
-Click-At 150 (Row-Y 1)
-Expect "032 AC-6 before: the first result is in tab 2" (Active-Tab) 2
-Click-At 150 (Row-Y 3)
-Expect "032 AC-6 before: the second group is tab 3" (Active-Tab) 3
-Send-Keys "{F2}" 500; Send-Keys "Zed{ENTER}" 600; Away
-Expect "032 AC-6 tab 3 renamed (session)" ((Tab-State 3).name) "Zed"
-Full-Shot "r10-search-renamed.png"
-Drag-Tab 2 1; Away
-$order = ((Session).order) -join ","
-Check "032 AC-6 tab 3 dragged before tab 2 ($order)" ($order.StartsWith("1,3,2"))
-Full-Shot "r11-search-reordered.png"
-Click-At 150 (Row-Y 3)
-Expect "032 AC-6 after: the second group is tab 2 now" (Active-Tab) 2
-Click-At 150 (Row-Y 1)
-Expect "032 AC-6 after: the first result is in tab 3 (Zed) now" (Active-Tab) 3
-# (Tab 2 has the two words of the SPEC-044 3.3 part at its end.)
-Check "032 AC-6 no tab text changed" ((Tab 2).StartsWith((Lines "second one" "second apple" "Eagle Earnest EasyNote")) -and ((Tab 3) -ceq (Lines "third apple" "third two")))
-Send-Keys "^+f" 500
 
 Close-App
 

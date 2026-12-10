@@ -1,9 +1,7 @@
-﻿# Scenario (SPEC-042 AC-1, AC-5, SPEC-050 AC-2): the mode colour on the input focus border, the
-# find option button and the repair apply button; the orange status bar of a failed save; a
-# colour picked with the colour button of the settings window.
-# Colours are read from the pixels of the window (colour family, as in mode-hints.ps1); the
-# places that are blue only in one state are compared with a capture of the other state.
-# Start through run.ps1. Takes the mouse and the keyboard for about two minutes.
+﻿# Scenario (SPEC-050 AC-2, AC-4): a colour picked with the colour button of the settings
+# window shows in the text at once, and Esc puts it back.
+# The picker of WebView2 is a popup of its own; what changed is read from the pixels of the screen.
+# Start through run.ps1. Takes the mouse and the keyboard for about a minute.
 param([string]$Exe, [string]$ShotDir)
 . (Join-Path $PSScriptRoot "lib.ps1")
 $utf8 = New-Object Text.UTF8Encoding($false)
@@ -115,55 +113,6 @@ $ms = Start-App; "start: $ms ms"; Park 1000 720
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 Away
 $c = Client; $W = $c.W; $H = $c.H
-try {
-  "--- SPEC-042 AC-1: memo tab (blue) ---"
-  # The find box: one row under the tab bar, right of the middle; the field comes first, the
-  # emphasis button is fourth from the right (find-emphasis.ps1).
-  Send-Keys "^f" 600; Away; $focused = Grab; Full-Shot "k1-find-focused.png"
-  Click-At 500 300; Away; $plain = Grab; Full-Shot "k2-find-unfocused.png"
-  $more = More-Blue $focused $plain ($W - 520) 36 380 22
-  Check "042 AC-1 focus border of the find field is blue ($more more blue pixels than without focus)" ($more -ge 40)
-  Check "042 AC-1 the find field without focus has no blue: $(Look $plain ($W - 520) 36 380 22)" ((Look $plain ($W - 520) 36 380 22) -eq "none")
-  Click-At ($W - 124) 47; Away; $on = Grab; Full-Shot "k3-find-option-on.png"
-  $more = More-Blue $on $plain ($W - 137) 35 26 24
-  Check "042 AC-1 find option button (emphasis) turned on is blue ($more more blue pixels)" ($more -ge 20)
-  Click-At ($W - 124) 47                                   # off again
-  Send-Keys "{ESC}" 500                                    # the focus is in the find box: closes it
-  Click-At 500 300; Away; $base = Grab
-
-  # The palette input has the keyboard when it opens.
-  $top = 31 + ($H - 53) / 2 - 96
-  Send-Keys "^/" 700; Away; $pal = Grab; Full-Shot "k4-palette-input.png"
-  $more = More-Blue $pal $base ($W / 2 - 200) ($top + 2) 400 35
-  Check "042 AC-1 focus border of the palette input is blue ($more more blue pixels)" ($more -ge 40)
-  Send-Keys "{ESC}" 500
-
-  # The repair window: 적용 is the button with the mode colour, bottom right over the status bar.
-  Click-At 500 300; Send-Keys "^{HOME}" 300; Away; $before = Grab
-  Point-At ($W - 166) ($H - 11); [W]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [W]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700
-  Away; $repair = Grab; Full-Shot "k5-repair-apply.png"
-  $more = More-Blue $repair $before ($W - 230) ($H - 66) 215 30
-  Check "042 AC-1 apply button of the repair window is blue ($more more blue pixels)" ($more -ge 40)
-  Send-Keys "{ESC}" 500
-  Send-Keys "^s" 700
-  Check "003 AC-6 the repair window closed with Esc, tab 1 unchanged" ((Tab 1) -ceq $tab1)
-
-  "--- SPEC-042 AC-5: a failed save of a linked tab ---"
-  Send-Keys "^2" 700; Away; $g = Grab
-  Check "042 AC-5 the linked tab shows the green bar first: $(Bar $g)" ((Bar $g) -eq "green")
-  Set-ItemProperty $F -Name IsReadOnly -Value $true
-  Send-Keys "^{END}" 200; Send-Keys "x" 300; Send-Keys "^s" 1500; Away
-  $g = Grab; Full-Shot "k6-save-failed.png"
-  Check "042 AC-5 the status bar of a failed save is orange: $(Bar $g)" ((Bar $g) -eq "orange")
-  Check "042 AC-5 the read-only file is unchanged" ([IO.File]::ReadAllText($F) -ceq $fileText)
-  Set-ItemProperty $F -Name IsReadOnly -Value $false
-  Send-Keys "^s" 1500; Away; $g = Grab; Full-Shot "k7-saved-again.png"
-  Check "042 AC-5 saved again: the bar is green again: $(Bar $g)" ((Bar $g) -eq "green")
-  Check "042 AC-5 the file has the change now" ([IO.File]::ReadAllText($F) -ceq ($fileText + "x"))
-} finally {
-  if (Test-Path $F) { Set-ItemProperty $F -Name IsReadOnly -Value $false }
-}
-
 "--- SPEC-050 AC-2: the colour button ---"
 # Settings window on Markdown Syntax (settings-colors.ps1): Esc, then ↓ 4 times. Then 모두
 # 기본값, the colour button and the field of 제목 are 1, 2 and 3 Tabs away.

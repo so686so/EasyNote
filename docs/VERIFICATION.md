@@ -17,7 +17,7 @@
 
 - 스펙 59개 (Done), AC 702개
 - 자동 328 · 자동(기록) 139 · 사용자 51 · 기록 150 · 남은 확인 34 · 없음 0
-- 화면 시나리오 40개, 확인 945건 (AC에 걸린 것 894건, 준비 확인 51건)
+- 화면 시나리오 55개, 확인 945건 (AC에 걸린 것 894건, 준비 확인 51건)
 - AC 번호가 적힌 단위 테스트 0건
 - 남은 확인 37건
 
@@ -90,26 +90,40 @@
 | 묶음 | 시나리오 | 무엇을 보는가 | 스펙 | 확인 | 지난 실행 | 결과 |
 | --- | --- | --- | --- | ---: | --- | --- |
 | 설정과 도움말 | `about` | 정보·변경 기록 창 | 041, 063 | 9 |  | 기록 없음 |
+| 설정과 도움말 | `about-close` | 패치 노트 창의 × 버튼 | 041 | 1 |  | 기록 없음 |
+| 설정과 도움말 | `color-picker` | 설정의 색 고르는 창 | 050 | 6 |  | 기록 없음 |
 | 설정과 도움말 | `help` | 도움말 창 | 013 | 17 |  | 기록 없음 |
-| 설정과 도움말 | `remaining-colors` | 남은 확인: 색 | 003, 042, 050 | 17 |  | 기록 없음 |
 | 설정과 도움말 | `settings` | 설정 창 | 025 | 49 |  | 기록 없음 |
 | 설정과 도움말 | `settings-colors` | 설정의 문법 색 | 050 | 17 |  | 기록 없음 |
 | 편집 | `add-cursor` | 커서 위아래로 더하기 | 047 | 10 |  | 기록 없음 |
+| 편집 | `emphasis-restart` | 강조 찾기 버튼은 재시작 뒤 꺼짐 | 036 | 3 |  | 기록 없음 |
 | 편집 | `find-emphasis` | 찾기 강조 버튼 | 036 | 4 |  | 기록 없음 |
 | 편집 | `line-marks` | 줄 하이라이트와 고정 | 022 | 65 |  | 기록 없음 |
 | 편집 | `mojibake-repair` | 문자 복구 | 003 | 9 |  | 기록 없음 |
 | 편집 | `paste-line-breaks` | 붙여넣기 줄바꿈 | 002 | 8 |  | 기록 없음 |
 | 편집 | `path-click` | 경로·주소 Ctrl+클릭 | 021 | 28 |  | 기록 없음 |
-| 편집 | `remaining-editor` | 남은 확인: 편집 | 003, 008, 015, 017, 036, 041 | 16 |  | 기록 없음 |
-| 편집 | `remaining-marks` | 남은 확인: 표시와 고정 | 017, 020, 021, 022, 031, 032, 044 | 53 |  | 기록 없음 |
+| 편집 | `path-popup` | 경로 팝업: RTSP·이미지 주소, 경로 아님 | 021 | 8 |  | 기록 없음 |
+| 편집 | `pin-band` | 줄 고정: 실행 취소, 띠 높이, 번쩍임 | 022 | 17 |  | 기록 없음 |
 | 편집 | `repair-button` | 문자 복구 버튼 보이기 | 058 | 13 |  | 기록 없음 |
+| 편집 | `repair-cancel` | 문자 복구 취소 버튼 | 003 | 1 |  | 기록 없음 |
+| 편집 | `replace-row` | 바꾸기 줄 펴고 접기 | 015 | 5 |  | 기록 없음 |
 | 편집 | `smart-paste` | 똑똑한 붙여넣기 | 027 | 12 |  | 기록 없음 |
+| 편집 | `suggestion-keys` | 단어 제안: 클릭과 Ctrl+Shift+Tab | 017 | 3 |  | 기록 없음 |
 | 편집 | `table-align` | 표 칸 이동과 정렬 | 008 | 8 |  | 기록 없음 |
+| 편집 | `table-bar-undo` | 표의 \| 칸 추가 실행 취소 | 008 | 2 |  | 기록 없음 |
+| 편집 | `table-note` | 표 안내 쪽지 | 008 | 3 |  | 기록 없음 |
 | 편집 | `word-suggestion` | 단어 제안 | 017 | 12 |  | 기록 없음 |
 | 편집 | `word-suggestion-default` | 단어 제안 기본값 | 017 | 2 |  | 기록 없음 |
+| 탭과 창 | `always-on-top` | 항상 맨 위 켜고 끄기 | 020 | 7 |  | 기록 없음 |
 | 탭과 창 | `close-button` | 닫기 버튼 한 번에 닫힘 | 038 | 4 |  | 기록 없음 |
 | 탭과 창 | `global-shortcut` | Win+Shift+N 불러오기 | 028 | 21 |  | 기록 없음 |
 | 탭과 창 | `search-all-tabs` | 모든 탭 검색 | 032 | 14 |  | 기록 없음 |
+| 탭과 창 | `sidebar-names` | 전체 탭 검색: 탭 이름과 순서 | 032 | 7 |  | 기록 없음 |
+| 탭과 창 | `tab-lock` | 자물쇠 버튼으로 탭 잠금 | 031 | 6 |  | 기록 없음 |
+| 명령창 | `calc-undo` | 계산 결과 실행 취소 | 006 | 2 |  | 기록 없음 |
+| 명령창 | `command-states` | 시스템 명령: 상태와 링크 | 040 | 9 |  | 기록 없음 |
+| 명령창 | `palette` | 명령창 | 005, 006, 007, 008, 040 | 31 |  | 기록 없음 |
+| 명령창 | `palette-keys` | 명령창 키: 돌아가기, 닫기, 링크 칸 | 005 | 8 |  | 기록 없음 |
 | 보기 | `code-languages` | 코드 블록 언어별 색 | 034 | 32 |  | 기록 없음 |
 | 보기 | `custom-syntax` | Custom Syntax 규칙 | 037 | 25 |  | 기록 없음 |
 | 보기 | `folding` | 구역 접기 | 024 | 26 |  | 기록 없음 |
@@ -127,10 +141,11 @@
 | 그림 | `help-shots` | 도움말 그림 찍기 |  |  |  | 기록 없음 |
 | 그림 | `readme-shots` | README 그림 찍기 |  |  |  | 기록 없음 |
 | 버튼과 안내 | `hint-help` | 꼬리표 도움말과 누르기 | 054 | 23 |  | 기록 없음 |
+| 버튼과 안내 | `mode-color-focus` | 포커스 테두리와 버튼의 모드 색 | 003, 042 | 6 |  | 기록 없음 |
 | 버튼과 안내 | `mode-hints` | 모드 색과 단축키 꼬리표 | 042, 043 | 45 |  | 기록 없음 |
 | 버튼과 안내 | `radial-bar` | 원형 행동바 | 044, 046, 052 | 54 |  | 기록 없음 |
-| 명령창 | `palette` | 명령창 | 005, 006, 007, 008, 040 | 31 |  | 기록 없음 |
-| 명령창 | `remaining-palette` | 남은 확인: 명령창 | 005, 006, 008, 040 | 21 |  | 기록 없음 |
+| 버튼과 안내 | `radial-tap-glide` | 원형 행동바: 짧은 Ctrl, 애니메이션 끔 | 017, 044 | 8 |  | 기록 없음 |
+| 버튼과 안내 | `save-failed-bar` | 저장 실패 주황 하단 바 | 042 | 5 |  | 기록 없음 |
 | 업데이트 | `update-notice` | 업데이트 알림과 업데이트 안내 | 061, 062, 063 | 36 |  | 기록 없음 |
 
 ## 남은 확인
@@ -294,7 +309,7 @@
 | AC-3 | Given `cafÃ©`, `â‚©1,000`, 두 번 깨진 `Ã¬â€¢Ë†Ã«â€¦â€¢` Then 각각 `café`, `₩1,000`, `안녕`으로 복구된다. |  | `mojibake-repair` 1건 |  | 자동 |
 | AC-4 | Given 정상 글 `café ¾컵 한글 English 123` When 버튼 Then `복구할 깨진 문자가 없습니다` 토스트가 뜨고 문서는 그대로다. |  |  |  | 자동(기록) |
 | AC-5 | Given 깨진 곳 7곳 When 버튼 Then 미리 보기 창에 `깨진 문자 7곳`, 5곳의 `깨진 글 → 복구된 글`, `외 2곳`이 보인다. |  |  |  | 기록 |
-| AC-6 | Given 미리 보기 창 When `취소`, `Esc`, 창 밖 클릭 Then 문서가 바뀌지 않고 창이 닫힌다. |  | `mojibake-repair` 1건, `remaining-colors` 1건, `remaining-editor` 1건 |  | 자동 |
+| AC-6 | Given 미리 보기 창 When `취소`, `Esc`, 창 밖 클릭 Then 문서가 바뀌지 않고 창이 닫힌다. |  | `mode-color-focus` 1건, `mojibake-repair` 1건, `repair-cancel` 1건 |  | 자동 |
 | AC-7 | Given 여러 곳을 복구한 뒤 When `Ctrl+Z` 한 번 Then 전부 복구 전으로 돌아간다. |  | `mojibake-repair` 1건 |  | 자동 |
 | AC-8 | Given 깨진 곳이 두 줄에 있고 한 줄만 선택 When 버튼, `적용` Then 선택한 줄만 복구된다. |  | `mojibake-repair` 1건 |  | 자동 |
 | AC-9 | Given `ì•ˆë?•í•˜`처럼 `?`가 섞인 덩어리 Then `?`가 섞인 글자만 그대로 남고 나머지는 복구된다 (`안ë?•하`). Given `�`만 있… |  | `mojibake-repair` 2건 |  | 자동 |
@@ -344,13 +359,13 @@
 | AC-7 | Given 팔레트 When `now`, `date`, `time` 중 무엇을 쳐도 Then 같은 항목이 나오고 `YYYY-MM-DD HH:mm:SS` 모양의 현… |  | `palette` 1건 |  | 자동 |
 | AC-8 | Given 팔레트 When `표`, `링크` 같은 한글 이름을 치면(조합 중 포함) Then 그 항목이 나오고 `Enter` 한 번으로 들어간다. 입력란에 친 … |  | `palette` 1건 |  | 자동 |
 | AC-9 | Given 팔레트 When `zzz`처럼 맞는 것이 없으면 Then "일치하는 항목이 없습니다"가 보이고 `Enter`는 아무 일도 하지 않는다. `i`를 치면… |  | `palette` 1건 |  | 자동 |
-| AC-10 | Given 항목을 마우스로 누르면 Then `Enter`와 같이 들어간다. `↓`를 마지막 항목에서 누르면 첫 항목으로 간다 (`↑`는 반대). |  | `palette` 1건, `remaining-palette` 2건 |  | 자동 |
-| AC-11 | Given 팔레트 When `Esc`, 바깥 누르기, `Ctrl+/` Then 아무것도 넣지 않고 닫히며 본문의 커서와 선택이 열기 전과 같다. 찾기 창이 열려… |  | `palette` 2건, `remaining-palette` 3건 |  | 자동 |
+| AC-10 | Given 항목을 마우스로 누르면 Then `Enter`와 같이 들어간다. `↓`를 마지막 항목에서 누르면 첫 항목으로 간다 (`↑`는 반대). |  | `palette` 1건, `palette-keys` 2건 |  | 자동 |
+| AC-11 | Given 팔레트 When `Esc`, 바깥 누르기, `Ctrl+/` Then 아무것도 넣지 않고 닫히며 본문의 커서와 선택이 열기 전과 같다. 찾기 창이 열려… |  | `palette` 2건, `palette-keys` 3건 |  | 자동 |
 | AC-12 | Given 잠긴 탭 When `Ctrl+/` Then 팔레트가 열리지 않고 잠금 안내가 뜬다. |  | `palette` 1건 |  | 자동 |
 | AC-13 | Given 팔레트가 열린 채 When `Ctrl+Tab` Then 팔레트가 닫히고 탭이 바뀐다. |  | `palette` 1건 |  | 자동 |
 | AC-14 | Given 한글 입력 상태 When `Ctrl+/` Then 팔레트가 열린다. |  | `palette` 1건 |  | 자동 |
-| AC-15 | Given 넣은 링크의 `( )` 안 When `Shift+Tab` Then `[ ]` 안으로 돌아간다. 커서 위에 칸에 맞는 반투명 안내가 보인다. 커서를 링… |  | `remaining-palette` 1건 |  | 자동 |
-| AC-16 | Given 문서에 원래 있던 링크 안의 커서 When `Tab` Then 평소대로 동작한다 (들여쓰기). |  | `remaining-palette` 1건 |  | 자동 |
+| AC-15 | Given 넣은 링크의 `( )` 안 When `Shift+Tab` Then `[ ]` 안으로 돌아간다. 커서 위에 칸에 맞는 반투명 안내가 보인다. 커서를 링… |  | `palette-keys` 1건 |  | 자동 |
+| AC-16 | Given 문서에 원래 있던 링크 안의 커서 When `Tab` Then 평소대로 동작한다 (들여쓰기). |  | `palette-keys` 1건 |  | 자동 |
 | AC-17 | Given 구현 완료 When 성능을 다시 재면 Then 예산 안이고 번들 증가량을 기록한다. 팔레트 코드는 처음 열 때 읽어 들인다. |  |  |  | 자동(기록) |
 
 <a id="spec-006"></a>
@@ -362,7 +377,7 @@
 | AC | 내용 | 단위 테스트 | 시나리오 확인 | 지난 실행 | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | AC-1 | Given 팔레트 When `(2+3)*4` Then 목록에 계산 결과 `20`과 식과 결과 `(2+3)*4 = 20`이 보인다. |  | `palette` 1건 |  | 자동 |
-| AC-2 | Given 식 When `Enter` Then 결과가 커서 자리에 들어가고 팔레트가 닫힌다. `Ctrl+Z` 한 번으로 없어진다. |  | `palette` 1건, `remaining-palette` 2건 |  | 자동 |
+| AC-2 | Given 식 When `Enter` Then 결과가 커서 자리에 들어가고 팔레트가 닫힌다. `Ctrl+Z` 한 번으로 없어진다. |  | `calc-undo` 2건, `palette` 1건 |  | 자동 |
 | AC-3 | Given 식 When `↓` + `Enter` Then `10/4 = 2.5`처럼 식과 결과가 들어간다. |  | `palette` 1건 |  | 자동 |
 | AC-4 | Given `2+3*4`, `10-2-3`, `2*-3`, `3x4`, `1,000+2,500`, `3+4=` Then `14`, `5`, `-6`, `12`,… |  |  |  | 자동(기록) |
 | AC-5 | Given `0.1+0.2` Then `0.3` (`0.30000000000000004`가 아니다). |  |  |  | 자동(기록) |
@@ -410,8 +425,8 @@
 | AC-16 | Given 구현 완료 When 성능을 다시 재면 Then 예산 안이고 번들 증가량을 기록한다. |  |  |  | 자동(기록) |
 | AC-17 | Given 테이블의 칸에 커서 When 보기 Then 커서 위에 반투명 안내가 보인다. 마지막 열이 아니면 `Tab 오른쪽 칸 · Enter 아래에 줄 추가`,… |  |  |  | 자동(기록) |
 | AC-18 | Given 글이 없는 마지막 줄 Then `Enter 표 끝내기`가 보인다. Given `\| a \| b \|` 줄의 끝(테이블 아님) Then `Enter 표 만… |  |  |  | 자동(기록) |
-| AC-19 | Given 테이블 밖, 선택한 글, 여러 커서, 잠긴 탭, 단어 제안이 보이는 중 Then 칸 안내가 보이지 않는다. 맨 윗줄에서는 안내가 커서 아래에 뜬다. |  | `remaining-editor` 3건 |  | 자동 |
-| AC-20 | Given 머리 줄의 마지막 칸 When `\|`를 치면 Then 구분 줄에 열이 하나 늘고 테이블이 유지된다. 이어서 글자를 치고 `Tab`을 누르면 모든 줄이… |  | `palette` 2건, `remaining-palette` 2건 |  | 자동 |
+| AC-19 | Given 테이블 밖, 선택한 글, 여러 커서, 잠긴 탭, 단어 제안이 보이는 중 Then 칸 안내가 보이지 않는다. 맨 윗줄에서는 안내가 커서 아래에 뜬다. |  | `table-note` 3건 |  | 자동 |
+| AC-20 | Given 머리 줄의 마지막 칸 When `\|`를 치면 Then 구분 줄에 열이 하나 늘고 테이블이 유지된다. 이어서 글자를 치고 `Tab`을 누르면 모든 줄이… |  | `palette` 2건, `table-bar-undo` 2건 |  | 자동 |
 | AC-21 | Given 본문 줄에 `\|`, 머리 줄의 칸 안에 보통 글자, 이스케이프한 `\\|` When 치면 Then 구분 줄은 바뀌지 않는다. |  |  |  | 자동(기록) |
 
 <a id="spec-009"></a>
@@ -553,7 +568,7 @@
 | AC-11 | Given 240줄 문서 When `Ctrl+G`, `120`, `Enter` Then 120번 줄 맨 앞에 커서가 있고 그 줄이 화면에 보이며 입력 칸이 닫혀… |  |  |  | 자동(기록) |
 | AC-12 | Given 찾기 창이 열린 채 When 다른 탭으로 전환 Then 창이 유지되고 새 탭 기준으로 개수가 바뀐다. |  |  |  | 기록 |
 | AC-13 | Given 에디터에 포커스 When `F3` / `Shift+F3` Then 다음/이전 위치로 간다. |  |  |  | 사용자 |
-| AC-14 | Given 찾기 창이 열린 상태 When 찾기 칸에서 `Alt+↓` Then 바꾸기 줄이 펼쳐지고 바꿀 글자 칸에 포커스가 있다. `Alt+↑`를 누르면 접히고… |  | `remaining-editor` 5건 |  | 자동 |
+| AC-14 | Given 찾기 창이 열린 상태 When 찾기 칸에서 `Alt+↓` Then 바꾸기 줄이 펼쳐지고 바꿀 글자 칸에 포커스가 있다. `Alt+↑`를 누르면 접히고… |  | `replace-row` 5건 |  | 자동 |
 | AC-15 | Given 한글 글자를 찾는 중 Then 조합 중에도 결과가 갱신되고, 조합 확정 `Enter`로 위치가 넘어가지 않는다. |  |  |  | 사용자 |
 | AC-17 | Given 긴 문서에서 찾는 중 When 스크롤 바를 보면 Then 일치 위치마다 주황색 눈금이 있고, 찾기 창을 닫으면 없어진다. |  |  |  | 자동(기록) |
 | AC-18 | Given 찾기 창을 열고 닫을 때 Then 창이 탭 바 아래에서 밀려 나오고 들어가며, 탭 바 위로 겹쳐 보이지 않는다. |  |  |  | 사용자 |
@@ -591,7 +606,7 @@
 | AC-2 | Given 제안이 보일 때 When `Tab` Then `EasyNote`가 되고 커서는 단어 끝에 있다. `Ctrl+Z` 한 번으로 `Ea`로 돌아간다. |  | `word-suggestion` 2건 |  | 자동 |
 | AC-3 | Given 제안이 보일 때 When `Esc` Then 제안이 사라지고, 같은 단어를 이어 쳐도 다시 나오지 않는다. 공백 뒤 새 단어에서는 다시 나온다. |  | `word-suggestion` 1건 |  | 자동 |
 | AC-4 | Given 제안 `syNote`가 보일 때 When `s`를 치면 Then `yNote`가 보인다. `x`를 치면 `Eax`로 다시 찾고, 없으면 사라진다. |  | `word-suggestion` 1건 |  | 자동 |
-| AC-5 | Given 제안이 보일 때 When 방향키, 마우스 클릭, 탭 전환 Then 제안이 사라진다. `Enter`와 공백은 평소대로 들어가고 흐린 글자는 문서에 들어… |  | `remaining-editor` 1건, `word-suggestion` 2건 |  | 자동 |
+| AC-5 | Given 제안이 보일 때 When 방향키, 마우스 클릭, 탭 전환 Then 제안이 사라진다. `Enter`와 공백은 평소대로 들어가고 흐린 글자는 문서에 들어… |  | `suggestion-keys` 1건, `word-suggestion` 2건 |  | 자동 |
 | AC-6 | Given 같은 앞부분의 단어가 여럿 When 제안 Then 커서에서 가장 가까운 단어가 먼저 나온다. |  | `word-suggestion` 1건 |  | 자동 |
 | AC-7 | Given 제안이 보이는 채로 `Ctrl+S` Then 저장된 글에 흐린 글자가 없다. 하단 바의 열 번호도 그대로다. |  | `word-suggestion` 1건 |  | 자동 |
 | AC-8 | Given 문서에 `프로젝트` When `프로`를 치면(마지막 글자 조합 중) Then `젝트`가 보이고, `Tab`을 누르면 `프로젝트`가 된다 (글자가 사라… |  | `word-suggestion` 1건 |  | 자동 |
@@ -601,10 +616,10 @@
 | AC-12 | Given 찾기 창이 열려 있고 본문에 제안이 보일 때 When `Esc` Then 제안만 사라진다. 한 번 더 누르면 찾기 창이 닫힌다. |  |  |  | 기록 |
 | AC-13 | Given 1 MB 문서 When 글자를 치면 Then 눈에 띄는 지연이 없다. |  |  |  | 남은 확인 |
 | AC-15 | Given 문서에 `EasyNote` When `ea`를 치면 Then `syNote`가 제안되고, `Tab`을 누르면 `easyNote`가 된다 (친 글자의 … |  | `word-suggestion` 1건 |  | 자동 |
-| AC-16 | Given 후보가 3개 When 제안 Then 흐린 글자 위에 `1/3 · Ctrl 다음 · Tab 완성 · Esc 취소`이 보인다. `Ctrl`만 눌렀다 떼면… |  | `remaining-marks` 1건, `word-suggestion` 1건 |  | 자동 |
+| AC-16 | Given 후보가 3개 When 제안 Then 흐린 글자 위에 `1/3 · Ctrl 다음 · Tab 완성 · Esc 취소`이 보인다. `Ctrl`만 눌렀다 떼면… |  | `radial-tap-glide` 1건, `word-suggestion` 1건 |  | 자동 |
 | AC-17 | Given 후보 안내가 보일 때 When `Esc` Then 흐린 글자와 안내가 함께 사라진다. When `Ctrl+S` 같은 단축키 Then 후보가 넘어가지 … |  | `word-suggestion` 1건 |  | 자동 |
 | AC-18 | Given 한글 후보가 여럿이고 조합 중 When `Ctrl`만 눌렀다 떼면 Then 다음 후보로 바뀌고 조합이 끊기지 않는다. |  | `word-suggestion` 1건 |  | 남은 확인 |
-| AC-19 | Given 후보가 여럿일 때 When `Ctrl+Tab` Then 탭이 바뀌지 않고 보이는 후보가 받아들여진다. 그 뒤의 `Ctrl+Tab`은 평소대로 탭을 바… |  | `remaining-editor` 2건, `word-suggestion` 1건 |  | 자동 |
+| AC-19 | Given 후보가 여럿일 때 When `Ctrl+Tab` Then 탭이 바뀌지 않고 보이는 후보가 받아들여진다. 그 뒤의 `Ctrl+Tab`은 평소대로 탭을 바… |  | `suggestion-keys` 2건, `word-suggestion` 1건 |  | 자동 |
 | AC-20 | Given 기본 설정 When 영어 단어를 치면 Then 제안이 나온다. When 한글 단어를 치면 Then 제안이 나오지 않고 `Tab`은 평소대로 들여쓴다. |  | `word-suggestion-default` 2건 |  | 자동 |
 | AC-21 | Given `settings.wordSuggest`에서 한글을 켜면 Then 한글 제안이 나온다 (AC-8, 9, 18은 이 설정에서 본다). 영어를 끄면 영어… |  | `word-suggestion` 1건 |  | 자동 |
 | AC-14 | Given 구현 완료 When 성능을 다시 재면 Then 예산 안이고 번들 증가량을 기록한다. |  |  |  | 자동(기록) |
@@ -663,7 +678,7 @@
 | --- | --- | --- | --- | --- | --- |
 | AC-1 | Given 앱 실행 When 탭 바를 보면 Then 오른쪽 끝에 핀 버튼이 있고, 탭 5개가 남은 폭을 같은 너비로 채운다. |  |  |  | 기록 |
 | AC-2 | Given 항상 맨 위 끔 When 핀 버튼을 누르면 Then 버튼이 강조되고 토스트가 뜨며, 다른 창을 클릭해도 EasyNote가 위에 보인다. |  |  |  | 사용자 |
-| AC-3 | Given 항상 맨 위 켬 When `Ctrl+P`를 누르면 Then 꺼지고 버튼 강조가 풀리며 토스트가 뜬다. |  | `remaining-marks` 7건 |  | 자동 |
+| AC-3 | Given 항상 맨 위 켬 When `Ctrl+P`를 누르면 Then 꺼지고 버튼 강조가 풀리며 토스트가 뜬다. |  | `always-on-top` 7건 |  | 자동 |
 | AC-4 | Given 항상 맨 위를 켠 상태 When 앱을 닫고 다시 실행하면 Then 켜진 채로 뜬다. `session.json`의 값이 잘못돼 있으면 끔으로 뜬다. |  |  |  | 자동(기록) |
 | AC-5 | Given 버튼을 누른 직후 When 글자를 입력하면 Then 에디터에 입력된다. |  |  |  | 기록 |
 | AC-6 | Given 핀 버튼 위 When 휠을 굴리거나 탭을 그쪽으로 끌면 Then 탭이 전환되지 않고, 끌던 탭은 탭 영역 안에 머문다. SPEC-018의 끌기·휠 동… |  |  |  | 기록 |
@@ -685,8 +700,8 @@
 | AC-1 | Given 본문의 `https://www.google.com` When `Ctrl+클릭` Then 팝업에 `웹 주소`와 주소(모드 색)가 보이고 `웹으로 열기`… |  |  |  | 자동(기록) |
 | AC-2 | Given `"C:\Windows\notepad.exe"` When `Ctrl+클릭`하고 `폴더 열기` Then 탐색기에 `notepad.exe`가 선택되어 있… |  | `path-click` 1건 |  | 자동 |
 | AC-3 | Given 묶음 안이나 표의 칸에 쓴 있는 폴더(`/`로 쓴 것, 한글이 든 것, `%APPDATA%`로 시작하는 것), 그리고 `file:///` 주소 Whe… |  | `path-click` 1건 |  | 자동 |
-| AC-4 | Given `"C:\My Files\a.md"`, `[C:\My Files]`, `\| C:\My Files\a.md \|` (띄어쓰기가 든 경로) When `Ct… |  | `path-click` 5건, `remaining-marks` 4건 |  | 자동 |
-| AC-5 | Given `rtsp://…`, 이미지 주소, 영상 파일 When `Ctrl+클릭` Then 팝업에 각각 `RTSP 영상`, `이미지 주소`, `영상 파일`이 … |  | `remaining-marks` 4건 |  | 자동 |
+| AC-4 | Given `"C:\My Files\a.md"`, `[C:\My Files]`, `\| C:\My Files\a.md \|` (띄어쓰기가 든 경로) When `Ct… |  | `path-click` 5건, `path-popup` 4건 |  | 자동 |
+| AC-5 | Given `rtsp://…`, 이미지 주소, 영상 파일 When `Ctrl+클릭` Then 팝업에 각각 `RTSP 영상`, `이미지 주소`, `영상 파일`이 … |  | `path-popup` 4건 |  | 자동 |
 | AC-6 | Given 없는 로컬 경로 When `Ctrl+클릭` Then `찾을 수 없는 경로`가 적히고 3.3 표대로 흐리다. |  | `path-click` 1건 |  | 자동 |
 | AC-7 | Given 경로·주소가 없는 글 When `Ctrl+클릭` Then 커서가 그 자리로 간다. 토스트와 팝업은 없다. |  | `path-click` 2건 |  | 자동 |
 | AC-12 | Given `Ctrl`을 누르고 있음 When 마우스가 조건에 맞는 경로·주소 위 Then 그 글자 범위가 모드 색과 밑줄로 바뀐다. 조건에 맞지 않는 글 위에… |  | `path-click` 2건 |  | 자동 |
@@ -712,17 +727,17 @@
 | AC-4 | Given 줄 번호 When 우클릭 Then 본문 영역 가운데에 선택지 팝업이 뜬다: 정사각형 선택지 줄과 그 아래 같은 너비의 설명란. 선택지에 마우스를 올리… |  | `line-marks` 3건 |  | 자동 |
 | AC-5 | Given 팝업 When `줄 고정`을 누르면 Then 그 줄 위아래에 가는 선이 생기고, 다시 열면 `고정 해제`가 보인다. `←/→`와 `Enter`로도 고… |  | `line-marks` 3건 |  | 자동 |
 | AC-6 | Given 본문 When `Ctrl+M` Then 커서 줄이 고정되고 커서 위에 `Ctrl+M: 줄 고정 해제` 안내가 뜬다. 다시 누르면 풀리고 안내가 사라진… |  | `line-marks` 3건 |  | 자동 |
-| AC-7 | Given 고정된 줄 When 스크롤해 화면 위로 지나가면 Then 본문 위쪽 띠에 줄 번호와 글이 보인다. 다시 화면 안에 들어오면 띠에서 빠진다. 화면 아래… |  | `line-marks` 1건, `remaining-marks` 2건 |  | 자동 |
+| AC-7 | Given 고정된 줄 When 스크롤해 화면 위로 지나가면 Then 본문 위쪽 띠에 줄 번호와 글이 보인다. 다시 화면 안에 들어오면 띠에서 빠진다. 화면 아래… |  | `line-marks` 1건, `pin-band` 2건 |  | 자동 |
 | AC-8 | Given 띠의 줄 When 누르면 Then 그 줄로 이동한다. 원래 줄을 고치면 띠의 글이 따라 바뀐다. 띠가 떠 있을 때 화살표 키로 위로 올라가도 커서 줄… |  | `line-marks` 1건 |  | 자동 |
 | AC-9 | Given 고정 줄 여러 개 When `Ctrl+PageDown` / `Ctrl+PageUp` Then 다음 / 이전 고정 줄로 커서가 간다. 그쪽에 없으면 토… |  | `line-marks` 3건 |  | 자동 |
 | AC-10 | Given `모두 해제` Then 이 탭의 고정이 모두 풀리고 토스트가 뜬다. 다른 탭의 고정은 그대로다. |  | `line-marks` 2건 |  | 자동 |
 | AC-11 | Given 표시와 고정을 한 채 앱을 닫고 다시 켜면 Then 탭마다 그대로다. |  | `line-marks` 3건 |  | 자동 |
-| AC-12 | Given 잠긴 탭 Then 표시와 고정이 된다. Given 표시나 고정을 켜고 끈 직후 When `Ctrl+Z` Then 그 켜고 끄기는 되돌아가지 않는다 (… |  | `line-marks` 4건, `remaining-marks` 8건 |  | 자동 |
+| AC-12 | Given 잠긴 탭 Then 표시와 고정이 된다. Given 표시나 고정을 켜고 끈 직후 When `Ctrl+Z` Then 그 켜고 끄기는 되돌아가지 않는다 (… |  | `line-marks` 4건, `pin-band` 8건 |  | 자동 |
 | AC-13 | Given 찾기 창 When `Ctrl+H` Then 바꾸기가 열리지 않는다 (본문에 포커스가 있으면 줄 하이라이트). 바꾸기는 펼치기 버튼과 `Alt+↓`로 … |  | `line-marks` 1건 |  | 자동 |
 | AC-16 | Given 표시되거나 고정된 줄을 포함해 여러 줄에 걸친 범위 When `Ctrl+X` Then 해제된 표시와 고정의 수가 각각 토스트로 뜬다. `Ctrl+Z`… |  | `line-marks` 5건 |  | 자동 |
 | AC-17 | Given 표시되고 고정된 줄 When 선택 없이 `Ctrl+X` 한 뒤 다른 곳에 `Ctrl+V` Then 붙여넣은 줄에 표시와 고정이 되살아난다. |  | `line-marks` 9건 |  | 자동 |
 | AC-18 | Given 표시된 줄과 고정된 줄이 이웃해 있을 때 When `Alt+↑/↓`로 한 줄을 옮겨 서로 지나가면 Then 두 줄 모두 자기 상태를 지닌다. |  | `line-marks` 6건 |  | 자동 |
-| AC-19 | Given 고정 줄 When `Ctrl+PageUp/PageDown`이나 띠 누르기로 가면 Then 그 줄이 파란색으로 잠깐 밝았다 사라진다. 띠의 배경은 본문… |  | `remaining-marks` 3건 |  | 자동 |
+| AC-19 | Given 고정 줄 When `Ctrl+PageUp/PageDown`이나 띠 누르기로 가면 Then 그 줄이 파란색으로 잠깐 밝았다 사라진다. 띠의 배경은 본문… |  | `pin-band` 3건 |  | 자동 |
 | AC-20 | Given 화면 아래쪽에 고정 줄이 있을 때 Then 가장 가까운 하나가 본문 맨 아래에 보이고, 누르면 그 줄로 간다. 그 줄이 화면에 들어오면 사라진다. |  | `line-marks` 1건 |  | 자동 |
 | AC-21 | Given 열린 팝업 When `D`, `A`, `F` Then 오른쪽, 왼쪽으로 옮기고 실행한다 (한글 입력 상태에서도). |  | `line-marks` 3건 |  | 남은 확인 |
 | AC-14 | Given 5만 줄 문서에 표시 100줄 Then 스크롤과 입력이 눈에 띄게 늦지 않다. |  | `line-marks` 4건 |  | 자동 |
@@ -856,7 +871,7 @@
 
 | AC | 내용 | 단위 테스트 | 시나리오 확인 | 지난 실행 | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| AC-1 | Given 풀린 탭 When 자물쇠 버튼을 누르면 Then 버튼이 닫힌 자물쇠로 바뀌고, 탭 이름 앞에 자물쇠 아이콘이 생기고, `탭 잠금` 토스트가 뜬다. 다… |  | `remaining-marks` 6건 |  | 자동 |
+| AC-1 | Given 풀린 탭 When 자물쇠 버튼을 누르면 Then 버튼이 닫힌 자물쇠로 바뀌고, 탭 이름 앞에 자물쇠 아이콘이 생기고, `탭 잠금` 토스트가 뜬다. 다… |  | `tab-lock` 6건 |  | 자동 |
 | AC-2 | Given 잠긴 탭 When 글자 입력, `Backspace`, `Enter`, 붙여넣기, 잘라내기를 하면 Then 내용이 바뀌지 않고 `잠긴 탭입니다` 토스트… |  |  |  | 기록 |
 | AC-3 | Given 잠긴 탭 When `Alt+↑`, `Ctrl+Enter`, `Ctrl+B`, `Alt+C`, `Ctrl+Z`를 누르면 Then 내용이 바뀌지 않는다. |  |  |  | 기록 |
 | AC-4 | Given 잠긴 탭 When 찾기 창에서 `모두 바꾸기` Then 내용이 바뀌지 않고 `잠긴 탭입니다` 토스트가 뜬다. 찾기와 이동은 된다. |  |  |  | 기록 |
@@ -883,7 +898,7 @@
 | AC-3 | Given 결과 When 다른 탭의 결과를 누르면 Then 그 탭으로 바뀌고 찾은 글자가 선택돼 화면에 보이며 포커스가 본문에 있다. 사이드바는 열려 있다. |  | `search-all-tabs` 3건 |  | 자동 |
 | AC-4 | Given 입력 칸 When `↓`, `↑`, `Enter` Then 결과를 오가고 `Enter`로 이동한다. 입력 칸의 `Enter`는 첫 결과로 간다. |  | `search-all-tabs` 2건 |  | 자동 |
 | AC-5 | Given `Aa` 꺼짐 Then `abc`가 `ABC`도 찾는다. 켜면 찾지 않는다. |  | `search-all-tabs` 1건 |  | 자동 |
-| AC-6 | Given 열린 사이드바 When 본문의 글을 고치거나 탭 이름·순서를 바꾸면 Then 결과가 따라 바뀐다. |  | `remaining-marks` 7건, `search-all-tabs` 1건 |  | 자동 |
+| AC-6 | Given 열린 사이드바 When 본문의 글을 고치거나 탭 이름·순서를 바꾸면 Then 결과가 따라 바뀐다. |  | `search-all-tabs` 1건, `sidebar-names` 7건 |  | 자동 |
 | AC-7 | Given 포커스가 사이드바 When `Esc` 또는 닫기 버튼 Then 밀려 들어가 닫히고 포커스가 본문에 있다. 포커스가 입력 칸일 때의 `Ctrl+Shif… |  | `search-all-tabs` 3건 |  | 자동 |
 | AC-8 | Given 결과 없음 Then `결과 없음`과 경고색 테두리. Given 500줄을 넘는 결과 Then 500줄과 안내 문구가 보이고 요약의 개수는 전체 수다. |  |  |  | 자동(기록) |
 | AC-9 | Given 긴 줄의 뒤쪽에서 찾은 경우 Then 앞이 `…`로 줄어 찾은 글자가 보인다. |  |  |  | 자동(기록) |
@@ -948,7 +963,7 @@
 | AC-7 | Given 버튼이 켜지고 찾을 글자가 비어 있음 When 바꾸기 또는 모두 바꾸기를 실행하면 Then 문서가 바뀌지 않는다. |  | `find-emphasis` 1건 |  | 자동 |
 | AC-8 | Given 버튼이 켜진 찾기 창 When 본문에서 `**새 글자`를 `**새 글자**`로 고치면 Then 일치와 개수가 바로 하나 늘어난다. |  |  |  | 기록 |
 | AC-9 | Given 강조 모드가 `None Syntax` When 버튼을 켜면 Then `Markdown Syntax`일 때와 같은 곳을 찾는다. |  |  |  | 기록 |
-| AC-10 | Given 버튼이 켜진 채 When 다른 탭으로 전환하면 Then 버튼 상태가 유지되고 새 탭 기준으로 찾는다. 찾기 창을 닫았다 열어도 켜져 있고, 앱을 다시… |  | `remaining-editor` 1건 |  | 자동 |
+| AC-10 | Given 버튼이 켜진 채 When 다른 탭으로 전환하면 Then 버튼 상태가 유지되고 새 탭 기준으로 찾는다. 찾기 창을 닫았다 열어도 켜져 있고, 앱을 다시… |  | `emphasis-restart` 1건 |  | 자동 |
 | AC-11 | Given 긴 문서에서 버튼을 켬 Then 스크롤 바에 강조 위치마다 주황색 눈금이 보이고, 버튼을 끄면(찾을 글자 없음) 사라진다. |  |  |  | 기록 |
 | AC-12 | Given 1 MB 문서 When 버튼을 켜고 본문에 입력하면 Then 체감 지연이 없다. |  |  |  | 사용자 |
 | AC-13 | Given 구현 완료 When 성능을 다시 재면 Then 예산 안이고 번들 증가량을 기록한다. |  |  |  | 자동(기록) |
@@ -1048,8 +1063,8 @@
 | AC-6 | Given 링크 안 된 탭 When `> unlink` Then 명령이 흐리게 보이고 이유가 보이며 `Enter`를 눌러도 아무 일도 없다. |  |  |  | 자동(기록) |
 | AC-7 | Given 표시와 고정이 있는 탭 When `> clear highlights`, `> clear pins` Then 각각 모두 지워지고, 지금의 "모두 지우기… |  | `palette` 3건 |  | 자동 |
 | AC-8 | Given `> syntax markdown` When 실행 Then 강조 모드가 Markdown이 되고 버튼의 모습과 세션의 값이 따라간다. 지금 모드의 명령… |  | `palette` 2건 |  | 자동 |
-| AC-9 | Given `> open file`, `> save as`, `> unlink file` When 실행 Then 각각 `Ctrl+O`, 링크 버튼의 해당 선택지… |  | `palette` 1건, `remaining-palette` 4건 |  | 자동 |
-| AC-10 | Given `> preview`, `> word wrap`, `> always on top` Then 오른쪽에 지금 상태(`켜짐`/`꺼짐`)가 보이고 실행하면 … |  | `palette` 2건, `remaining-palette` 4건 |  | 자동 |
+| AC-9 | Given `> open file`, `> save as`, `> unlink file` When 실행 Then 각각 `Ctrl+O`, 링크 버튼의 해당 선택지… |  | `command-states` 4건, `palette` 1건 |  | 자동 |
+| AC-10 | Given `> preview`, `> word wrap`, `> always on top` Then 오른쪽에 지금 상태(`켜짐`/`꺼짐`)가 보이고 실행하면 … |  | `command-states` 4건, `palette` 2건 |  | 자동 |
 | AC-11 | Given 이 변경 뒤 Then 넣기 명령, 계산, 자모 역변환이 이 변경 전과 똑같다 (`tools/verify/palette.ps1` 통과). |  |  |  | 자동(기록) |
 | AC-12 | Given 구현 완료 When 성능을 다시 재면 Then 초기 번들, 시작 시간, 설치 파일 크기가 예산 안이고 증가량을 기록한다. |  |  |  | 자동(기록) |
 
@@ -1065,7 +1080,7 @@
 | AC-2 | Given 정보 창 When 저장소의 `복사`를 누르면 Then 클립보드에 저장소 주소가 들어가고 토스트가 보인다. 노트 폴더의 `복사`도 같다. |  | `about` 2건 |  | 자동 |
 | AC-3 | Given 명령창 When `> show patch log` 또는 `> 변경 기록` 실행 Then 변경 기록 창이 뜨고 최신 버전이 맨 위이며 `지금 버전` 표… |  |  |  | 자동(기록) |
 | AC-4 | Given 정보 창 When `변경 기록 보기`를 누르면 Then 변경 기록 창으로 바뀐다. |  |  |  | 자동(기록) |
-| AC-5 | Given 두 창 중 하나 When `Esc`, 창 밖 누르기, 닫기 버튼 Then 창이 닫히고 본문에 포커스가 돌아오며 본문은 바뀌지 않았다. |  | `about` 2건, `remaining-editor` 1건 |  | 자동 |
+| AC-5 | Given 두 창 중 하나 When `Esc`, 창 밖 누르기, 닫기 버튼 Then 창이 닫히고 본문에 포커스가 돌아오며 본문은 바뀌지 않았다. |  | `about` 2건, `about-close` 1건 |  | 자동 |
 | AC-6 | Given 잠긴 탭 When 두 명령 Then 흐리지 않고 실행된다. |  | `about` 1건 |  | 자동 |
 | AC-7 | Given 창이 떠 있을 때 When 글자를 치면 Then 본문에 들어가지 않는다. |  | `about` 3건 |  | 자동 |
 | AC-8 | Given `CHANGELOG.md`의 글 When 읽으면 Then 버전, 날짜, 항목으로 나뉜다. 형식에 맞지 않는 줄이 있어도 나머지가 보인다 (단위 테스트… |  |  |  | 자동(기록) |
@@ -1080,11 +1095,11 @@
 
 | AC | 내용 | 단위 테스트 | 시나리오 확인 | 지난 실행 | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| AC-1 | Given 메모 탭을 보는 중 Then 3.2의 모든 자리가 파랑이다. |  | `mode-hints` 8건, `remaining-colors` 5건 |  | 자동 |
+| AC-1 | Given 메모 탭을 보는 중 Then 3.2의 모든 자리가 파랑이다. |  | `mode-color-focus` 5건, `mode-hints` 8건 |  | 자동 |
 | AC-2 | Given 링크 탭을 보는 중 Then 3.2의 모든 자리가 초록이다 (토스트, 팝업 테두리, 핀, 버튼 포함). |  | `mode-hints` 9건 |  | 자동 |
 | AC-3 | Given 메모 탭을 보는 중이고 다른 탭이 링크돼 있음 Then 그 탭의 사슬이 파랑이다. 그 탭에 저장 안 된 내용이 있으면 주황이다. |  | `mode-hints` 2건 |  | 자동 |
 | AC-4 | Given 탭을 바꾸거나 링크/해제 When 모드가 바뀌면 Then 떠 있던 토스트를 포함해 색이 함께 바뀐다. |  | `mode-hints` 3건 |  | 자동 |
-| AC-5 | Given 저장 안 된 링크 탭 Then 링크 버튼과 사슬은 주황이고, 경고 토스트와 저장 실패 하단 바도 주황이다. |  | `mode-hints` 3건, `remaining-colors` 5건 |  | 자동 |
+| AC-5 | Given 저장 안 된 링크 탭 Then 링크 버튼과 사슬은 주황이고, 경고 토스트와 저장 실패 하단 바도 주황이다. |  | `mode-hints` 3건, `save-failed-bar` 5건 |  | 자동 |
 | AC-6 | 본문의 색(구문 강조, 선택, 찾기 결과, 줄 표시)은 두 모드에서 같다. |  | `mode-hints` 2건 |  | 자동 |
 
 <a id="spec-043"></a>
@@ -1121,7 +1136,7 @@
 | AC-14 | 조각을 실행하면 토스트가 뜬다. |  | `radial-bar` 1건 |  | 자동 |
 | AC-2 | Given 긴 문서의 가운데 When 마우스를 위 조각으로 옮기고 `Ctrl`을 떼면 Then 화면이 빠르게 스크롤되어 맨 위에 닿고 커서가 문서의 처음에 있다… |  | `radial-bar` 6건 |  | 남은 확인 |
 | AC-10 | Given 마우스가 왼쪽(오른쪽) 가장자리 Then 반원이 뜨고 위에서부터 `맨 위로`, `미리보기`, `분할`, `맨 아래로`다. Given 모서리 Then … |  | `radial-bar` 8건 |  | 자동 |
-| AC-11 | OS의 애니메이션 끄기 설정에서는 스크롤 애니메이션 없이 바로 간다. |  | `remaining-marks` 4건 |  | 자동 |
+| AC-11 | OS의 애니메이션 끄기 설정에서는 스크롤 애니메이션 없이 바로 간다. |  | `radial-tap-glide` 4건 |  | 자동 |
 | AC-3 | Given 도넛이 떠 있음 When 왼쪽 조각에서 `Ctrl`을 떼면 Then 미리보기 창이 열리고, 다시 하면 닫힌다. |  | `radial-bar` 2건 |  | 자동 |
 | AC-4 | Given 도넛이 떠 있음 When 마우스를 움직이지 않고 `Ctrl`을 떼면 Then 아무 일도 없다. 도넛 바깥에서 떼도 같다. |  | `radial-bar` 2건 |  | 자동 |
 | AC-5 | 오른쪽 조각은 흐리고, 그 위에서 `Ctrl`을 떼도 아무 일도 없다. |  | `radial-bar` 2건 |  | 자동 |
@@ -1207,9 +1222,9 @@
 | AC | 내용 | 단위 테스트 | 시나리오 확인 | 지난 실행 | 상태 |
 | --- | --- | --- | --- | --- | --- |
 | AC-1 | Given 설정 창 When `색상` 아래의 `공용(코드)`, `Markdown Syntax`를 고르면 Then 코드 블록 10색, 마크다운 7색이 바로 보인다. |  |  |  | 자동(기록) |
-| AC-2 | Given 하위 범주의 색 When 색 단추로 색을 고르거나 입력란에 `#RRGGBB`를 치면 Then 단추, 보기 글자, 설정 창 뒤 본문의 그 구문 색이 바… |  | `remaining-colors` 5건, `settings-colors` 2건 |  | 자동 |
+| AC-2 | Given 하위 범주의 색 When 색 단추로 색을 고르거나 입력란에 `#RRGGBB`를 치면 Then 단추, 보기 글자, 설정 창 뒤 본문의 그 구문 색이 바… |  | `color-picker` 5건, `settings-colors` 2건 |  | 자동 |
 | AC-3 | Given 색을 바꾼 상태 When `확인`을 누르면 Then 토스트 `설정을 저장했습니다`가 뜨고, 앱을 껐다 켜도 그 색이다. 세션의 `settings.co… |  | `settings-colors` 3건 |  | 자동 |
-| AC-4 | Given 색을 바꾼 상태 When `취소`, `Esc`, ×, 창 바깥 누르기 Then 본문 색이 열기 전으로 돌아가고 저장되지 않는다. |  | `remaining-colors` 1건, `settings-colors` 3건 |  | 자동 |
+| AC-4 | Given 색을 바꾼 상태 When `취소`, `Esc`, ×, 창 바깥 누르기 Then 본문 색이 열기 전으로 돌아가고 저장되지 않는다. |  | `color-picker` 1건, `settings-colors` 3건 |  | 자동 |
 | AC-5 | Given 바꾼 색 When `기본값`을 누르면 그 색이, `모두 기본값`을 누르면 그 하위 범주 전부가 기본 색으로 돌아간다 (`확인`에서 저장). |  | `settings-colors` 3건 |  | 자동 |
 | AC-6 | Given 입력란 When `#12345`, `123456`, `#ABC`, `#GGGGGG`를 치면 Then 반영하지 않고 테두리가 주황이며, 입력란을 떠나면… |  | `settings-colors` 2건 |  | 자동 |
 | AC-7 | Given 세션의 `settings.colors`에 모르는 이름이나 틀린 값이 있는 상태로 시작 Then 그 항목만 기본값이고 나머지 설정과 색은 그대로다. |  | `settings-colors` 3건 |  | 자동 |

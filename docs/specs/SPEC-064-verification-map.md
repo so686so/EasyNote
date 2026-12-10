@@ -135,7 +135,7 @@
 | AC | 방법 (테스트 이름 / 수동) | 결과 | 날짜 |
 | --- | --- | --- | --- |
 | AC-1 | 단위 테스트 `tools/verify-map.test.mjs` "every check of every scenario starts with its spec and AC, or with pre", "every AC a label names is in that spec". 문구 730줄을 고쳤고, 고치기 전 파일과 줄마다 견줘 문구 말고 바뀐 것이 0줄임을 확인했다. 시나리오 파일 43개 문법 검사 통과 | 통과 (고친 시나리오는 미실행) | 2026-12-10 |
-| AC-2 | `remaining-*`는 아직 그대로 있다 (2026-12-10 사용자 결정: 스펙별 파일로 쪼갠다) | 미구현 | |
+| AC-2 | `remaining-colors` → `mode-color-focus`(042 AC-1, 003 AC-6), `save-failed-bar`(042 AC-5), `color-picker`(050). `remaining-palette` → `palette-keys`(005), `calc-undo`(006), `table-bar-undo`(008), `command-states`(040). `remaining-editor` → `table-note`(008), `suggestion-keys`(017), `replace-row`(015), `emphasis-restart`(036), `repair-cancel`(003), `about-close`(041). `remaining-marks` → `always-on-top`(020), `tab-lock`(031), `pin-band`(022), `path-popup`(021), `sidebar-names`(032), `radial-tap-glide`(044와 그 안의 017 AC-16). 코드는 블록째 그대로 옮겼고(파일마다 제 시험 글과 도우미), 확인 호출 수가 나누기 전과 같다 (17, 21, 16, 53). 겹치는 확인은 빼지 않았다 (빼면 기다리는 시간이 달라져 돌려 봐야 한다. 재검토 목록 6절에 남겼다). `about-close`의 × 자리는 SPEC-063으로 바뀐 창 크기(540×470)에 맞춰 고쳤다. 문법 검사 통과, 단위 테스트(등록 1:1, 문구 규칙) 통과 | 통과 (나눈 시나리오는 미실행) | 2026-12-10 |
 | AC-3 | 단위 테스트 `tools/verify-map.test.mjs` "has one entry for every scenario file and the other way round", "every entry has a group and the specs its labels name" | 통과 | 2026-12-10 |
 | AC-4 | 결과 파일을 쓰는 함수만 떼어 화면 없이 돌려 봤다 (따옴표, 역슬래시, 한글이 든 문구가 JSON으로 다시 읽힌다). 실제 실행에서는 미실행 | 코드 확인 | 2026-12-10 |
 | AC-5 | `run.ps1` 문법 검사 통과. 실제 실행은 미실행 | 코드 확인 | 2026-12-10 |
