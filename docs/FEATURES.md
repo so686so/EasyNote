@@ -129,7 +129,7 @@
 ### 7.1 명령창
 - 명령창: `Ctrl+/`
 - 시스템 명령: `Ctrl+Shift+P`, `명령창 >`
-- 정보·변경 기록: `명령창 > about`, `명령창 > show patch log`
+- 정보·패치 노트: `F4`, `명령창 > about`, `명령창 > show patch log`
 - 업데이트: `명령창 > check update`
 - 도움말: `F1`, `명령창 > help`
 - 설정 창: `Esc`, `명령창 > setting`

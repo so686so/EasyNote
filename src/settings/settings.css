@@ -447,3 +447,128 @@
     transition: none;
   }
 }
+
+/* SPEC-063 3.5: the 업데이트 category: both versions in a darker box, the refresh button in
+   the cell of the newest one, the time of the last look as a caption at the bottom right. */
+.st-update-box {
+  margin-top: 4px;
+  padding: 10px 12px 8px;
+  border-radius: 6px;
+  background: var(--bg-inset, #1b1b1c);
+}
+.st-update-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.st-update-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.st-update-cell + .st-update-cell {
+  padding-left: 14px;
+  border-left: 1px solid rgb(255 255 255 / 7%);
+}
+.st-update-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.st-update-key {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.st-update-value {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 29px;
+  font-variant-numeric: tabular-nums;
+}
+.st-update-value.st-update-new {
+  color: var(--mode-edge);
+}
+.st-update-value.st-update-same {
+  font-size: 14px;
+  font-weight: 600;
+}
+.st-update-refresh {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-raise, #2d2d30);
+  color: var(--fg-text);
+  cursor: pointer;
+}
+.st-update-refresh:hover {
+  border-color: var(--mode-edge);
+  color: var(--mode-edge);
+}
+.st-update-refresh svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+.st-update-refresh.st-update-spin svg {
+  animation: st-update-turn 0.8s linear infinite;
+}
+@keyframes st-update-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.st-update-caption {
+  margin-top: 4px;
+  color: var(--fg-muted);
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.st-update-caption.st-update-failed {
+  color: var(--warning-edge);
+}
+.st-update-go {
+  width: 100%;
+  height: 36px;
+  margin: 10px 0 6px;
+  border: 1px solid var(--mode-edge);
+  border-radius: 5px;
+  background: var(--mode);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.st-update-go:hover {
+  background: color-mix(in srgb, var(--mode) 85%, #fff);
+}
+.st-update-go:disabled {
+  border-color: var(--border);
+  background: var(--bg-raise, #2d2d30);
+  color: var(--fg-muted);
+  font-weight: 400;
+  cursor: default;
+  opacity: 0.6;
+}
+.st-update-refresh:focus-visible,
+.st-update-go:focus-visible {
+  outline: 1px solid var(--mode-edge);
+  outline-offset: 1px;
+}
+.st-update-go:not(:disabled):focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-update-refresh.st-update-spin svg {
+    animation: none;
+  }
+}

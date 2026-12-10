@@ -79,6 +79,7 @@
 | [SPEC-060](SPEC-060-versioning-release.md) | 버저닝(Major.Minor.Patch)과 릴리스 자동화: 태그 푸시 → 빌드 → GitHub Release와 `latest.json` | REQ-81, REQ-92 | In Progress | | 041 |
 | [SPEC-061](SPEC-061-in-app-update.md) | 앱 안 업데이트: 하루 한 번 확인, 알림, 버전 건너뛰기, 버튼 한 번으로 설치 | REQ-80 | In Progress | | 060, 041, 040, 014, 025 |
 | [SPEC-062](SPEC-062-whats-new.md) | 업데이트 뒤 첫 실행의 안내 팝업, 1.0.0 변경 기록 규칙 | REQ-93 | Done | 2 | 041, 061, 014 |
+| [SPEC-063](SPEC-063-about-update-polish.md) | 정보·패치 노트·업데이트 화면 다듬기: `F4`, 열기 아이콘, 업데이트 상자와 패치 노트 디자인, 설정의 업데이트 범주 | REQ-80, REQ-93 | Done | 5 | 041, 061, 062, 025, 040, 021 |
 
 ## 스펙 간 충돌 지점
 

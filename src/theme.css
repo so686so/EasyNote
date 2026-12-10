@@ -826,6 +826,13 @@ button.statusbar-item:focus-visible {
   }
 }
 
+/* SPEC-063 3.2: the notes that float over the text (CodeMirror puts them at z-index 500)
+   stay under every window of the app: the find panel (5), the palette (6), and the windows
+   in the middle (8). The class is doubled to win over the rule of CodeMirror. */
+.cm-editor .cm-tooltip.cm-tooltip {
+  z-index: 4;
+}
+
 /* SPEC-017 3.3, SPEC-008 3.7, SPEC-005 3.5: the note above the cursor (suggested word,
    table cell, link).
    Translucent: the line under it shows through. */

@@ -43,8 +43,8 @@ export const SYSTEM_COMMANDS = [
   { id: "searchTabs", name: "전체 탭 검색", key: "search all tabs", shortcut: "Ctrl+Shift+F" },
   { id: "repair", name: "문자 복구", key: "repair text", shortcut: `Alt+${alt.repair}` },
   // SPEC-041
-  { id: "about", name: "정보", key: "about" },
-  { id: "patchLog", name: "변경 기록", key: "show patch log" },
+  { id: "about", name: "정보", key: "about", shortcut: "F4" },
+  { id: "patchLog", name: "패치 노트", key: "show patch log" },
   // SPEC-061
   { id: "checkUpdate", name: "업데이트 확인", key: "check update" },
   // SPEC-013

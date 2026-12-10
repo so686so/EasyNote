@@ -27,3 +27,41 @@
     transition: none;
   }
 }
+/* SPEC-063 3.3: the box of the version; the tag sits in the middle of its height. */
+.update-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  outline: none;
+}
+.update-lead-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.update-lead-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.update-lead-under {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.update-tag {
+  flex: none;
+  padding: 1px 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mode) 35%, transparent);
+  color: #fff;
+  font-size: 11px;
+}
+/* The notes scroll inside their own box. */
+.about-update .update-notes {
+  gap: 0;
+  padding-right: 8px;
+}
+.update-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

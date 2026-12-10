@@ -96,7 +96,7 @@ import { createTabs, type Tabs } from "./tabs/tabs";
 import { createToaster } from "./toast/toast";
 import { createUpdateController, type UpdateController } from "./update/updateController";
 import type { UpdatePanel } from "./update/updatePanel";
-import { type FoundUpdate, planNews } from "./update/updateState";
+import { type FoundUpdate, newer, planNews } from "./update/updateState";
 
 // Dev builds keep reload and devtools available.
 if (import.meta.env.PROD) blockWebviewDefaults();
@@ -211,6 +211,8 @@ async function start() {
   updateButton.className = "update-toggle update-hidden";
   updateButton.tabIndex = -1;
   let updates: UpdateController | undefined;
+  /** The version of the build, known once the updates start (SPEC-063 3.5). */
+  let buildVersion = "";
   updateButton.addEventListener("click", () => updates?.openOffer());
   const wrapButton = document.createElement("button");
   wrapButton.type = "button";
@@ -844,7 +846,7 @@ async function start() {
   }
   const activeSession = session;
 
-  // SPEC-041: the "정보" and "변경 기록" windows, loaded on first use.
+  // SPEC-041: the "정보" and "패치 노트" windows, loaded on first use (F4: SPEC-063).
   let about: AboutPanel | undefined;
   const loadAbout = async () => {
     about ??= (await import("./about/aboutPanel")).createAboutPanel(
@@ -852,11 +854,21 @@ async function start() {
       toaster,
       () => invoke<AppInfo>("app_info"),
       () => editor.view.focus(),
-      () => void updates?.checkNow(),
+      {
+        checkUpdate: () => void updates?.checkNow(),
+        // SPEC-063 3.1: the ways of the path click (SPEC-021).
+        openAddress: (url) => invoke("open_address", { url }),
+        openFolder: (path) => invoke("reveal_path", { path }),
+      },
     );
     return about;
   };
-  const showAbout = async (kind: AboutKind) => (await loadAbout()).show(kind);
+  const showAbout = async (kind: AboutKind) => {
+    const panel = await loadAbout();
+    if (help?.isOpen()) help.close();
+    settings?.close(false);
+    panel.show(kind);
+  };
 
   // SPEC-013: the help window, loaded on the first F1 or `> help`.
   let help: HelpPanel | undefined;
@@ -922,6 +934,22 @@ async function start() {
       },
       openHelp: () => void toggleHelp(),
       focusBack: () => editor.view.focus(),
+      // SPEC-063 3.5: what the 업데이트 category shows and starts.
+      update: () => {
+        const controller = updates;
+        if (!controller) return null;
+        const found = newer(updateState, buildVersion);
+        return {
+          current: buildVersion,
+          latest: found ? found.version : updateState.checkedAt ? buildVersion : null,
+          checkedAt: updateState.checkedAt || null,
+          check: () => controller.refresh(),
+          run: () => {
+            const now = newer(updateState, buildVersion);
+            if (now) void runUpdate(now);
+          },
+        };
+      },
     });
     about?.close();
     if (help?.isOpen()) help.close();
@@ -1041,19 +1069,23 @@ async function start() {
       if (picker?.isOpen() && (shortcut.type === "openFile" || shortcut.type === "linkButton")) return;
       // SPEC-041 3.6: while the window is up only the keys of the palette are heard; they
       // close it and open the palette.
+      // SPEC-063 3.1: F4 opens the 정보 window from the other windows as F1 opens the help,
+      // and closes it again.
+      const overWindows = shortcut.type === "palette" || shortcut.type === "help" || shortcut.type === "about";
+      const aboutWasOpen = !!about?.isOpen();
       if (about?.isOpen()) {
-        if (shortcut.type !== "palette" && shortcut.type !== "help") return;
+        if (!overWindows) return;
         about.close();
       }
       // SPEC-025 3.3: and for the settings window.
       if (settings?.isOpen()) {
-        if (shortcut.type !== "palette" && shortcut.type !== "help") return;
+        if (!overWindows) return;
         settings.close();
       }
       // SPEC-013 3.3: the same goes for the help; F1 closes it again.
       if (help?.isOpen()) {
-        if (shortcut.type !== "palette" && shortcut.type !== "help") return;
-        if (shortcut.type === "palette") help.close();
+        if (!overWindows) return;
+        if (shortcut.type !== "help") help.close();
       }
       // SPEC-005 3.4: any other window shortcut closes the palette and then does its work.
       if (shortcut.type !== "palette") palette?.close();
@@ -1065,6 +1097,9 @@ async function start() {
           break;
         case "help":
           void toggleHelp();
+          break;
+        case "about":
+          if (!aboutWasOpen) void showAbout("about");
           break;
         case "preview":
           preview?.toggle();
@@ -1734,6 +1769,7 @@ async function start() {
       updateState.lastSeen = current;
       activeSession?.markStateDirty();
     };
+    buildVersion = current;
     const news = planNews(updateState.lastSeen, current, !!loaded?.state);
     if (news.show) (await loadAbout()).showNews(news.after, seen);
     else seen();

@@ -12,7 +12,7 @@ export interface UpdateState {
   lastSeen: string | null;
   /** When latest.json was last read (ms since 1970), 0 for never. A failed read does not count. */
   checkedAt: number;
-  /** SPEC-061 3.3: the version turned down with "이 버전 건너뛰기". */
+  /** SPEC-061 3.3: the version turned down with "이 버전 알람 건너뛰기". */
   skipped: string | null;
   /** The version whose toast was shown: one toast for each version. */
   noticed: string | null;

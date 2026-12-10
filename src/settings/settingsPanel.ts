@@ -26,6 +26,7 @@ import {
 import { type ColorEntry, type ColorGroup, colorOf, COLORS, normalizeColor, withColor } from "./colors";
 import {
   classifyFont,
+  checkedText,
   DEFAULT_FONT_STACK,
   FONT_KIND_LABEL,
   type FontKind,
@@ -46,7 +47,22 @@ export interface SettingsHost {
   /** The window is already closed when it is called. */
   openHelp(): void;
   focusBack(): void;
+  /** SPEC-063 3.5: what is known about updates right now; null where there are none (no app). */
+  update?(): UpdateStatus | null;
 }
+
+export interface UpdateStatus {
+  current: string;
+  /** The newest version known: null before the first look, `current` when the build is the newest. */
+  latest: string | null;
+  /** When latest.json was read last (ms), null for never. */
+  checkedAt: number | null;
+  /** Looks now; false when it could not be read. */
+  check(): Promise<boolean>;
+  /** Starts the update; the window is already closed when it is called. */
+  run(): void;
+}
+
 
 export interface SettingsPanel {
   open(): void;
@@ -61,7 +77,6 @@ const CATEGORIES: { id: Category; name: string; sub?: boolean }[] = [
   { id: "view", name: "보기" },
   { id: "input", name: "입력" },
   { id: "tab", name: "탭" },
-  { id: "update", name: "업데이트" },
   { id: "code", name: "공용(코드)", sub: true },
   { id: "markdown", name: "Markdown Syntax", sub: true },
   { id: "custom", name: "Custom Syntax", sub: true },
@@ -260,12 +275,78 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
     );
   };
 
+  // SPEC-063 3.5: the versions in a box (the refresh button inside the newest one, the time
+  // of the last look as a caption at its bottom right), and the update itself.
   // SPEC-061 3.5: the one place where the app uses the network by itself can be switched off.
-  const updatePane = (pane: HTMLElement) => {
+  const updatePane = (pane: HTMLElement, run: (status: UpdateStatus) => void) => {
+    const first = settings.update?.() ?? null;
+    if (first) {
+      const box = el("div", "st-update-box");
+      const now = el("div", "st-update-cell");
+      const nowText = el("div", "st-update-text");
+      nowText.append(el("div", "st-update-key", "현재 버전"), el("div", "st-update-value", first.current));
+      now.append(nowText);
+      const latest = el("div", "st-update-cell");
+      const value = el("div", "st-update-value");
+      const refresh = button("st-update-refresh", "", () => void look());
+      refresh.title = "지금 다시 확인";
+      refresh.setAttribute("aria-label", "지금 다시 확인");
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 16 16");
+      svg.setAttribute("aria-hidden", "true");
+      for (const d of ["M13.5 8a5.5 5.5 0 1 1-1.6-3.9", "M13.5 2.5v3h-3"]) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      }
+      refresh.append(svg);
+      const text = el("div", "st-update-text");
+      text.append(el("div", "st-update-key", "최신 버전"), value);
+      latest.append(text, refresh);
+      const caption = el("div", "st-update-caption");
+      const cells = el("div", "st-update-cells");
+      cells.append(now, latest);
+      box.append(cells, caption);
+      const go = button("st-update-go", "지금 업데이트하기", () => {
+        const status = settings.update?.();
+        if (status && status.latest && status.latest !== status.current) run(status);
+      });
+      let failed = false;
+      let looking = false;
+      const paint = () => {
+        const status = settings.update?.() ?? first;
+        const differs = !!status.latest && status.latest !== status.current;
+        value.textContent = status.latest === null ? "확인 전" : differs ? status.latest : "최신 버전입니다";
+        value.classList.toggle("st-update-new", differs);
+        value.classList.toggle("st-update-same", !differs);
+        caption.textContent = looking
+          ? "확인하는 중…"
+          : failed
+            ? "확인하지 못했습니다"
+            : status.checkedAt
+              ? `마지막 확인 ${checkedText(status.checkedAt)}`
+              : "확인한 적 없음";
+        caption.classList.toggle("st-update-failed", failed && !looking);
+        refresh.classList.toggle("st-update-spin", looking);
+        go.disabled = !differs;
+      };
+      const look = async () => {
+        if (looking) return;
+        looking = true;
+        failed = false;
+        paint();
+        failed = !(await first.check());
+        looking = false;
+        // The window may be closed, or on another category, by now.
+        if (box.isConnected) paint();
+      };
+      paint();
+      pane.append(box, go);
+    }
     pane.append(
       row(
         "시작할 때 새 버전 확인",
-        "하루에 한 번까지. 끄면 > check update로만 확인",
+        "하루에 한 번까지. 끄면 직접 확인할 때만",
         toggle("시작할 때 새 버전 확인", () => draft!.updateCheck, (on) => change({ updateCheck: on }, false)),
       ),
     );
@@ -569,9 +650,13 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
       close(false);
       settings.openHelp();
     });
+    // SPEC-063 3.5: 업데이트 comes last, under 도움말 열기.
+    const updateNav = button("st-cat", "업데이트", () => choose("update"));
+    updateNav.dataset.category = "update";
     const firstSub = CATEGORIES.findIndex((c) => c.sub);
-    nav.append(...navButtons.slice(0, firstSub), colorsTitle, ...navButtons.slice(firstSub), helpButton);
-    const navStops = [...navButtons, helpButton];
+    nav.append(...navButtons.slice(0, firstSub), colorsTitle, ...navButtons.slice(firstSub), helpButton, updateNav);
+    const navStops = [...navButtons, helpButton, updateNav];
+    navButtons.push(updateNav);
 
     function choose(id: Category, focus = false) {
       category = id;
@@ -580,12 +665,18 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
         node.classList.toggle("st-on", on);
         node.setAttribute("aria-current", String(on));
       }
-      pane.replaceChildren(el("div", "st-pane-title", CATEGORIES.find((c) => c.id === id)!.name));
+      pane.replaceChildren(el("div", "st-pane-title", id === "update" ? "업데이트" : CATEGORIES.find((c) => c.id === id)!.name));
       fontSelect = fontWarn = sample = fontNote = undefined;
       if (id === "view") viewPane(pane);
       else if (id === "input") inputPane(pane);
       else if (id === "tab") tabPane(pane);
-      else if (id === "update") updatePane(pane);
+      else if (id === "update") {
+        // 지금 업데이트하기: what was changed here is put back, as with 도움말 열기 (미결 질문 4).
+        updatePane(pane, (status) => {
+          close(false);
+          status.run();
+        });
+      }
       else if (id === "custom") customPane(pane);
       else colorsPane(pane, id);
       // Only the chosen category is a Tab stop in the list; ↑/↓ move within it (3.3).
@@ -628,7 +719,7 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
         const stops = [
           nav.contains(document.activeElement) ? (document.activeElement as HTMLElement) : navButtons.find((n) => n.tabIndex === 0)!,
           // Items inside a closed area are not shown and are skipped (SPEC-050).
-          ...[...pane.querySelectorAll<HTMLElement>("button, select, input")].filter((node) => !node.closest(".st-group:not(.st-open) .st-group-body")),
+          ...[...pane.querySelectorAll<HTMLElement>("button:not(:disabled), select, input")].filter((node) => !node.closest(".st-group:not(.st-open) .st-group-body")),
           cancelButton,
           okButton,
         ];

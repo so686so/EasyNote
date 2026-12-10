@@ -75,3 +75,10 @@ export function sameSettings(a: SettingsDraft, b: SettingsDraft): boolean {
     sameCustomSyntax(a.customSyntax, b.customSyntax)
   );
 }
+
+/** SPEC-063 3.5: when the last look for a new version was: "2026-12-10 14:32", in the time of this PC. */
+export function checkedText(ms: number): string {
+  const d = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}

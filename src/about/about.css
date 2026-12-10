@@ -1,4 +1,5 @@
-/* SPEC-041: the "정보" and "변경 기록" windows. Loaded with their code, on first use. */
+/* SPEC-041: the "정보" and "패치 노트" windows. Loaded with their code, on first use.
+   SPEC-063: darker inner boxes, wide buttons, icon buttons, releases that fold. */
 .about-backdrop {
   position: absolute;
   inset: 0;
@@ -18,14 +19,14 @@
 .about-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 420px;
+  gap: 10px;
+  width: 440px;
   max-width: 100%;
   max-height: 100%;
   box-sizing: border-box;
-  padding: 14px 16px;
+  padding: 14px 16px 16px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg-panel);
   box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
   color: var(--fg-text);
@@ -39,14 +40,14 @@
   transform: translateY(0);
 }
 .about-panel.about-log {
-  width: 520px;
-  height: 440px;
+  width: 540px;
+  height: 470px;
 }
 /* SPEC-062, SPEC-061: as high as their lines, up to the height of the change log. */
 .about-panel.about-news,
 .about-panel.about-update {
   width: 480px;
-  max-height: min(440px, 100%);
+  max-height: min(470px, 100%);
 }
 .about-head {
   display: flex;
@@ -142,25 +143,18 @@
 .about-log .about-log,
 .about-news .about-log,
 .about-update .about-log {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
   min-height: 0;
-  padding-right: 6px;
+  padding-right: 4px;
   overflow-y: auto;
   outline: none;
   user-select: text;
 }
-.about-release {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
-  font-size: 14px;
-  font-weight: 700;
-}
-.about-release:first-child {
-  margin-top: 0;
+.about-panel .about-log > * {
+  flex: none;
 }
 .about-current {
   padding: 0 6px;
@@ -184,4 +178,186 @@
   left: 3px;
   color: var(--fg-muted);
   content: "·";
+}
+
+/* SPEC-063: the version beside the name of the 정보 window. */
+.about-title-version {
+  margin-left: 8px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* SPEC-063 3.3: the darker box inside a window (look A of the mock: a surface, no line). */
+.about-box {
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--bg-inset, #1b1b1c);
+}
+.about-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.about-box > .about-line-group:first-child,
+.about-rel-inner > .about-line-group:first-child {
+  margin-top: 0;
+}
+.about-key {
+  color: var(--mode-edge);
+  font-weight: 600;
+}
+/* Two wide buttons share the width of the window. */
+.about-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.about-pair.about-single {
+  grid-template-columns: 1fr;
+}
+.about-big {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-raise, #2d2d30);
+  color: var(--fg-text);
+  font: inherit;
+  cursor: pointer;
+}
+.about-big:hover {
+  border-color: var(--mode-edge);
+}
+.about-big.about-main {
+  border-color: var(--mode-edge);
+  background: var(--mode);
+  color: #fff;
+  font-weight: 600;
+}
+.about-big.about-main:hover {
+  background: color-mix(in srgb, var(--mode) 85%, #fff);
+}
+.about-big:disabled {
+  border-color: var(--border);
+  background: var(--bg-raise, #2d2d30);
+  color: var(--fg-muted);
+  font-weight: 400;
+  cursor: default;
+  opacity: 0.6;
+}
+.about-icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-raise, #2d2d30);
+  color: var(--fg-text);
+  cursor: pointer;
+}
+.about-icon-button:hover {
+  border-color: var(--mode-edge);
+  color: var(--mode-edge);
+}
+.about-icon-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+.about-big:focus-visible,
+.about-icon-button:focus-visible,
+.about-rel-head:focus-visible {
+  outline: 1px solid var(--mode-edge);
+  outline-offset: 1px;
+}
+.about-big.about-main:focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+/* SPEC-063 3.4: a release in its box; in the patch notes its head folds the lines. */
+.about-rel {
+  padding: 0;
+  overflow: hidden;
+}
+.about-rel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-text);
+  font: inherit;
+  text-align: left;
+}
+button.about-rel-head {
+  cursor: pointer;
+}
+button.about-rel-head:hover {
+  background: rgb(255 255 255 / 4%);
+}
+.about-rel-chevron {
+  width: 10px;
+  color: var(--fg-muted);
+  font-size: 9px;
+  transition: transform var(--motion-slide) ease;
+}
+.about-rel-open .about-rel-chevron {
+  transform: rotate(90deg);
+}
+.about-rel-version {
+  font-size: 14px;
+  font-weight: 700;
+}
+.about-rel-date,
+.about-rel-count {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.about-rel-count {
+  margin-left: auto;
+}
+/* Folds by height (0fr to 1fr): the lines slide open instead of jumping. */
+.about-rel-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-slide) ease;
+}
+.about-rel-open .about-rel-body {
+  grid-template-rows: 1fr;
+}
+.about-rel-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px 0 32px;
+  visibility: hidden;
+  transition: visibility 0s var(--motion-slide);
+}
+.about-rel-open .about-rel-inner {
+  padding-top: 10px;
+  padding-bottom: 12px;
+  border-top: 1px solid rgb(255 255 255 / 5%);
+  visibility: visible;
+  transition: none;
+}
+div.about-rel-head + .about-rel-body .about-rel-inner {
+  padding-left: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-rel-chevron,
+  .about-rel-body,
+  .about-rel-inner {
+    transition: none;
+  }
 }

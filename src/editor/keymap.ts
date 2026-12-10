@@ -173,7 +173,8 @@ export type GlobalShortcut =
   | { type: "palette"; system?: true }
   | { type: "preview" }
   | { type: "searchTabs" }
-  | { type: "help" };
+  | { type: "help" }
+  | { type: "about" };
 
 export interface ShortcutKey {
   key: string;
@@ -202,6 +203,8 @@ export function matchGlobalShortcut(e: ShortcutKey): GlobalShortcut | null {
   if (e.key === "F1" && !e.ctrlKey && !e.shiftKey) return { type: "help" };
   // SPEC-011 3.5
   if (e.key === "F2" && !e.ctrlKey && !e.shiftKey) return { type: "renameTab" };
+  // SPEC-063 3.1: the 정보 window. Alt+F4 stays the key of the system that closes the window.
+  if (e.key === "F4" && !e.ctrlKey && !e.shiftKey && !e.altKey) return { type: "about" };
   // SPEC-015 3.4
   if (e.key === "F3" && !e.ctrlKey) return { type: e.shiftKey ? "findPrev" : "findNext" };
 

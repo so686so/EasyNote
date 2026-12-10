@@ -69,3 +69,42 @@ export function parseChangelog(text: string): Release[] {
   }
   return releases;
 }
+
+/** SPEC-063 3.4: a piece of a line; `strong` pieces are the key features. */
+export interface LinePart {
+  text: string;
+  strong: boolean;
+}
+
+/**
+ * SPEC-063 3.4: what stands between two `**` in a line of CHANGELOG.md is a key feature
+ * (shown in the mode colour). A `**` without its pair stays as written.
+ */
+export function splitStrong(text: string): LinePart[] {
+  const parts: LinePart[] = [];
+  const push = (piece: string, strong: boolean) => {
+    if (!piece) return;
+    const last = parts[parts.length - 1];
+    if (last && last.strong === strong) last.text += piece;
+    else parts.push({ text: piece, strong });
+  };
+  let at = 0;
+  while (at < text.length) {
+    const open = text.indexOf("**", at);
+    const close = open < 0 ? -1 : text.indexOf("**", open + 2);
+    // Nothing between the marks ("****") is no feature either.
+    if (open < 0 || close < 0 || close === open + 2) {
+      push(text.slice(at), false);
+      break;
+    }
+    push(text.slice(at, open), false);
+    push(text.slice(open + 2, close), true);
+    at = close + 2;
+  }
+  return parts;
+}
+
+/** How many items a release has (the number in its head, SPEC-063 3.4). */
+export function itemCount(release: Release): number {
+  return release.lines.filter((line) => line.kind === "item").length;
+}

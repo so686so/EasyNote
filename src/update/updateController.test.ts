@@ -121,4 +121,20 @@ describe("the update controller (SPEC-061)", () => {
     t.controller.openOffer();
     expect(t.log).toEqual(["box:0.3.1"]);
   });
+
+  it("refreshes for the settings window without a box or a toast (SPEC-063 3.5)", async () => {
+    const t = setup();
+    expect(await t.controller.refresh()).toBe(true);
+    expect(t.log).toEqual(["save", "button:0.3.1"]);
+    expect(t.state).toMatchObject({ checkedAt: 10 * CHECK_EVERY_MS, found: V031 });
+
+    const skipped = setup({ state: { skipped: "0.3.1" } });
+    expect(await skipped.controller.refresh()).toBe(true);
+    expect(skipped.log).toEqual(["save", "button:none"]);
+
+    const failed = setup({ answer: new Error("offline") });
+    expect(await failed.controller.refresh()).toBe(false);
+    expect(failed.log).toEqual([]);
+    expect(failed.state.checkedAt).toBe(0);
+  });
 });

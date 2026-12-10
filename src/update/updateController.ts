@@ -38,8 +38,13 @@ export interface UpdateController {
   checkNow(): Promise<void>;
   /** The status bar button: the box of the version on offer. */
   openOffer(): void;
-  /** "이 버전 건너뛰기". */
+  /** "이 버전 알람 건너뛰기". */
   skip(version: string): void;
+  /**
+   * SPEC-063 3.5: the refresh button of the settings window. Looks now and says nothing: the
+   * window shows the answer itself. False when it could not be read.
+   */
+  refresh(): Promise<boolean>;
 }
 
 export function createUpdateController(options: UpdateControllerOptions): UpdateController {
@@ -108,6 +113,17 @@ export function createUpdateController(options: UpdateControllerOptions): Update
     openOffer() {
       const found = newer(state, current);
       if (found) options.open(found);
+    },
+
+    async refresh() {
+      try {
+        await look();
+      } catch (error) {
+        console.error("update check failed", error);
+        return false;
+      }
+      render(offered(state, current));
+      return true;
     },
 
     skip(version) {

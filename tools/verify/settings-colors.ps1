@@ -33,12 +33,12 @@ function Is-Red($n, $name) { (Red-Count $n $name) -ge 8 }
 $heading = 1; $comment = 3
 $text = "# 제목 글자$LF``````python${LF}x = 1  # 주석 글자$LF``````$LF"
 
-# Opens the settings window; the first time on Markdown Syntax (SPEC-037: 보기, 입력, 탭, 업데이트 (SPEC-061), then
+# Opens the settings window; the first time on Markdown Syntax (SPEC-037: 보기, 입력, 탭, then
 # 색상's 공용(코드) and Markdown Syntax; ↓ skips the 색상 title). The colour field of 제목 is then
 # three Tabs away (모두 기본값, colour button, field). Later the window opens where it was left.
 function Open-Colors([switch]$Fresh) {
   Send-Keys "{ESC}" 900
-  if ($Fresh) { for ($i = 0; $i -lt 5; $i++) { Send-Keys "{DOWN}" 300 }; Start-Sleep -Milliseconds 300 }
+  if ($Fresh) { for ($i = 0; $i -lt 4; $i++) { Send-Keys "{DOWN}" 300 }; Start-Sleep -Milliseconds 300 }
 }
 # Through the clipboard: typing depends on the IME (Hangul mode turns ff into ㄹㄹ).
 function Type-Field($value) { [Windows.Forms.Clipboard]::SetText($value); Send-Keys "^a" 200; Send-Keys "^v" 600 }

@@ -1,12 +1,14 @@
-// SPEC-041: the "정보" and "변경 기록" windows, in the middle of the app window. Loaded on
-// the first `> about` or `> show patch log`; the text of CHANGELOG.md comes with this chunk.
+// SPEC-041: the "정보" and "패치 노트" windows, in the middle of the app window. Loaded on
+// the first F4, `> about` or `> show patch log`; the text of CHANGELOG.md comes with this chunk.
 // SPEC-062: the same chunk shows what is new, once, at the first start after an update.
+// SPEC-063: icon buttons that copy and open, inner boxes, releases that fold.
 import "./about.css";
 import changelog from "../../CHANGELOG.md?raw";
 import iconUrl from "../../src-tauri/icons/icon.png";
 import type { Toaster } from "../toast/toast";
 import { toVersion } from "../update/updateState";
 import { parseChangelog, type Release, releasesSince } from "./changelog";
+import { foldingRelease, linesOf, releaseBox } from "./releaseView";
 
 export type AboutKind = "about" | "log";
 type WindowKind = AboutKind | "news";
@@ -28,6 +30,15 @@ export interface AboutPanel {
   isOpen(): boolean;
 }
 
+/** What the buttons of the 정보 window start; main.ts gives them (no Tauri here). */
+export interface AboutActions {
+  /** SPEC-061 3.1: "최신 버전인지 확인". */
+  checkUpdate?: () => void;
+  /** SPEC-063 3.1: the repository in the browser, the folder of the notes in File Explorer. */
+  openAddress?: (url: string) => Promise<unknown>;
+  openFolder?: (path: string) => Promise<unknown>;
+}
+
 export const REPOSITORY = "github.com/so686so/EasyNote";
 const INTRO = "가볍고 빠른 마크다운 메모장";
 
@@ -45,6 +56,29 @@ function button(className: string, text: string, run: () => void): HTMLButtonEle
   return node;
 }
 
+// SPEC-063 3.1: 16 px line icons (the paths of docs/mock/update-ui-mock.html).
+const ICONS = {
+  copy: ["M6.2 2.5h5.6a1.2 1.2 0 0 1 1.2 1.2v7.6a1.2 1.2 0 0 1-1.2 1.2H6.2A1.2 1.2 0 0 1 5 11.3V3.7a1.2 1.2 0 0 1 1.2-1.2z", "M3 5.5v7a1.2 1.2 0 0 0 1.2 1.2H10"],
+  web: ["M9 3h4v4", "M13 3 7.5 8.5", "M11.5 9.5v2.3A1.2 1.2 0 0 1 10.3 13H4.2A1.2 1.2 0 0 1 3 11.8V5.7a1.2 1.2 0 0 1 1.2-1.2h2.3"],
+  folder: ["M2 5v-.8A1.2 1.2 0 0 1 3.2 3h2.9l1.4 1.5h5.3A1.2 1.2 0 0 1 14 5.7V6", "M2.6 13h9.6a1 1 0 0 0 1-.8l.9-4.5a1 1 0 0 0-1-1.2H3.5a1 1 0 0 0-1 .8L1.6 11.8a1 1 0 0 0 1 1.2z"],
+} as const;
+
+function iconButton(icon: keyof typeof ICONS, label: string, run: () => void): HTMLButtonElement {
+  const node = button("about-icon-button", "", run);
+  node.title = label;
+  node.setAttribute("aria-label", label);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of ICONS[icon]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  node.append(svg);
+  return node;
+}
+
 /**
  * `info` is asked once, on the first window. `focusBack` gives the focus back to the text
  * when a window closes.
@@ -54,8 +88,7 @@ export function createAboutPanel(
   toaster: Toaster,
   info: () => Promise<AppInfo>,
   focusBack: () => void,
-  /** SPEC-061 3.1: the "업데이트 확인" button of the 정보 window. */
-  checkUpdate?: () => void,
+  actions: AboutActions = {},
 ): AboutPanel {
   let backdrop: HTMLElement | undefined;
   let known: AppInfo | undefined;
@@ -69,8 +102,12 @@ export function createAboutPanel(
     seen?.();
   };
 
+  /** SPEC-063 3.1: the patch notes were opened from the 정보 window and go back to it. */
+  let fromAbout = false;
+
   const close = (refocus = true) => {
     asked++;
+    fromAbout = false;
     if (!backdrop) return;
     if (backdrop.firstElementChild?.classList.contains("about-news")) newsSeen();
     backdrop.remove();
@@ -85,8 +122,21 @@ export function createAboutPanel(
     if (!backdrop || backdrop.firstElementChild?.contains(target)) return;
     // A press on the dimmed part would take the focus from the text right after it got it.
     if (backdrop.contains(target)) event.preventDefault();
-    close();
+    dismiss();
   }
+
+  /** Esc, the close button, a press outside: the patch notes of the 정보 window go back to it. */
+  function dismiss() {
+    if (fromAbout && backdrop?.firstElementChild?.classList.contains("about-log")) show("about");
+    else close();
+  }
+
+  const opened = (what: string, start: Promise<unknown> | undefined) => {
+    start?.catch((error) => {
+      console.error(`${what} failed`, error);
+      toaster.show("열지 못했습니다", { warn: true, key: "about" });
+    });
+  };
 
   const copy = (text: string, done: string) => {
     navigator.clipboard.writeText(text).then(
@@ -95,7 +145,7 @@ export function createAboutPanel(
     );
   };
 
-  const head = (title: string, icon = false) => {
+  const head = (title: string, icon = false, beside = "") => {
     const row = el("div", "about-head");
     if (icon) {
       const image = el("img", "about-icon");
@@ -103,69 +153,96 @@ export function createAboutPanel(
       image.alt = "";
       row.append(image);
     }
-    const closeButton = button("about-close", "×", () => close());
+    const closeButton = button("about-close", "×", dismiss);
     closeButton.setAttribute("aria-label", "닫기 (Esc)");
-    row.append(el("div", "about-title", title), closeButton);
+    const name = el("div", "about-title", title);
+    // SPEC-063: the version stands beside the name, as a number alone.
+    if (beside) name.append(el("span", "about-title-version", beside));
+    row.append(name, closeButton);
     return row;
   };
 
   const aboutBody = (app: AppInfo, panel: HTMLElement) => {
-    const field = (label: string, value: string, copied: string, done: string) => {
+    const field = (label: string, value: string, buttons: HTMLElement[]) => {
       const row = el("div", "about-field");
       const text = el("span", "about-value", value);
       text.title = value;
-      row.append(el("span", "about-label", label), text, button("about-button", "복사", () => copy(copied, done)));
+      row.append(el("span", "about-label", label), text, ...buttons);
       return row;
     };
-    const toLog = button("about-button about-main", "변경 기록 보기", () => show("log"));
-    const foot = el("div", "about-foot");
+    const address = `https://${REPOSITORY}`;
+    const fields = el("div", "about-box about-fields");
+    fields.append(
+      field("저장소", REPOSITORY, [
+        iconButton("copy", "복사", () => copy(address, "주소를 복사했습니다")),
+        ...(actions.openAddress ? [iconButton("web", "웹으로 열기", () => opened("open_address", actions.openAddress?.(address)))] : []),
+      ]),
+      field("노트 폴더", app.notesDir, [
+        iconButton("copy", "복사", () => copy(app.notesDir, "경로를 복사했습니다")),
+        ...(actions.openFolder ? [iconButton("folder", "폴더 열기", () => opened("reveal_path", actions.openFolder?.(app.notesDir)))] : []),
+      ]),
+    );
+    const toLog = button("about-big about-main", "패치 노트 보기", () => {
+      show("log");
+      fromAbout = true;
+    });
+    const foot = el("div", "about-pair");
+    const { checkUpdate } = actions;
     if (checkUpdate) {
       foot.append(
-        button("about-button", "업데이트 확인", () => {
+        button("about-big", "최신 버전인지 확인", () => {
           close();
           checkUpdate();
         }),
       );
+    } else {
+      foot.classList.add("about-single");
     }
     foot.append(toLog);
-    panel.append(
-      head("EasyNote", true),
-      el("div", "about-version", `버전 ${app.version}`),
-      el("div", "about-intro", INTRO),
-      field("저장소", REPOSITORY, `https://${REPOSITORY}`, "주소를 복사했습니다"),
-      field("노트 폴더", app.notesDir, app.notesDir, "경로를 복사했습니다"),
-      foot,
-    );
+    panel.append(head("EasyNote", true, app.version), el("div", "about-intro", INTRO), fields, foot);
     return toLog;
   };
 
-  const releaseList = (releases: Release[], current: string, titles: boolean) => {
+  /** The list that scrolls; it takes the focus, so that the arrow and page keys scroll it. */
+  const scrollList = (...children: HTMLElement[]) => {
     const list = el("div", "about-log");
-    // Takes the focus, so that the arrow and page keys scroll it.
     list.tabIndex = 0;
-    for (const release of releases) {
-      if (release.version && titles) {
-        const title = el("div", "about-release", [release.version, release.date].filter(Boolean).join(" · "));
-        if (release.version === current) title.append(el("span", "about-current", "지금 버전"));
-        list.append(title);
-      }
-      for (const line of release.lines) list.append(el("div", `about-line about-line-${line.kind}`, line.text));
-    }
+    list.append(...children);
     return list;
   };
 
+  // SPEC-063 3.4: a box for each version; the newest one is open, the others are folded.
   const logBody = (app: AppInfo, panel: HTMLElement) => {
-    const list = releaseList(parseChangelog(changelog), app.version, true);
-    panel.append(head("변경 기록"), list);
+    let first = true;
+    const boxes = parseChangelog(changelog).map((release) => {
+      if (!release.version) {
+        const box = el("div", "about-box");
+        box.append(...linesOf(release));
+        return box;
+      }
+      const box = foldingRelease(release, app.version, first);
+      first = false;
+      return box;
+    });
+    const list = scrollList(...boxes);
+    panel.append(head("패치 노트"), list);
     return list;
   };
 
   // SPEC-062 3.2: one version shows its lines alone, several show their titles as well.
   const newsBody = (app: AppInfo, panel: HTMLElement, releases: Release[]) => {
-    const ok = button("about-button about-main", "확인", () => close());
-    const foot = el("div", "about-foot");
-    foot.append(button("about-button", "전체 변경 기록", () => show("log")), ok);
-    panel.append(head(`${toVersion(app.version)} 업데이트했습니다`), releaseList(releases, "", releases.length > 1), foot);
+    const ok = button("about-big about-main", "확인", () => close());
+    const foot = el("div", "about-pair");
+    foot.append(button("about-big", "전체 패치 노트", () => show("log")), ok);
+    let boxes: HTMLElement[];
+    if (releases.length > 1) {
+      boxes = releases.map((release) => releaseBox(release, ""));
+    } else {
+      const box = el("div", "about-box");
+      box.append(...linesOf(releases[0]));
+      boxes = [box];
+    }
+    panel.append(head(`${toVersion(app.version)} 업데이트했습니다`), scrollList(...boxes), foot);
     return ok;
   };
 
@@ -181,7 +258,7 @@ export function createAboutPanel(
     const panel = el("div", `about-panel about-${kind}`);
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.setAttribute("aria-label", kind === "about" ? "정보" : kind === "log" ? "변경 기록" : "새로워진 점");
+    panel.setAttribute("aria-label", kind === "about" ? "정보" : kind === "log" ? "패치 노트" : "새로워진 점");
     const first =
       kind === "about" ? aboutBody(app, panel) : kind === "log" ? logBody(app, panel) : newsBody(app, panel, releases);
     root.append(panel);
@@ -190,7 +267,7 @@ export function createAboutPanel(
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        close();
+        dismiss();
       } else if (event.key === "Tab") {
         // The focus stays inside the window.
         const stops = [...panel.querySelectorAll<HTMLElement>("button, [tabindex]")];

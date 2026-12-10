@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkedText,
   classifyFont,
   DEFAULT_FONT_STACK,
   fontStack,
@@ -79,5 +80,12 @@ describe("whether 확인 changes anything (SPEC-025 3.1)", () => {
       { customSyntax: { minRule: 3, items: { num: { on: false } } } },
     ];
     for (const change of changes) expect(sameSettings(base, { ...base, ...change }), JSON.stringify(change)).toBe(false);
+  });
+});
+
+describe("the time of the last look for a new version (SPEC-063 3.5)", () => {
+  it("is written as a date and a time of this PC", () => {
+    expect(checkedText(new Date(2026, 11, 10, 14, 32, 59).getTime())).toBe("2026-12-10 14:32");
+    expect(checkedText(new Date(2027, 0, 5, 9, 4).getTime())).toBe("2027-01-05 09:04");
   });
 });

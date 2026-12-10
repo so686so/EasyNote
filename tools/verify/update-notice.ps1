@@ -111,7 +111,7 @@ Check "061 AC-2 no second look within a day (still $($s.update.found.version))" 
 Check "061 AC-2 the button of the known version is back ($(Light (Bar-Columns)) light px)" ((Light (Bar-Columns)) -gt (Light $base) + 40)
 Offer $next
 
-# AC-5: "이 버전 건너뛰기" (Shift+Tab from the main button, Enter).
+# AC-5: "이 버전 알람 건너뛰기" (Shift+Tab from the main button, Enter).
 if ($bx) { Click-Bar $bx }; Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 900; Away; Full-Shot "u3-skipped.png"
 $s = Session
 Check "061 AC-5 the version is skipped ($($s.update.skipped))" ($s.update.skipped -eq $next)
@@ -142,11 +142,24 @@ $s = Session
 Check "061 AC-6 $after is found and noticed (noticed $($s.update.noticed), skipped $($s.update.skipped))" ($s.update.found.version -eq $after -and $s.update.noticed -eq $after)
 Check "061 AC-6 the button is back ($(Light (Bar-Columns)) light px)" ((Light (Bar-Columns)) -gt (Light $base) + 40)
 
+# SPEC-063 AC-9, AC-10: the settings window, 업데이트 (the last category: ↑ from 보기 goes
+# round to it). Tab is on the refresh button inside the box of the versions.
+$lookBefore = (Session).update.checkedAt
+Send-Keys "{ESC}" 900; Send-Keys "{UP}" 600; Away; Full-Shot "u7-settings-update.png"
+Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 1500; Full-Shot "u8-settings-refreshed.png"
+$lookAfter = (Session).update.checkedAt
+Check "063 AC-10 the refresh button of the settings looked again ($lookBefore -> $lookAfter)" ($lookAfter -gt $lookBefore)
+# AC-11: 지금 업데이트하기 closes the settings and starts the update. Behind the stand-in file
+# there is nothing to download: the update box says so (letters do not reach the text), Esc closes it.
+Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 2000; Away; Full-Shot "u9-update-from-settings.png"
+Send-Keys "zz" 300; Send-Keys "{ESC}" 700; Send-Keys "n" 300
+Check "063 AC-11 the update started from the settings (its box was up, the settings closed)" ((Saved 1) -eq "cdefn")
+
 # AC-8: the build is the newest: a look by hand says so and opens no box.
 Offer $now
 Run-Command "check update"; Full-Shot "u6-newest.png"
 Send-Keys "g" 300
-Check "061 AC-8 the newest version: no box" ((Saved 1) -eq "cdefg")
+Check "061 AC-8 the newest version: no box" ((Saved 1) -eq "cdefng")
 Start-Sleep -Milliseconds 2600
 Check "061 AC-8 the button goes when nothing newer is out ($(Light (Bar-Columns)) light px)" ([Math]::Abs((Light (Bar-Columns)) - (Light $base)) -lt 20)
 

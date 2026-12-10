@@ -1,15 +1,17 @@
 // SPEC-061 3.2, 3.4: the update box in the middle of the window: the new version and its
 // notes, then the progress of the download, or what went wrong. Loaded when it is first
-// opened. It looks like the 정보 window and uses its styles.
+// opened. It looks like the 정보 window and uses its styles (SPEC-063 3.3: a darker box for
+// the version, one for the notes, two wide buttons).
 import "../about/about.css";
 import "./update.css";
 import { parseChangelog } from "../about/changelog";
+import { lineNode } from "../about/releaseView";
 import type { FoundUpdate } from "./updateState";
 
 export interface UpdateBoxHandlers {
   /** "지금 업데이트": the box is closed first; the caller opens the progress when it starts. */
   update(): void;
-  /** "이 버전 건너뛰기". */
+  /** "이 버전 알람 건너뛰기". */
   skip(): void;
 }
 
@@ -65,8 +67,20 @@ export function createUpdatePanel(host: HTMLElement, focusBack: () => void): Upd
     else event.stopPropagation();
   }
 
+  /** The darker box at the top: what the box is about, a line under it, a tag at the right. */
+  const lead = (title: string, under = "", tag = "") => {
+    const box = el("div", "about-box update-lead");
+    const text = el("div", "update-lead-text");
+    text.append(el("div", "update-lead-title", title));
+    if (under) text.append(el("div", "update-lead-under", under));
+    box.append(text);
+    if (tag) box.append(el("span", "update-tag", tag));
+    return box;
+  };
+
   /** Builds the box anew; `fill` adds the body and returns what takes the focus. */
-  const open = (title: string, onDismiss: (() => void) | null, fill: (panel: HTMLElement) => HTMLElement) => {
+  const open = (onDismiss: (() => void) | null, fill: (panel: HTMLElement) => HTMLElement) => {
+    const title = "업데이트";
     close(false);
     dismiss = onDismiss;
     const root = el("div", "about-backdrop");
@@ -105,39 +119,39 @@ export function createUpdatePanel(host: HTMLElement, focusBack: () => void): Upd
 
   return {
     showOffer(found, current, handlers) {
-      open(`새 버전 ${found.version}`, () => close(), (panel) => {
-        const list = el("div", "about-log");
+      open(() => close(), (panel) => {
+        const list = el("div", "about-box about-log update-notes");
         list.tabIndex = 0;
         // The notes are the section of CHANGELOG.md of that version (SPEC-060 3.3).
-        for (const release of parseChangelog(found.notes)) {
-          for (const line of release.lines) list.append(el("div", `about-line about-line-${line.kind}`, line.text));
-        }
+        for (const release of parseChangelog(found.notes)) list.append(...release.lines.map(lineNode));
         if (!list.childElementCount) list.append(el("div", "about-line about-line-text", "바뀐 내용이 적혀 있지 않습니다"));
-        const now = button("about-button about-main", "지금 업데이트", () => {
+        const now = button("about-big about-main", "지금 업데이트", () => {
           close(false);
           handlers.update();
         });
-        const skip = button("about-button", "이 버전 건너뛰기", () => {
+        const skip = button("about-big", "이 버전 알람 건너뛰기", () => {
           close();
           handlers.skip();
         });
-        const foot = el("div", "about-foot");
+        const foot = el("div", "about-pair");
         foot.append(skip, now);
-        panel.append(el("div", "about-version", `지금 ${current} → ${found.version}`), list, foot);
+        panel.append(lead(`새 버전 ${found.version}`, `지금 ${current} → ${found.version}`, "지금 설치 가능"), list, foot);
         return now;
       });
     },
 
     showProgress(version, cancel) {
-      open(`${version} 받는 중`, cancel, (panel) => {
+      open(cancel, (panel) => {
         const track = el("div", "update-track");
         bar = el("div", "update-bar");
         track.append(bar);
-        amount = el("div", "about-version update-amount", "받는 중");
-        const stop = button("about-button", "취소", cancel);
-        const foot = el("div", "about-foot");
+        amount = el("div", "update-amount", "받는 중");
+        const box = el("div", "about-box update-progress");
+        box.append(track, amount);
+        const stop = button("about-big", "취소", cancel);
+        const foot = el("div", "about-pair about-single");
         foot.append(stop);
-        panel.append(track, amount, foot);
+        panel.append(lead(`${version} 받는 중`), box, foot);
         return stop;
       });
     },
@@ -151,8 +165,8 @@ export function createUpdatePanel(host: HTMLElement, focusBack: () => void): Upd
     },
 
     showInstalling(version) {
-      open(`${version} 설치`, null, (panel) => {
-        const note = el("div", "about-version", "설치한 뒤 다시 시작합니다");
+      open(null, (panel) => {
+        const note = lead(`${version} 설치`, "설치한 뒤 다시 시작합니다");
         note.tabIndex = -1;
         panel.append(note);
         return note;
@@ -160,14 +174,15 @@ export function createUpdatePanel(host: HTMLElement, focusBack: () => void): Upd
     },
 
     showFailure(reason, retry) {
-      open("업데이트하지 못했습니다", () => close(), (panel) => {
-        const again = button("about-button about-main", "다시 시도", () => {
+      open(() => close(), (panel) => {
+        const again = button("about-big about-main", "다시 시도", () => {
           close(false);
           retry();
         });
-        const foot = el("div", "about-foot");
-        foot.append(button("about-button", "닫기", () => close()), again);
-        panel.append(el("div", "about-version update-reason", reason), foot);
+        const foot = el("div", "about-pair");
+        foot.append(button("about-big", "닫기", () => close()), again);
+        const box = el("div", "about-box update-reason", reason);
+        panel.append(lead("업데이트하지 못했습니다"), box, foot);
         return again;
       });
     },

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>EasyNote 정보·패치 노트·업데이트 화면 목업 (SPEC-063)</title>
+<style>
+  :root {
+    --bg-editor: #1e1e1e; --bg-panel: #252526; --bg-raise: #2d2d30; --bg-inset: #1b1b1c;
+    --fg-text: #d4d4d4; --fg-muted: #858585; --border: #3c3c3c;
+    --accent: #007acc; --accent-edge: #3794ff; --link: #2e7d32; --link-edge: #5fbf68;
+    --mode: var(--accent); --mode-edge: var(--accent-edge);
+    --font-mono: "D2Coding", "Cascadia Mono", Consolas, "Malgun Gothic", monospace;
+    --font-ui: "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  body.link { --mode: var(--link); --mode-edge: var(--link-edge); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111; color: var(--fg-text); font: 13px/1.5 var(--font-ui); }
+  button { font: inherit; color: inherit; }
+
+  /* The bar of the mock itself (not part of the app). */
+  .mockbar { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 14px; background: #0b0b0b; border-bottom: 1px solid #222; }
+  .mockbar b { color: #aaa; font-weight: 600; margin-right: 2px; }
+  .mockbar .gap { width: 14px; }
+  .mockbar .sep { flex: 1; }
+  .mockbar button { background: #1b1b1b; border: 1px solid #333; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+  .mockbar button.on { border-color: #888; background: #2a2a2a; }
+  .mocknote { padding: 6px 14px; color: #8a8a8a; font-size: 12px; background: #0e0e0e; border-bottom: 1px solid #1c1c1c; }
+  .mocknote b { color: #bbb; font-weight: 600; }
+
+  /* A stand-in for the EasyNote window. */
+  .stage { height: calc(100% - 82px); display: grid; place-items: center; padding: 14px; }
+  .appwin { position: relative; width: min(1000px, 100%); height: min(700px, 100%); background: var(--bg-editor); border: 1px solid #000; box-shadow: 0 10px 40px #000a; overflow: hidden; }
+  .apptabs { height: 31px; background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; }
+  .apptabs span { flex: 1; padding: 6px 12px; color: var(--fg-muted); border-right: 1px solid var(--border); font-size: 12px; }
+  .apptabs span:first-child { color: var(--fg-text); background: var(--bg-editor); box-shadow: inset 0 2px var(--mode-edge); }
+  .appbody { padding: 10px 50px; font-family: var(--font-mono); color: #5a5a5a; white-space: pre; line-height: 21px; }
+  .appstatus { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--mode); display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 10px; color: #fff; font-size: 12px; }
+  .appstatus b { font-weight: 700; }
+  .dim { position: absolute; inset: 0; background: #0000004d; display: grid; place-items: center; padding: 12px; }
+
+  /* Shared parts of the windows. */
+  .win { display: none; flex-direction: column; gap: 10px; max-width: 100%; max-height: 100%; padding: 14px 16px 16px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 28px #00000080; }
+  .win.show { display: flex; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .head .title { flex: 1; font-size: 15px; font-weight: 700; }
+  .head .x { width: 24px; height: 24px; border: 0; border-radius: 3px; background: none; color: var(--fg-muted); font-size: 16px; line-height: 1; cursor: pointer; }
+  .head .x:hover { background: #ffffff1a; color: var(--fg-text); }
+  .muted { color: var(--fg-muted); }
+  .mode { color: var(--mode-edge); }
+  kbd { display: inline-block; font: 11px/16px var(--font-mono); padding: 0 5px; border: 1px solid #555; border-bottom-width: 2px; border-radius: 3px; background: #333; color: #ddd; }
+
+  /* The inner, darker box: two looks to choose from. */
+  .box { background: var(--bg-inset); border-radius: 6px; padding: 10px 12px; }
+  body.lookB .box { border: 1px solid #333; }
+  body.lookB .box.lead { border-left: 3px solid var(--mode-edge); padding-left: 10px; }
+
+  /* Buttons: the two wide ones share the width of the window. */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .big { height: 36px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-raise); cursor: pointer; font-size: 13px; }
+  .big:hover { border-color: var(--mode-edge); }
+  .big.main { background: var(--mode); border-color: var(--mode-edge); color: #fff; font-weight: 600; }
+  .big[disabled] { opacity: .4; cursor: default; border-color: var(--border); }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; }
+  .btn { height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-raise); cursor: pointer; }
+  .btn:hover { border-color: var(--mode-edge); }
+  .btn.main { border-color: var(--mode-edge); }
+
+  /* Release notes: category title, lines, the key feature in the mode colour. */
+  .cat { margin: 8px 0 2px; color: var(--fg-muted); font-size: 12px; }
+  .cat:first-child { margin-top: 0; }
+  .line { position: relative; padding-left: 14px; }
+  .line::before { content: "·"; position: absolute; left: 3px; color: var(--fg-muted); }
+  .line b { color: var(--mode-edge); font-weight: 600; }
+  .scroll { overflow-y: auto; }
+  .scroll::-webkit-scrollbar { width: 10px; }
+  .scroll::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+
+  /* 1. The update box. */
+  #w-update { width: 480px; }
+  .versions { display: flex; align-items: baseline; gap: 10px; }
+  .versions .new { font-size: 20px; font-weight: 700; }
+  .versions .arrow { color: var(--fg-muted); }
+  .tag { margin-left: auto; padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--mode) 35%, transparent); color: #fff; font-size: 11px; }
+  #w-update .notes { max-height: 210px; }
+
+  /* 2. The patch notes. */
+  #w-log { width: 540px; height: 470px; }
+  #w-log .list { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+  .rel { padding: 0; overflow: hidden; flex: none; }
+  .rel-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; background: none; cursor: pointer; text-align: left; }
+  .rel-head:hover { background: #ffffff0a; }
+  .rel-head .chev { width: 10px; color: var(--fg-muted); transition: transform .15s ease; }
+  .rel.open .rel-head .chev { transform: rotate(90deg); }
+  .rel-head .ver { font-size: 14px; font-weight: 700; }
+  .rel-head .date { color: var(--fg-muted); font-size: 12px; }
+  .rel-head .count { margin-left: auto; color: var(--fg-muted); font-size: 12px; }
+  .rel-body { display: none; padding: 2px 12px 12px 32px; border-top: 1px solid #ffffff0d; padding-top: 10px; }
+  .rel.open .rel-body { display: block; }
+  .rel .now { padding: 0 7px; border-radius: 10px; border: 1px solid var(--mode-edge); color: var(--mode-edge); font-size: 11px; }
+
+  /* 3. The settings window, 업데이트. */
+  #w-settings { width: 760px; height: 500px; padding: 0; gap: 0; }
+  #w-settings .head { padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--border); }
+  #w-settings .head .sub { color: var(--fg-muted); font-size: 12px; font-weight: 400; margin-left: 8px; }
+  .set-main { flex: 1; display: flex; min-height: 0; }
+  .nav { width: 170px; padding: 10px 0; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .nav span { padding: 4px 18px; color: var(--fg-muted); }
+  .nav span.in { padding-left: 34px; }
+  .nav span.ttl { margin-top: 4px; }
+  .nav span.on { color: var(--fg-text); background: color-mix(in srgb, var(--mode) 28%, transparent); box-shadow: inset 3px 0 var(--mode-edge); }
+  .nav hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 10px 0 6px; }
+  .pane { flex: 1; padding: 16px 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .pane h3 { margin: 0; font-size: 15px; }
+  .vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .vgrid > div + div { border-left: 1px solid #ffffff12; padding-left: 14px; }
+  .vgrid .k { color: var(--fg-muted); font-size: 12px; }
+  .vgrid .v { font-size: 19px; font-weight: 700; }
+  .vgrid .v.same { font-size: 14px; font-weight: 600; line-height: 29px; }
+  .checked { display: flex; align-items: center; gap: 8px; color: var(--fg-muted); }
+  .icon { width: 28px; height: 28px; display: inline-grid; place-items: center; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-raise); cursor: pointer; color: var(--fg-text); padding: 0; }
+  .icon:hover { border-color: var(--mode-edge); color: var(--mode-edge); }
+  .icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .icon.spin svg { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .row { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid #ffffff0d; }
+  .row .label { flex: 1; }
+  .row .desc { color: var(--fg-muted); font-size: 12px; }
+  .switch { width: 44px; height: 24px; border-radius: 12px; background: var(--mode); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .set-foot { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-top: 1px solid var(--border); color: var(--fg-muted); font-size: 12px; }
+  .set-foot .grow { flex: 1; }
+  .set-foot .ok { height: 32px; padding: 0 22px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-raise); color: var(--fg-muted); }
+  .set-foot .ok.main { background: var(--mode); border-color: var(--mode-edge); color: #fff; }
+
+  /* 4. The about window. */
+  #w-about { width: 440px; }
+  .about-name { display: flex; align-items: center; gap: 8px; }
+  .logo { width: 20px; height: 20px; border-radius: 4px; background: linear-gradient(135deg, #3794ff, #0b4f8a); }
+  .field { display: flex; align-items: center; gap: 8px; }
+  .field .k { width: 64px; color: var(--fg-muted); flex: none; }
+  .field .v { flex: 1; min-width: 0; font: 12px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .field + .field { margin-top: 8px; }
+  .tip { position: relative; }
+  .tip:hover::after { content: attr(data-tip); position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 2px 8px; border-radius: 3px; background: #000d; border: 1px solid #444; color: #ddd; font-size: 11px; }
+</style>
+</head>
+<body class="lookA">
+<div class="mockbar">
+  <b>화면</b>
+  <button data-win="update" class="on">1. 업데이트 상자</button>
+  <button data-win="log">2. 패치 노트</button>
+  <button data-win="settings">3. 설정 › 업데이트</button>
+  <button data-win="about">4. 정보 창</button>
+  <span class="gap"></span>
+  <b>안쪽 박스</b>
+  <button data-look="lookA" class="on">A. 면</button>
+  <button data-look="lookB">B. 선 + 왼쪽 띠</button>
+  <span class="sep"></span>
+  <b>모드 색</b>
+  <button data-mode="" class="on">메모 (파랑)</button>
+  <button data-mode="link">링크 (초록)</button>
+</div>
+<div class="mocknote" id="note"></div>
+
+<div class="stage">
+  <div class="appwin">
+    <div class="apptabs"><span>메모 1</span><span>메모 2</span><span>메모 3</span><span>메모 4</span><span>메모 5</span></div>
+    <div class="appbody">  1  회의 메모
+  2  - 다음 주 일정 확인
+  3  - 자료 정리</div>
+    <div class="appstatus"><b>새 버전 0.3.1</b><span>줄 1, 열 1</span><span>줄바꿈 켬</span></div>
+    <div class="dim">
+
+      <!-- 1. The update box -->
+      <div class="win show" id="w-update">
+        <div class="head"><span class="title">업데이트</span><button class="x">×</button></div>
+        <div class="box lead">
+          <div class="versions"><span class="new">새 버전 0.3.1</span><span class="tag">지금 설치 가능</span></div>
+          <div class="muted">지금 0.3.0 <span class="arrow">→</span> <span class="mode">0.3.1</span></div>
+        </div>
+        <div class="box scroll notes">
+          <div class="cat">정보와 패치 노트</div>
+          <div class="line"><b>F4로 정보 창</b>을 바로 연다</div>
+          <div class="line">정보 창에서 저장소를 웹으로, 노트 폴더를 탐색기로 바로 연다</div>
+          <div class="line">패치 노트를 <b>버전별로 접고 펼 수 있다</b></div>
+          <div class="cat">업데이트</div>
+          <div class="line">설정 창에서 <b>지금 버전과 최신 버전</b>을 보고 바로 업데이트한다</div>
+          <div class="line">가운데 창이 단어 제안과 표 안내 쪽지에 가려지지 않는다</div>
+        </div>
+        <div class="pair">
+          <button class="big">이 버전 알람 건너뛰기</button>
+          <button class="big main">지금 업데이트</button>
+        </div>
+      </div>
+
+      <!-- 2. The patch notes -->
+      <div class="win" id="w-log">
+        <div class="head"><span class="title">패치 노트</span><button class="x">×</button></div>
+        <div class="list scroll">
+          <div class="box rel open">
+            <button class="rel-head"><span class="chev">▶</span><span class="ver">0.3.1</span><span class="date">2026-12-10</span><span class="now">지금 버전</span><span class="count">5개</span></button>
+            <div class="rel-body">
+              <div class="cat">정보와 패치 노트</div>
+              <div class="line"><b>F4로 정보 창</b>을 바로 연다</div>
+              <div class="line">정보 창에서 저장소를 웹으로, 노트 폴더를 탐색기로 바로 연다</div>
+              <div class="line">패치 노트를 <b>버전별로 접고 펼 수 있다</b></div>
+              <div class="cat">업데이트</div>
+              <div class="line">설정 창에서 <b>지금 버전과 최신 버전</b>을 보고 바로 업데이트한다</div>
+              <div class="line">가운데 창이 단어 제안과 표 안내 쪽지에 가려지지 않는다</div>
+            </div>
+          </div>
+          <div class="box rel">
+            <button class="rel-head"><span class="chev">▶</span><span class="ver">0.3.0</span><span class="date">2026-12-10</span><span class="count">31개</span></button>
+            <div class="rel-body">
+              <div class="cat">업데이트</div>
+              <div class="line">새 버전이 나오면 하단 바에 <b>새 버전 버튼</b>이 생기고, 버튼 한 번으로 업데이트한다</div>
+              <div class="line">건너뛴 버전은 다음 버전이 나올 때까지 다시 알리지 않는다</div>
+              <div class="cat">탭과 저장</div>
+              <div class="line">탐색기에서 <b>파일을 창에 끌어다 놓아</b> 열 수 있다</div>
+              <div class="line">Win+Shift+N으로 어디서든 EasyNote를 앞으로 부른다</div>
+              <div class="cat">쓰기</div>
+              <div class="line">…</div>
+            </div>
+          </div>
+          <div class="box rel">
+            <button class="rel-head"><span class="chev">▶</span><span class="ver">0.1.0</span><span class="date">2026-12-04</span><span class="count">18개</span></button>
+            <div class="rel-body">
+              <div class="cat">탭과 저장</div>
+              <div class="line"><b>고정 탭 5개</b>: Ctrl+Tab, Ctrl+1~5, 휠로 오가고 끌어서 순서를 바꾼다</div>
+              <div class="line">쓰는 대로 자동 저장하고 다음에 켜면 그대로 돌아온다</div>
+              <div class="cat">쓰기</div>
+              <div class="line">…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Settings, 업데이트 -->
+      <div class="win" id="w-settings">
+        <div class="head"><span class="title">설정<span class="sub">확인을 눌러야 저장</span></span><button class="x">×</button></div>
+        <div class="set-main">
+          <div class="nav">
+            <span>보기</span><span>입력</span><span>탭</span>
+            <span class="ttl">색상</span><span class="in">공용(코드)</span><span class="in">Markdown Syntax</span><span class="in">Custom Syntax</span>
+            <hr>
+            <span>도움말 열기</span><span class="on">업데이트</span>
+          </div>
+          <div class="pane">
+            <h3>업데이트</h3>
+            <div class="box lead">
+              <div class="vgrid">
+                <div><div class="k">현재 버전</div><div class="v" id="v-now">0.3.0</div></div>
+                <div><div class="k">최신 버전</div><div class="v mode" id="v-new">0.3.1</div></div>
+              </div>
+            </div>
+            <div class="checked">
+              <button class="icon tip" id="refresh" data-tip="지금 다시 확인"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg></button>
+              <span id="checked">마지막 확인 2026-12-10 14:32</span>
+            </div>
+            <button class="big main" id="go">지금 업데이트하기</button>
+            <div class="row">
+              <div class="label"><div>시작할 때 새 버전 확인</div><div class="desc">하루에 한 번까지 확인. 끄면 직접 확인할 때만</div></div>
+              <div class="switch"></div>
+            </div>
+          </div>
+        </div>
+        <div class="set-foot"><kbd>Esc</kbd>취소 <kbd>Ctrl+Enter</kbd>확인 <kbd>↑↓</kbd>범주 <kbd>Tab</kbd>항목<span class="grow"></span><button class="ok">취소</button><button class="ok main">확인</button></div>
+      </div>
+
+      <!-- 4. About -->
+      <div class="win" id="w-about">
+        <div class="head"><span class="about-name title"><span class="logo"></span>EasyNote</span><button class="x">×</button></div>
+        <div>버전 0.3.1</div>
+        <div class="muted">가볍고 빠른 마크다운 메모장</div>
+        <div class="box">
+          <div class="field"><span class="k">저장소</span><span class="v">github.com/so686so/EasyNote</span>
+            <button class="icon tip" data-tip="복사"><svg viewBox="0 0 16 16"><rect x="5" y="2.5" width="8" height="10" rx="1.2"/><path d="M3 5.5v7a1.2 1.2 0 0 0 1.2 1.2H10"/></svg></button>
+            <button class="icon tip" data-tip="웹으로 열기"><svg viewBox="0 0 16 16"><path d="M9 3h4v4"/><path d="M13 3 7.5 8.5"/><path d="M11.5 9.5v2.3A1.2 1.2 0 0 1 10.3 13H4.2A1.2 1.2 0 0 1 3 11.8V5.7A1.2 1.2 0 0 1 4.2 4.5h2.3"/></svg></button>
+          </div>
+          <div class="field"><span class="k">노트 폴더</span><span class="v">C:\Users\…\AppData\Roaming\com.easynote.app\session</span>
+            <button class="icon tip" data-tip="복사"><svg viewBox="0 0 16 16"><rect x="5" y="2.5" width="8" height="10" rx="1.2"/><path d="M3 5.5v7a1.2 1.2 0 0 0 1.2 1.2H10"/></svg></button>
+            <button class="icon tip" data-tip="폴더 열기"><svg viewBox="0 0 16 16"><path d="M2 5V4.2A1.2 1.2 0 0 1 3.2 3h2.9l1.4 1.5h5.3A1.2 1.2 0 0 1 14 5.7V6"/><path d="M2.6 13h9.6a1 1 0 0 0 1-.8l.9-4.5a1 1 0 0 0-1-1.2H3.5a1 1 0 0 0-1 .8L1.6 11.8a1 1 0 0 0 1 1.2z"/></svg></button>
+          </div>
+        </div>
+        <div class="pair">
+          <button class="big">업데이트 확인</button>
+          <button class="big main">패치 노트 보기</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const notes = {
+    update: "<b>업데이트 상자</b>: 제목 박스(버전)와 바뀐 내용 박스가 따로 있고, 두 버튼이 가로를 반씩 차지합니다 (높이 36px). 굵게 표시한 핵심 기능은 모드 색 글자입니다. 받는 중·실패 화면도 같은 박스와 버튼을 씁니다.",
+    log: "<b>패치 노트</b>: 버전마다 박스 하나. 머리 줄을 누르면 접고 폅니다 (눌러 보세요). 처음에는 맨 위 버전만 펴져 있습니다. 오른쪽 숫자는 그 버전의 줄 수입니다.",
+    settings: "<b>설정 › 업데이트</b>: 목록에서 '도움말 열기' 아래로 옮겼습니다. 새로고침 아이콘을 누르면 확인하는 모습, '지금 업데이트하기'를 누르면 버전이 같아졌을 때의 모습(버튼 꺼짐)을 볼 수 있습니다.",
+    about: "<b>정보 창</b> (F4): 복사는 클립보드 아이콘, 그 옆에 웹으로 열기와 폴더 열기 아이콘. 마우스를 올리면 이름이 보입니다. 아래 두 버튼도 업데이트 상자와 같은 크기로 맞춘 안입니다 (요청에는 없던 부분: 싫으시면 지금 크기로 둡니다).",
+  };
+  const show = (name) => {
+    document.querySelectorAll(".win").forEach((w) => w.classList.toggle("show", w.id === "w-" + name));
+    document.querySelectorAll("[data-win]").forEach((b) => b.classList.toggle("on", b.dataset.win === name));
+    document.getElementById("note").innerHTML = notes[name];
+  };
+  document.querySelectorAll("[data-win]").forEach((b) => b.addEventListener("click", () => show(b.dataset.win)));
+  document.querySelectorAll("[data-look]").forEach((b) => b.addEventListener("click", () => {
+    document.body.classList.remove("lookA", "lookB"); document.body.classList.add(b.dataset.look);
+    document.querySelectorAll("[data-look]").forEach((o) => o.classList.toggle("on", o === b));
+  }));
+  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    document.body.classList.toggle("link", b.dataset.mode === "link");
+    document.querySelectorAll("[data-mode]").forEach((o) => o.classList.toggle("on", o === b));
+  }));
+  document.querySelectorAll(".rel-head").forEach((h) => h.addEventListener("click", () => h.parentElement.classList.toggle("open")));
+  // Settings: the refresh turns for a moment; the update button shows the "same version" state.
+  const refresh = document.getElementById("refresh"), checked = document.getElementById("checked");
+  const go = document.getElementById("go"), vNew = document.getElementById("v-new");
+  const differ = (yes) => {
+    vNew.textContent = yes ? "0.3.1" : "최신 버전입니다"; vNew.classList.toggle("same", !yes); vNew.classList.toggle("mode", yes);
+    go.disabled = !yes; go.classList.toggle("main", yes);
+  };
+  refresh.addEventListener("click", () => {
+    refresh.classList.add("spin"); checked.textContent = "확인하는 중…";
+    setTimeout(() => { refresh.classList.remove("spin"); checked.textContent = "마지막 확인 2026-12-10 14:40"; differ(true); }, 900);
+  });
+  go.addEventListener("click", () => differ(false));
+  show("update");
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import changelog from "../../CHANGELOG.md?raw";
 import packageJson from "../../package.json?raw";
-import { parseChangelog, releasesSince } from "./changelog";
+import { itemCount, parseChangelog, releasesSince, splitStrong } from "./changelog";
 
 const NL = String.fromCharCode(10);
 const lines = (...all: string[]) => all.join(NL);
@@ -67,5 +67,36 @@ describe("the change log (SPEC-041)", () => {
     else expect(releases[0].version).toBe(version);
     expect(releases.every((release) => release.version && release.date)).toBe(true);
     expect(releases.flatMap((release) => release.lines).filter((line) => line.kind === "text")).toEqual([]);
+  });
+});
+
+describe("key features in a line (SPEC-063 3.4)", () => {
+  it("takes what stands between two ** as a key feature", () => {
+    expect(splitStrong("**F4로 정보 창**을 연다")).toEqual([
+      { text: "F4로 정보 창", strong: true },
+      { text: "을 연다", strong: false },
+    ]);
+    expect(splitStrong("앞 **하나** 사이 **둘**")).toEqual([
+      { text: "앞 ", strong: false },
+      { text: "하나", strong: true },
+      { text: " 사이 ", strong: false },
+      { text: "둘", strong: true },
+    ]);
+    expect(splitStrong("표시 없음")).toEqual([{ text: "표시 없음", strong: false }]);
+    expect(splitStrong("")).toEqual([]);
+  });
+
+  it("leaves a mark without its pair as written", () => {
+    expect(splitStrong("2 ** 3은 8")).toEqual([{ text: "2 ** 3은 8", strong: false }]);
+    expect(splitStrong("**하나** 그리고 ** 남음")).toEqual([
+      { text: "하나", strong: true },
+      { text: " 그리고 ** 남음", strong: false },
+    ]);
+    expect(splitStrong("빈 **** 표시")).toEqual([{ text: "빈 **** 표시", strong: false }]);
+  });
+
+  it("counts the items of a release", () => {
+    const [release] = parseChangelog("## 0.3.1 (예정)\n### 쓰기\n- 하나\n- 둘\n글");
+    expect(itemCount(release)).toBe(2);
   });
 });

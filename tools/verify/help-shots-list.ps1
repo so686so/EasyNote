@@ -598,10 +598,12 @@ Shot "2.7" "palette.about" {
   Begin "palette.about" 0 0 600 400 30
   # The about box shows the repository address and the notes folder (the user's name is in
   # both): the two values are covered while it is open.
-  Hold 400; Key "^+p" "Ctrl+Shift+P" 400; Typ "about"
-  Mask 176 203 266 21; Mask 176 234 266 22
-  Key "{ENTER}" "Enter" 900; Key "{ESC}" "Esc" 400; Unmask
-  Key "^+p" "Ctrl+Shift+P" 400; Typ "show patch log"; Key "{ENTER}" "Enter" 900
+  # SPEC-063: F4, the patch notes from the window and back to it.
+  Hold 400; Mask 178 176 244 74
+  Key "{F4}" "F4" 1000; Unmask
+  Key "{ENTER}" "Enter" 1000; Key "{TAB}" "Tab" 400; Key "{ENTER}" "Enter" 700; Key "{ENTER}" "Enter" 700
+  Mask 178 176 244 74
+  Key "{ESC}" "Esc" 900; Key "{F4}" "F4" 500; Unmask
   End-Shot
 }
 Shot "2.7" "palette.update" {
@@ -616,7 +618,7 @@ Shot "2.7" "palette.update" {
   # The app looks five seconds after its window is up (Fresh took a good second of that):
   # the picture starts while the toast is still there.
   Wait 4000
-  Begin "palette.update" 0 0 640 440 70 -Mouse
+  Begin "palette.update" 0 0 640 440 80 -Mouse
   Hold 1200; $c = Client; Move-To ($c.W - 170) ($c.H - 11) 300; Click-F 1500
   Key "+{TAB}" "Shift+Tab" 500; Key "{ENTER}" "Enter" 1200
   Move-To 320 200 100

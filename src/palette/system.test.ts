@@ -52,7 +52,7 @@ describe("the commands behind > (SPEC-040)", () => {
     // SPEC-041
     expect(ids("> about")).toEqual(["about"]);
     expect(ids("> patch")).toEqual(["patchLog"]);
-    expect(ids("> 변경")).toEqual(["patchLog"]);
+    expect(ids("> 패치")).toEqual(["patchLog"]);
     expect(resolve("> nothing", NOW, actions().all).empty).toBe("일치하는 명령이 없습니다");
   });
 
