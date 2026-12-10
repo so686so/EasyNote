@@ -1,0 +1,19 @@
+{
+  "scenario": "table-align",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 36,
+  "pass": 8,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "008 AC-1,2,3,9,10 Tab, new rows, leaving the table" },
+    { "ok": true, "label": "008 AC-8 one undo brings the unaligned table back" },
+    { "ok": true, "label": "008 AC-4 Shift+Tab goes back, also to the row above" },
+    { "ok": true, "label": "008 AC-13 locked tab unchanged" },
+    { "ok": true, "label": "008 AC-6 colons kept, text on that side" },
+    { "ok": true, "label": "008 AC-11 Enter starts a table" },
+    { "ok": true, "label": "008 AC-12 Tab indents, Enter continues the list" },
+    { "ok": true, "label": "008 AC-15 1,000 rows aligned and a row added" }
+  ]
+}

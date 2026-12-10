@@ -1,0 +1,14 @@
+{
+  "scenario": "suggestion-keys",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 15,
+  "pass": 3,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "017 AC-5 a mouse click removes the suggestion (Tab indents, the word is not put in)" },
+    { "ok": true, "label": "017 AC-19 Ctrl+Shift+Tab does nothing and stays on the tab (ea!)" },
+    { "ok": true, "label": "017 AC-19 tab 1 got nothing" }
+  ]
+}

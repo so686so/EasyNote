@@ -114,11 +114,12 @@ if (-not (In-Front)) { "window could not be brought to the front - aborting"; Cl
 Away
 $c = Client; $W = $c.W; $H = $c.H
 "--- SPEC-050 AC-2: the colour button ---"
-# Settings window on Markdown Syntax (settings-colors.ps1): Esc, then ↓ 4 times. Then 모두
+# Settings window on Markdown Syntax (settings-colors.ps1): Esc, ↓ 3 times to 색상, Tab to its
+# first box, → and Enter. Then 모두
 # 기본값, the colour button and the field of 제목 are 1, 2 and 3 Tabs away.
 Send-Keys "^1" 700; Click-At 500 300
 Send-Keys "{ESC}" 900
-for ($i = 0; $i -lt 4; $i++) { Send-Keys "{DOWN}" 300 }
+for ($i = 0; $i -lt 3; $i++) { Send-Keys "{DOWN}" 300 }; Send-Keys "{TAB}" 300; Send-Keys "{RIGHT}" 300; Send-Keys "{ENTER}" 500
 Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 200; Send-Keys "{TAB}" 300
 $first = Field-Value
 "heading colour before: $first"

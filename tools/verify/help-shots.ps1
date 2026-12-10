@@ -88,7 +88,9 @@ $script:report = New-Object Collections.ArrayList
 
 # --- What to take (HELP_SHOTS) ---
 $want = if ($env:HELP_SHOTS) { $env:HELP_SHOTS -split "," | ForEach-Object { $_.Trim() } } else { @() }
-function Want($category, $id) { (-not $want.Count) -or ($want -contains $category) -or ($want -contains $id) }
+# HELP_SHOTS_DONE: the pictures a run cut by the pause button of the board had taken (run.ps1 sets it).
+$taken = if ($env:HELP_SHOTS_DONE) { $env:HELP_SHOTS_DONE -split "," } else { @() }
+function Want($category, $id) { ($taken -notcontains $id) -and ((-not $want.Count) -or ($want -contains $category) -or ($want -contains $id)) }
 
 # --- The app ---
 function Main { $script:p.MainWindowHandle }
@@ -307,6 +309,9 @@ $script:backdrop.FormBorderStyle = 'None'; $script:backdrop.BackColor = 'Black';
 $v = [Windows.Forms.SystemInformation]::VirtualScreen
 $script:backdrop.StartPosition = 'Manual'; $script:backdrop.SetBounds($v.X, $v.Y, $v.Width, $v.Height)
 $script:backdrop.Show(); [Windows.Forms.Application]::DoEvents()
+# Shown from the background it can land behind the window in use (seen 2026-12-10: the editor of the
+# user showed through the text area). On top for a moment, then back: it stays above the others.
+$script:backdrop.TopMost = $true; [Windows.Forms.Application]::DoEvents(); $script:backdrop.TopMost = $false; [Windows.Forms.Application]::DoEvents()
 . (Join-Path $PSScriptRoot $List)
 
 if ($script:p -and -not $script:p.HasExited) { Stop-Process -Id $script:p.Id -Force }

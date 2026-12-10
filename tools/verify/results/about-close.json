@@ -1,0 +1,12 @@
+{
+  "scenario": "about-close",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 13,
+  "pass": 1,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "041 AC-5 × closes the window, the focus is in the text, nothing else changed" }
+  ]
+}

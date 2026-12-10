@@ -1,0 +1,20 @@
+{
+  "scenario": "command-states",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 45,
+  "pass": 9,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "040 AC-10 > preview opens the preview" },
+    { "ok": true, "label": "040 AC-10 > preview again closes it" },
+    { "ok": true, "label": "040 AC-10 > always on top turns it on" },
+    { "ok": true, "label": "040 AC-10 > always on top again turns it off" },
+    { "ok": true, "label": "pre tab 5 is linked to a.md first" },
+    { "ok": true, "label": "040 AC-9 > save as: linked to d.md" },
+    { "ok": true, "label": "040 AC-9 > save as: d.md has the text" },
+    { "ok": true, "label": "040 AC-9 > unlink file: not linked any more" },
+    { "ok": true, "label": "040 AC-9 the file is untouched" }
+  ]
+}

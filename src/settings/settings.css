@@ -107,21 +107,6 @@
   color: var(--fg-text);
   box-shadow: inset 2px 0 var(--mode-edge);
 }
-/* SPEC-037 3.4 1: 색상 is a title over its three categories; it cannot be chosen. */
-.st-cat-title {
-  display: flex;
-  align-items: center;
-  height: 26px;
-  margin-top: 6px;
-  padding: 0 14px;
-  color: var(--fg-muted);
-  font-size: 12px;
-  cursor: default;
-  user-select: none;
-}
-.st-subcat {
-  padding-left: 28px;
-}
 .st-help {
   margin-top: 12px;
   border-top: 1px solid var(--border);
@@ -136,6 +121,78 @@
   margin-bottom: 4px;
   font-size: 14px;
   font-weight: 600;
+}
+/* SPEC-037 3.4 1: 색상 › a page of it. 색상 goes back to the boxes. */
+.st-crumb {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  outline: none;
+  background: none;
+  color: var(--mode-edge);
+  font: inherit;
+  cursor: pointer;
+}
+.st-crumb:hover,
+.st-crumb:focus {
+  border-bottom-color: var(--mode-edge);
+}
+.st-crumb-sep {
+  margin: 0 7px;
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+/* The page of 색상: a square box for each of its pages (the boxes of the option popup, in the
+   colours of this window). */
+.st-boxes {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-height: 0;
+  margin-top: 10px;
+}
+/* Three boxes of the same width that fill what is left of the page, top to bottom. */
+.st-box {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+  background: rgb(255 255 255 / 4%);
+  color: var(--fg-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fade) ease,
+    border-color var(--motion-fade) ease;
+}
+.st-pane.st-pane-fill {
+  display: flex;
+  flex-direction: column;
+}
+.st-box:hover {
+  background: rgb(255 255 255 / 9%);
+}
+.st-box:focus {
+  border-color: var(--mode-edge);
+  background: color-mix(in srgb, var(--mode) 22%, transparent);
+}
+.st-box-name {
+  font-weight: 600;
+}
+.st-box-about {
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: keep-all;
 }
 .st-row {
   display: flex;

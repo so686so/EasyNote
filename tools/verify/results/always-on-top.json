@@ -1,0 +1,18 @@
+{
+  "scenario": "always-on-top",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 14,
+  "pass": 7,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "020 AC-3 Ctrl+P first: on (session)" },
+    { "ok": true, "label": "020 AC-3 Ctrl+P first: the window is topmost" },
+    { "ok": true, "label": "020 AC-3 Ctrl+P first: the pin button is lit" },
+    { "ok": true, "label": "020 AC-3 Ctrl+P again: off (session)" },
+    { "ok": true, "label": "020 AC-3 Ctrl+P again: the window is not topmost" },
+    { "ok": true, "label": "020 AC-3 Ctrl+P again: the pin button is not lit" },
+    { "ok": true, "label": "020 AC-3 Ctrl+P again: a toast" }
+  ]
+}

@@ -72,11 +72,11 @@ $expect = [ordered]@{
   "7 ( ) pair" = @(7, "yellow"); "8 number" = @(8, "b5cea8"); "11 block title" = @(11, "dcdcaa")
   "13 block body" = @(13, "ce9178"); "15 table header" = @(15, "569cd6")
 }
-# Opens the settings window; the first time on Custom Syntax (보기, 입력, 탭, 공용(코드),
-# Markdown Syntax, Custom Syntax: ↓ skips the 색상 title, AC-12). Later where it was left.
+# Opens the settings window; the first time on Custom Syntax (↓ three times to 색상, Tab to
+# its first box, → twice to the box of Custom Syntax, Enter: SPEC-037 3.4). Later where it was left.
 function Open-Settings([switch]$Fresh) {
   Send-Keys "{ESC}" 900
-  if ($Fresh) { for ($i = 0; $i -lt 5; $i++) { Send-Keys "{DOWN}" 300 }; Start-Sleep -Milliseconds 300 }
+  if ($Fresh) { for ($i = 0; $i -lt 3; $i++) { Send-Keys "{DOWN}" 300 }; Send-Keys "{TAB}" 300; Send-Keys "{RIGHT}" 300; Send-Keys "{RIGHT}" 300; Send-Keys "{ENTER}" 500; Start-Sleep -Milliseconds 300 }
 }
 function Tabs($count) { for ($i = 0; $i -lt $count; $i++) { Send-Keys "{TAB}" 120 }; Start-Sleep -Milliseconds 200 }
 # The area heads, closed: 가름선 (head, −, +, 모두 기본값), then head and 모두 기본값 of 1칸, 2칸,

@@ -1,0 +1,16 @@
+{
+  "scenario": "save-failed-bar",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 12,
+  "pass": 5,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "042 AC-5 the linked tab shows the green bar first: green" },
+    { "ok": true, "label": "042 AC-5 the status bar of a failed save is orange: orange" },
+    { "ok": true, "label": "042 AC-5 the read-only file is unchanged" },
+    { "ok": true, "label": "042 AC-5 saved again: the bar is green again: green" },
+    { "ok": true, "label": "042 AC-5 the file has the change now" }
+  ]
+}

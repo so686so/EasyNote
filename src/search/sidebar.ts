@@ -9,7 +9,7 @@ const EDIT_DELAY_MS = 300;
 export interface SidebarOptions {
   /** The sidebar is put in front of this element, inside the same row. */
   editorHost: HTMLElement;
-  view: EditorView;
+  view: () => EditorView;
   /** Tab ids from left to right. */
   order: () => number[];
   activeTab: () => number;
@@ -154,7 +154,7 @@ export function createSearchSidebar(options: SidebarOptions): SearchSidebar {
     root.classList.remove("search-open");
     root.inert = true;
     document.documentElement.classList.remove("search-shown");
-    view.focus();
+    view().focus();
     // The rows are dropped once the slide is over; opening searches again.
     window.setTimeout(() => {
       if (open) return;
@@ -171,8 +171,8 @@ export function createSearchSidebar(options: SidebarOptions): SearchSidebar {
       root.classList.add("search-open");
       document.documentElement.classList.add("search-shown");
     }
-    const { from, to } = view.state.selection.main;
-    const selected = view.hasFocus ? view.state.sliceDoc(from, to) : "";
+    const { from, to } = view().state.selection.main;
+    const selected = view().hasFocus ? view().state.sliceDoc(from, to) : "";
     // A selection inside one line becomes the text to look for (as in the find box).
     if (selected && !selected.includes("\n")) input.value = selected;
     input.focus();

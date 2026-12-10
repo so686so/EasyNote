@@ -1,0 +1,31 @@
+{
+  "scenario": "settings-colors",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 70,
+  "pass": 20,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "pre defaults: heading and comment are not red" },
+    { "ok": true, "label": "050 AC-2 heading red behind the window" },
+    { "ok": true, "label": "050 AC-4 heading back to its colour" },
+    { "ok": true, "label": "050 AC-4 nothing saved: ''" },
+    { "ok": true, "label": "050 AC-3 heading red after 확인" },
+    { "ok": true, "label": "050 AC-3 saved in lower case, only the changed one: 'md-heading=#ff0000'" },
+    { "ok": true, "label": "050 AC-6 '#12345' not taken: heading still red" },
+    { "ok": true, "label": "050 AC-6 '123456' not taken: heading still red" },
+    { "ok": true, "label": "050 AC-6 '#ABC' not taken: heading still red" },
+    { "ok": true, "label": "050 AC-6 '#GGGGGG' not taken: heading still red" },
+    { "ok": true, "label": "050 AC-6 the field went back to the last good colour: '#ff0000'" },
+    { "ok": true, "label": "050 AC-5 기본값: heading not red" },
+    { "ok": true, "label": "050 AC-2 the comment in the code block red" },
+    { "ok": true, "label": "050 AC-3,5 saved: comment changed, heading back to default: 'code-comment=#ff0000'" },
+    { "ok": true, "label": "050 AC-5 모두 기본값: comment not red" },
+    { "ok": true, "label": "050 AC-4 cancel: comment red again" },
+    { "ok": true, "label": "050 AC-8 comment red right after the start" },
+    { "ok": true, "label": "050 AC-7 heading default, comment red" },
+    { "ok": true, "label": "050 AC-7 the other settings kept (glass off): False" },
+    { "ok": true, "label": "050 AC-7 only the good colour kept: 'code-comment=#ff0000'" }
+  ]
+}

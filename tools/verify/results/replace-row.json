@@ -1,0 +1,16 @@
+{
+  "scenario": "replace-row",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 20,
+  "pass": 5,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "015 AC-14 Alt+Down opens the replace row (2805 px differ)" },
+    { "ok": true, "label": "015 AC-14 Alt+Up folds the replace row (2847 px differ)" },
+    { "ok": true, "label": "015 AC-14 the replace field kept pear, the find field got the e (apple -> pear everywhere)" },
+    { "ok": true, "label": "015 AC-14 Ctrl+H opens no find box (the key goes into the text)" },
+    { "ok": true, "label": "015 AC-14 Ctrl+H marked the line" }
+  ]
+}

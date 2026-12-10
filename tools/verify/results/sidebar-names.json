@@ -1,0 +1,18 @@
+{
+  "scenario": "sidebar-names",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 23,
+  "pass": 7,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "032 AC-6 before: the first result is in tab 2" },
+    { "ok": true, "label": "032 AC-6 before: the second group is tab 3" },
+    { "ok": true, "label": "032 AC-6 tab 3 renamed (session)" },
+    { "ok": true, "label": "032 AC-6 tab 3 dragged before tab 2 (1,3,2,4,5)" },
+    { "ok": true, "label": "032 AC-6 after: the second group is tab 2 now" },
+    { "ok": true, "label": "032 AC-6 after: the first result is in tab 3 (Zed) now" },
+    { "ok": true, "label": "032 AC-6 no tab text changed" }
+  ]
+}

@@ -103,8 +103,9 @@ function Pixel-Diff($a, $z, $x, $y, $w, $h) {
 function Strip-Box($n) { @(90, ((Line-Y $n) - 7), 300, 14) }
 # What colour Ctrl gives line $n: the tone that grew most while Ctrl was held ("none" if none
 # grew). $ring: pixels below the line that changed (the ring of actions, if it came).
-function Ctrl-Over($n, $shot) {
-  Point-At 100 (Line-Y $n); Start-Sleep -Milliseconds 150
+# $rest: the mouse lies still that long first, so the ring of actions comes late (1 s) and is not in the picture.
+function Ctrl-Over($n, $shot, $rest = 150) {
+  Point-At 100 (Line-Y $n); Start-Sleep -Milliseconds $rest
   $plain = Grab
   [K]::Down(0x11, 0x1D); Start-Sleep -Milliseconds 600
   $held = Grab; if ($shot) { Full-Shot $shot }
@@ -160,7 +161,7 @@ $onPath = $r.Ring
 Expect "021 AC-13 Ctrl over sftp://: orange" (Ctrl-Over 10).Tone "orange"
 Expect "021 AC-13 Ctrl over a relative path on a tab that is not linked: orange" (Ctrl-Over 11 "p0-hover-relative.png").Tone "orange"
 Expect "021 AC-13 Ctrl over a missing file in a folder that exists: mode colour" (Ctrl-Over 12).Tone "blue"
-Expect "021 AC-12 Ctrl over a path that is not enclosed: nothing changes" (Ctrl-Over 8).Tone "none"
+Expect "021 AC-12 Ctrl over a path that is not enclosed: nothing changes" (Ctrl-Over 8 $null 3600).Tone "none"   # no path: the ring would come at once and its split slice is drawn in the mode colour (SPEC-012)
 $r = Ctrl-Over 7 "p0-ring-on-words.png"
 $onWords = $r.Ring
 Check "021 AC-13 the ring comes over plain words ($onWords px) but not over a coloured path ($onPath px)" ($onWords -gt 100 -and $onPath -lt 20)

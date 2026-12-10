@@ -1,0 +1,29 @@
+{
+  "scenario": "line-count",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 31,
+  "pass": 18,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "055 AC-1 a count on the left of the status bar (96 px)" },
+    { "ok": true, "label": "055 AC-1 a short memo is blue" },
+    { "ok": true, "label": "055 AC-1 one more line changes the count (shots c1, c2)" },
+    { "ok": true, "label": "055 AC-2 9,999 lines: blue" },
+    { "ok": true, "label": "055 AC-2 10,000 lines: yellow" },
+    { "ok": true, "label": "055 AC-2 the note follows the count (208 -> 1463 white px)" },
+    { "ok": true, "label": "055 AC-2 back to 9,999 lines: blue" },
+    { "ok": true, "label": "055 AC-2 the note is gone" },
+    { "ok": true, "label": "055 AC-3 15,000 lines: orange" },
+    { "ok": true, "label": "055 AC-3 20,000 lines: red" },
+    { "ok": true, "label": "055 AC-4 linked 20,000 lines: green" },
+    { "ok": true, "label": "055 AC-4 no note on a linked tab (count only)" },
+    { "ok": true, "label": "055 AC-5 the save failure turns the bar orange" },
+    { "ok": true, "label": "055 AC-5 saved again: green with the count back" },
+    { "ok": true, "label": "055 AC-5 the count is back" },
+    { "ok": true, "label": "055 AC-6 narrow: still yellow" },
+    { "ok": true, "label": "055 AC-6 narrow: the count on the left is there (187)" },
+    { "ok": true, "label": "055 AC-6 narrow: the cursor place and the buttons on the right are there (370)" }
+  ]
+}

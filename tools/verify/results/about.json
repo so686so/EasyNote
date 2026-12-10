@@ -1,0 +1,20 @@
+{
+  "scenario": "about",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 47,
+  "pass": 9,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "041 AC-2 the folder of the notes is copied" },
+    { "ok": true, "label": "041 AC-2 the address of the repository is copied" },
+    { "ok": true, "label": "041 AC-5,7 Esc goes back to 정보 (063 AC-5), Esc closes, the focus is in the text, nothing was typed while open" },
+    { "ok": true, "label": "041 AC-7 Ctrl+P was not heard while the window was up" },
+    { "ok": true, "label": "041 AC-7 the palette key closes the window; Esc of the palette gives the text back" },
+    { "ok": true, "label": "041 AC-5 a press outside closes" },
+    { "ok": true, "label": "pre the tab is locked first" },
+    { "ok": true, "label": "041 AC-6 the text after the locked tab" },
+    { "ok": true, "label": "063 AC-1 F4 opens and closes the window" }
+  ]
+}

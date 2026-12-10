@@ -405,7 +405,8 @@ Shot "2.3" "fold.all" {
 
 # ===== 2.4 탭과 메모 보존 =====
 
-function Tab-X($n) { (640 - 31) / 5 * ($n - 0.5) }
+# The five tabs share the bar left of its two buttons (split and always on top, 31 px each).
+function Tab-X($n) { (640 - 62) / 5 * ($n - 0.5) }
 Shot "2.4" "tab.switch" {
   Fresh @{ 1 = "장보기 목록"; 2 = "회의 메모"; 3 = "읽을 책" }; Cursor 1 3
   Begin "tab.switch" 0 0 360 92 12 -Mouse
@@ -444,6 +445,49 @@ Shot "2.4" "tab.lock" {
   Fresh @{ 1 = "중요한 메모" } 480 220; Send-Keys "^{END}" 150
   Begin "tab.lock" 0 0 480 220 15
   Hold 400; Key "%l" "Alt+L" 600; Typ "가"; Wait 300; Hold 1200; Key "%l" "Alt+L" 800
+  End-Shot
+}
+
+# 2.4.4 화면 분할 (SPEC-012). The whole window, 640 x 300: both halves must show.
+$splitMemo = (@("회의 메모") + (1..8 | ForEach-Object { "메모 $_" })) -join $LF
+$splitTodo = (@("할 일") + (1..8 | ForEach-Object { "할 일 $_" })) -join $LF
+$splitBooks = (@("읽을 책") + (1..8 | ForEach-Object { "책 $_" })) -join $LF
+function Split-Session($left, $right, $focus) { '{"version":1,"split":{"left":' + $left + ',"right":' + $right + ',"ratio":0.5,"focus":"' + $focus + '"}}' }
+Shot "2.4" "split.toggle" {
+  Fresh @{ 1 = ((1..30 | ForEach-Object { "메모 $_" }) -join $LF) } 640 300; Cursor 1 1
+  Begin "split.toggle" 0 0 640 300 30 -Mouse
+  Hold 500; Key "^\" "Ctrl+\" 900
+  Typ "나란히 "; Hold 900
+  Key "^{END}" "Ctrl+End" 900
+  # The split button: left of the always-on-top pin.
+  Move-To 593 15 200; Click-F 900
+  End-Shot
+}
+Shot "2.4" "split.drag" {
+  Fresh @{ 1 = $splitMemo; 2 = $splitTodo; 3 = $splitBooks } 640 300
+  Begin "split.drag" 0 0 640 300 40 -Mouse
+  Hold 500; Move-To (Tab-X 2) 16 200; Down; Start-Sleep -Milliseconds 150; Glide 480 170 4; Hold 800; Up; Wait 400; Hold 1000
+  Move-To (Tab-X 3) 16 200; Down; Start-Sleep -Milliseconds 150; Glide 160 170 4; Hold 600; Up; Wait 400; Hold 1000
+  End-Shot
+}
+Shot "2.4" "split.focus" {
+  # Tab 1 a memo (blue) on the left, tab 2 linked to a file (green) on the right. The session
+  # starts split with the keyboard on the right, so that the link goes to tab 2.
+  Reset-Files
+  Fresh @{ 1 = $splitMemo; 2 = "" } 640 300 (Split-Session 1 2 "right"); Link-Minutes
+  Send-Keys "^%{LEFT}" 400; Send-Keys "^{END}" 200
+  Begin "split.focus" 0 0 640 300 30
+  Hold 600; Key "^%{RIGHT}" "Ctrl+Alt+→" 1000; Send-Keys "^{END}" 150; Typ " 오른쪽"; Hold 700
+  Key "^%{LEFT}" "Ctrl+Alt+←" 1000; Typ " 왼쪽"; Hold 900
+  End-Shot
+}
+Shot "2.4" "split.resize" {
+  Fresh @{ 1 = $splitMemo; 2 = $splitTodo } 640 300 (Split-Session 1 2 "left")
+  Begin "split.resize" 0 0 640 300 30 -Mouse
+  # The line between the halves is in the middle of the window.
+  Hold 500; Move-To 320 170 300; Down; Start-Sleep -Milliseconds 150; Glide 250 170 4; Up; Wait 300; Hold 800
+  # A half is never narrower than 240: the line stops there, so the drag ends a little past it.
+  Move-To 250 170 200; Double-F 900
   End-Shot
 }
 
@@ -637,6 +681,8 @@ Shot "2.7" "settings.open" {
   Begin "settings.open" 0 0 640 440 35
   Hold 400; Key "{ESC}" "Esc" 1000; Key "{DOWN}" "↓" 600; Key "{TAB}" "Tab" 300; Key "{TAB}" "Tab" 300
   Key " " "Space" 800; Key "+{TAB}" "Shift+Tab" 300; Key "+{TAB}" "Shift+Tab" 300; Key "{DOWN}" "↓" 800
+  # SPEC-037 3.4: 색상 shows a box for each of its pages; a box opens it, Backspace comes back.
+  Key "{DOWN}" "↓" 900; Key "{TAB}" "Tab" 400; Key "{RIGHT}" "→" 400; Key "{ENTER}" "Enter" 900; Key "{BACKSPACE}" "Backspace" 800
   Key "^{ENTER}" "Ctrl+Enter" 700
   End-Shot
 }

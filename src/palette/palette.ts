@@ -19,7 +19,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node;
 }
 
-export function createPalette(host: HTMLElement, view: EditorView, system: SystemActions): Palette {
+export function createPalette(host: HTMLElement, view: () => EditorView, system: SystemActions): Palette {
   const root = el("div", "palette");
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-label", "명령 팔레트");
@@ -102,26 +102,26 @@ export function createPalette(host: HTMLElement, view: EditorView, system: Syste
     enterAfterComposing = false;
     root.classList.remove("palette-open");
     document.removeEventListener("mousedown", onOutside, true);
-    if (root.contains(document.activeElement)) view.focus();
+    if (root.contains(document.activeElement)) view().focus();
   };
 
   const accept = () => {
     const entry = entries[active];
     if (!entry || entry.disabled) return;
     close();
-    view.focus();
+    view().focus();
     if (entry.run) {
       // SPEC-040: with the palette closed and the focus back in the text, as for a shortcut.
       entry.run();
       return;
     }
-    const spec = entry.edit(view.state, new Date());
-    if (spec) view.dispatch(view.state.update(spec));
+    const spec = entry.edit(view().state, new Date());
+    if (spec) view().dispatch(view().state.update(spec));
   };
 
   const show = (text: string) => {
     open = true;
-    clearSuggestion(view);
+    clearSuggestion(view());
     input.value = text;
     shownQuery = null;
     render();

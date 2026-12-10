@@ -154,9 +154,13 @@ Send-Keys "{BS}" 300
 Go-Middle; Point-At $PX $PY; $base = Grab
 Pick $PX $PY 0 -120 $null; Start-Sleep -Milliseconds 600
 Check "044 AC-4 let go outside the ring: nothing moved" ((Text-Diff $base (Grab)) -eq 0)
-Pick $PX $PY 45 0 "radial-split-dim.png"; Start-Sleep -Milliseconds 600
-Check "044 AC-5 the split slice does not light up, and nothing is tinted" (((Look $script:held ($PX + 26) ($PY - 30) 38 60) -eq "none") -and ((Pixel-Diff $base $script:held 700 100 200 100) -eq 0))
-Check "044 AC-5 let go on the split slice: nothing moved, no preview" (((Text-Diff $base (Grab)) -eq 0) -and -not (Preview-Open))
+# AC-5 (SPEC-012): the right slice splits the screen, like the button.
+Pick $PX $PY 45 0 "radial-split-lit.png"; Start-Sleep -Milliseconds 600
+Check "044 AC-5 the split slice lights up in the mode colour" ((Look $script:held ($PX + 26) ($PY - 30) 38 60) -eq "blue")
+$split = Grab
+Check "044 AC-5 let go on the split slice: the screen is split in two, no preview ($(Pixel-Diff $base $split ($W / 2 - 20) 60 80 200))" (((Pixel-Diff $base $split ($W / 2 - 20) 60 80 200) -gt 0) -and -not (Preview-Open))
+Send-Keys "^\" 700; Point-At $PX $PY; Start-Sleep -Milliseconds 300
+Check "044 AC-5 Ctrl+\ ends the split: the screen is as before" ((Text-Diff $base (Grab)) -eq 0)
 # SPEC-052 AC-4 (was SPEC-044 AC-7): a press in the hole takes the ring away and runs nothing.
 Point-At $PX $PY; Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At ($PX + 3) ($PY + 3)
 [W]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50; [W]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300

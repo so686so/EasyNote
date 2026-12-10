@@ -1,0 +1,21 @@
+{
+  "scenario": "add-cursor",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 39,
+  "pass": 10,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "047 AC-1,2 down: column 6, end of the short line, column 6 again" },
+    { "ok": true, "label": "047 AC-1 up: four cursors, typed in all four" },
+    { "ok": true, "label": "047 AC-3 line ends follow the line ends" },
+    { "ok": true, "label": "047 AC-4 down from 한글: after 메모 is cell 4" },
+    { "ok": true, "label": "047 AC-4 up onto 한글: cell 4 is after 메모" },
+    { "ok": true, "label": "047 AC-4 the middle of a 한글 syllable: before it" },
+    { "ok": true, "label": "047 AC-4 a tab counts as its width" },
+    { "ok": true, "label": "047 AC-5 Esc: one cursor, the first one" },
+    { "ok": true, "label": "047 AC-5 at the top: no cursor added" },
+    { "ok": true, "label": "047 AC-5 at the bottom: no cursor added" }
+  ]
+}

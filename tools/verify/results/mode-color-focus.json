@@ -1,0 +1,17 @@
+{
+  "scenario": "mode-color-focus",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 30,
+  "pass": 6,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "042 AC-1 focus border of the find field is blue (302 more blue pixels than without focus)" },
+    { "ok": true, "label": "042 AC-1 the find field without focus has no blue: none" },
+    { "ok": true, "label": "042 AC-1 find option button (emphasis) turned on is blue (662 more blue pixels)" },
+    { "ok": true, "label": "042 AC-1 focus border of the palette input is blue (1000 more blue pixels)" },
+    { "ok": true, "label": "042 AC-1 apply button of the repair window is blue (2226 more blue pixels)" },
+    { "ok": true, "label": "003 AC-6 the repair window closed with Esc, tab 1 unchanged" }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "scenario": "pin-band",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 228,
+  "pass": 21,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "022 AC-12 Ctrl+H marks line 1" },
+    { "ok": true, "label": "022 AC-12 Ctrl+Z after marking: still marked" },
+    { "ok": true, "label": "022 AC-12 Ctrl+M pins line 1" },
+    { "ok": true, "label": "022 AC-12 Ctrl+Z after pinning: still pinned" },
+    { "ok": true, "label": "022 AC-12 mark taken off, Ctrl+Z: still off" },
+    { "ok": true, "label": "022 AC-12 the text is unchanged" },
+    { "ok": true, "label": "022 AC-12 locked tab: marked" },
+    { "ok": true, "label": "022 AC-12 locked tab: pinned" },
+    { "ok": true, "label": "pre tab 2 has no marks or pins again" },
+    { "ok": true, "label": "pre 30 lines of tab 1 pinned (30)" },
+    { "ok": true, "label": "022 AC-7 a band is there over the text (316 px)" },
+    { "ok": true, "label": "022 AC-7 30 pinned lines: the band is not higher than half the text area (316 <= 315 px)" },
+    { "ok": true, "label": "pre the pins of tab 1 released" },
+    { "ok": true, "label": "pre lines 10 and 40 of tab 4 pinned" },
+    { "ok": true, "label": "022 AC-19 pgdn-line10: the line lights up blue (before 344, peak 3010)" },
+    { "ok": true, "label": "022 AC-19 pgdn-line10: and goes back (after 1.5 s 344, after 3 s 344)" },
+    { "ok": true, "label": "022 AC-19 pgdn-line40: the line lights up blue (before 344, peak 3342)" },
+    { "ok": true, "label": "022 AC-19 pgdn-line40: and goes back (after 1.5 s 641, after 3 s 641)" },
+    { "ok": true, "label": "022 AC-19 pgup-line10: the line lights up blue (before 641, peak 3010)" },
+    { "ok": true, "label": "022 AC-19 pgup-line10: and goes back (after 1.5 s 344, after 3 s 344)" },
+    { "ok": true, "label": "022 AC-19 Ctrl+PageUp ended on line 10" }
+  ]
+}

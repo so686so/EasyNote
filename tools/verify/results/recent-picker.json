@@ -1,0 +1,31 @@
+{
+  "scenario": "recent-picker",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 81,
+  "pass": 20,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "049 AC-1 Ctrl+O opens no file dialog when there are recent files" },
+    { "ok": true, "label": "049 AC-7 the missing file is forgotten" },
+    { "ok": true, "label": "049 AC-3 Ctrl+O: tab 1 is linked to the file picked" },
+    { "ok": true, "label": "pre 3.4 the file linked is on top of the list" },
+    { "ok": true, "label": "049 AC-4 Esc: the window is in front, no dialog" },
+    { "ok": true, "label": "049 AC-4 Esc: tab 2 is not linked" },
+    { "ok": true, "label": "049 AC-3 take: the text of the first file is at the cursor" },
+    { "ok": true, "label": "049 AC-3 take: tab 2 is not linked" },
+    { "ok": true, "label": "pre 3.4 a file whose text was taken does not move up" },
+    { "ok": true, "label": "049 AC-3 one undo takes it out" },
+    { "ok": true, "label": "049 AC-3 button: tab 3 is linked to the second file" },
+    { "ok": true, "label": "049 AC-4 outside: no dialog" },
+    { "ok": true, "label": "049 AC-4 other file: the file dialog opened" },
+    { "ok": true, "label": "049 AC-4 outside and dialog cancel: tab 4 is not linked" },
+    { "ok": true, "label": "049 AC-4 other file: tab 4 is linked to the file from the dialog" },
+    { "ok": true, "label": "pre 3.4 the file from the dialog is on top" },
+    { "ok": true, "label": "049 AC-5 the unlinked file was the first choice" },
+    { "ok": true, "label": "049 AC-6 the list is the same after a restart" },
+    { "ok": true, "label": "049 AC-7 no files left: the file dialog opens at once" },
+    { "ok": true, "label": "049 AC-7 the missing files are forgotten" }
+  ]
+}

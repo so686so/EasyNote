@@ -1,0 +1,13 @@
+{
+  "scenario": "calc-undo",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 11,
+  "pass": 2,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "006 AC-2 the result went in" },
+    { "ok": true, "label": "006 AC-2 one Ctrl+Z takes it away" }
+  ]
+}

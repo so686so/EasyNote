@@ -1,0 +1,23 @@
+{
+  "scenario": "smart-paste",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 34,
+  "pass": 12,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "027 AC-1 table pasted, cursor below it" },
+    { "ok": true, "label": "027 AC-2 one undo gives the text as pasted" },
+    { "ok": true, "label": "027 AC-2 a second undo gives the empty tab" },
+    { "ok": true, "label": "027 AC-2 redo twice gives the table again" },
+    { "ok": true, "label": "027 AC-3 empty lines around the table; Tab moves between its cells" },
+    { "ok": true, "label": "027 AC-6 link made, cursor behind it" },
+    { "ok": true, "label": "027 AC-7 one undo gives the URL in place of the text" },
+    { "ok": true, "label": "027 AC-7 a second undo gives the text back" },
+    { "ok": true, "label": "027 AC-8 no selection: plain paste" },
+    { "ok": true, "label": "027 AC-10 code block: pasted as it is" },
+    { "ok": true, "label": "027 AC-11 locked tab unchanged" },
+    { "ok": true, "label": "027 AC-12 1,000 rows became a table" }
+  ]
+}

@@ -11,6 +11,14 @@ const press = (key: string, code: string, mods: Partial<ShortcutKey> = {}): Shor
 });
 
 describe("matchGlobalShortcut", () => {
+  it("maps Ctrl+\\ to the split and Ctrl+Alt+Left / Right to its halves (SPEC-012)", () => {
+    expect(matchGlobalShortcut(press("\\", "Backslash", { ctrlKey: true }))).toEqual({ type: "toggleSplit" });
+    expect(matchGlobalShortcut(press("\\", "Backslash", { ctrlKey: true, shiftKey: true }))).toBeNull();
+    expect(matchGlobalShortcut(press("ArrowLeft", "ArrowLeft", { ctrlKey: true, altKey: true }))).toEqual({ type: "paneFocus", side: "left" });
+    expect(matchGlobalShortcut(press("ArrowRight", "ArrowRight", { ctrlKey: true, altKey: true }))).toEqual({ type: "paneFocus", side: "right" });
+    expect(matchGlobalShortcut(press("ArrowLeft", "ArrowLeft", { altKey: true }))).toEqual({ type: "locationBack" });
+    expect(SHORTCUT_HINTS.ctrl.split).toBe("\\");
+  });
   it("maps Ctrl+Tab and Ctrl+Shift+Tab to next and previous tab", () => {
     expect(matchGlobalShortcut(press("Tab", "Tab", { ctrlKey: true }))).toEqual({ type: "nextTab" });
     expect(matchGlobalShortcut(press("Tab", "Tab", { ctrlKey: true, shiftKey: true }))).toEqual({

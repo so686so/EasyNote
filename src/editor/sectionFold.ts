@@ -168,6 +168,15 @@ export function withSavedFolds(state: EditorState, heads: readonly number[] | un
   return effects.length ? state.update({ effects }).state : state;
 }
 
+/** SPEC-012 3.7: what gives a state exactly these folds (the same tab shown in both halves). */
+export function savedFoldsSpec(state: EditorState, heads: readonly number[]): { effects: StateEffect<unknown>[] } {
+  const effects: StateEffect<unknown>[] = [];
+  foldedRanges(state).between(0, state.doc.length, (from, to) => void effects.push(unfoldEffect.of({ from, to })));
+  const { byHead } = sectionsOf(state.doc);
+  for (const head of heads) if (byHead.has(head)) effects.push(foldEffect.of(foldRange(state.doc, byHead.get(head)!)));
+  return { effects };
+}
+
 /** Most folds kept for one tab; more than any real text has. */
 const SAVED_LIMIT = 1000;
 

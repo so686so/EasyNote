@@ -29,7 +29,7 @@ export function sendDelay(length: number): number {
 }
 
 export interface PreviewOptions {
-  view: EditorView;
+  view: () => EditorView;
   width: number;
   side: PreviewSide;
   /** The side was chosen with the button (SPEC-001 3.2). */
@@ -78,14 +78,14 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
     window.clearTimeout(timer);
     timer = undefined;
     if (!open || !ready) return;
-    const state = view.state;
+    const state = view().state;
     const tab = options.tab();
     const message: DocMessage = {
       tab: tab.id,
       name: tab.name,
       text: state.doc.toString(),
       fontSize: options.fontSize(),
-      ...(({ line, atEnd }) => ({ topLine: line, atEnd }))(topLineOf(view)),
+      ...(({ line, atEnd }) => ({ topLine: line, atEnd }))(topLineOf(view())),
       cursorLine: state.doc.lineAt(state.selection.main.head).number - 1,
       follow,
     };
@@ -117,7 +117,7 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
       listen<ScrollMessage>(SCROLLED_EVENT, (event) => {
         if (!open) return;
         quietUntil = performance.now() + QUIET_MS;
-        scrollToLine(view, event.payload);
+        scrollToLine(view(), event.payload);
       }),
       listen(TOGGLE_EVENT, () => close()),
       listen(CLOSED_EVENT, () => setClosed()),
@@ -156,17 +156,19 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
 
   // The user scrolled the editor: the preview follows.
   let scrollQueued = false;
-  view.scrollDOM.addEventListener(
+  // Either half of a split window scrolls (SPEC-012): only the one in use counts.
+  document.addEventListener(
     "scroll",
-    () => {
+    (event) => {
+      if (event.target !== view().scrollDOM) return;
       if (!open || !ready || scrollQueued || performance.now() < quietUntil) return;
       scrollQueued = true;
       requestAnimationFrame(() => {
         scrollQueued = false;
-        if (open && ready) send(SCROLL_EVENT, topLineOf(view));
+        if (open && ready) send(SCROLL_EVENT, topLineOf(view()));
       });
     },
-    { passive: true },
+    { passive: true, capture: true },
   );
 
   return {
@@ -181,7 +183,7 @@ export function createPreviewController(options: PreviewOptions): PreviewControl
     textChanged() {
       if (!open || !ready) return;
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => sendDoc(true), sendDelay(view.state.doc.length));
+      timer = window.setTimeout(() => sendDoc(true), sendDelay(view().state.doc.length));
     },
     refresh() {
       sendDoc(false);

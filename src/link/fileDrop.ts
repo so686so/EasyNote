@@ -43,6 +43,8 @@ export interface FileDropOptions {
   state(): "open" | "locked" | "busy";
   /** Hands the dropped files to the Rust side. */
   send(files: FileList): void;
+  /** SPEC-012 3.10: the mouse with the file is there: the half under it becomes the one in use. */
+  aim?(x: number, y: number): void;
 }
 
 const hasFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes("Files");
@@ -70,6 +72,8 @@ export function watchFileDrops(options: FileDropOptions, target: Window = window
   listen("dragover", (event) => {
     // Without this the webview would open the file in place of the app.
     event.preventDefault();
+    options.aim?.(event.clientX, event.clientY);
+    if (shown) render();
     event.dataTransfer!.dropEffect = options.state() === "open" ? "copy" : "none";
   });
   listen("dragleave", (event) => {
@@ -80,6 +84,7 @@ export function watchFileDrops(options: FileDropOptions, target: Window = window
   listen("drop", (event) => {
     event.preventDefault();
     depth = 0;
+    options.aim?.(event.clientX, event.clientY);
     render();
     if (options.state() === "open" && event.dataTransfer!.files.length > 0) options.send(event.dataTransfer!.files);
   });

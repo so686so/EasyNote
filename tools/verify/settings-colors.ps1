@@ -33,12 +33,13 @@ function Is-Red($n, $name) { (Red-Count $n $name) -ge 8 }
 $heading = 1; $comment = 3
 $text = "# 제목 글자$LF``````python${LF}x = 1  # 주석 글자$LF``````$LF"
 
-# Opens the settings window; the first time on Markdown Syntax (SPEC-037: 보기, 입력, 탭, then
-# 색상's 공용(코드) and Markdown Syntax; ↓ skips the 색상 title). The colour field of 제목 is then
+# Opens the settings window; the first time on Markdown Syntax (SPEC-037 3.4: ↓ three times to
+# 색상, Tab to its first box, → to the box of Markdown Syntax, Enter). The keyboard is then on
+# the way back (색상 ›), and the colour field of 제목 is
 # three Tabs away (모두 기본값, colour button, field). Later the window opens where it was left.
 function Open-Colors([switch]$Fresh) {
   Send-Keys "{ESC}" 900
-  if ($Fresh) { for ($i = 0; $i -lt 4; $i++) { Send-Keys "{DOWN}" 300 }; Start-Sleep -Milliseconds 300 }
+  if ($Fresh) { for ($i = 0; $i -lt 3; $i++) { Send-Keys "{DOWN}" 300 }; Send-Keys "{TAB}" 300; Send-Keys "{RIGHT}" 300; Send-Keys "{ENTER}" 500; Start-Sleep -Milliseconds 300 }
 }
 # Through the clipboard: typing depends on the IME (Hangul mode turns ff into ㄹㄹ).
 function Type-Field($value) { [Windows.Forms.Clipboard]::SetText($value); Send-Keys "^a" 200; Send-Keys "^v" 600 }
@@ -85,9 +86,8 @@ Check "050 AC-6 the field went back to the last good colour: '$([Windows.Forms.C
 "--- AC-2 code colour, AC-5 기본값 ---"
 Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 500           # 기본값 of 제목
 Check "050 AC-5 기본값: heading not red" (-not (Is-Red $heading))
-# Back to the list (기본값 → field → button → 모두 기본값 → category), ↑ to 공용(코드).
-for ($i = 0; $i -lt 4; $i++) { Send-Keys "+{TAB}" 150 }
-Send-Keys "{UP}" 600
+# Back to the boxes of 색상 (Backspace, the keyboard is on a button), ← to 공용 코드 문법, Enter into it (SPEC-037 3.4).
+Send-Keys "{BS}" 500; Send-Keys "{LEFT}" 400; Send-Keys "{ENTER}" 600
 Full-Shot "c1-code-list.png"
 # 모두 기본값, then 키워드, 흐름 키워드, 문자열, 숫자 (3 stops each), then the colour button and field of 주석.
 for ($i = 0; $i -lt 15; $i++) { Send-Keys "{TAB}" 120 }
@@ -98,8 +98,8 @@ Send-Keys "^{ENTER}" 900
 Check "050 AC-3,5 saved: comment changed, heading back to default: '$(Colors)'" ((Colors) -eq "code-comment=#ff0000")
 
 "--- AC-5 모두 기본값 ---"
-Open-Colors                                               # opens on 공용(코드), where it was left
-Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 600            # 모두 기본값 of 공용(코드)
+Open-Colors                                               # opens on 공용 코드 문법, where it was left
+Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 600            # 모두 기본값 of 공용 코드 문법
 Check "050 AC-5 모두 기본값: comment not red" (-not (Is-Red $comment))
 Send-Keys "{ESC}" 900
 Check "050 AC-4 cancel: comment red again" (Is-Red $comment)

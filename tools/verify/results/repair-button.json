@@ -1,0 +1,24 @@
+{
+  "scenario": "repair-button",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 47,
+  "pass": 13,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "058 AC-1 no button on a tab of fine text (0 px)" },
+    { "ok": true, "label": "058 AC-2 the button is there after the paste (179 px)" },
+    { "ok": true, "label": "058 AC-2 repaired: the button is gone (0 px)" },
+    { "ok": true, "label": "058 AC-2 the text was repaired" },
+    { "ok": true, "label": "058 AC-2 Ctrl+Z: broken again, the button is back" },
+    { "ok": true, "label": "058 AC-3 tab 2 (broken): the button is there" },
+    { "ok": true, "label": "058 AC-3 tab 1 (repaired): no button" },
+    { "ok": true, "label": "058 AC-3 tab 2 again: the button is there" },
+    { "ok": true, "label": "058 AC-4 Alt+R on a fine tab changes nothing (the notice is in shot b4)" },
+    { "ok": true, "label": "058 AC-5 tab 3 (only a lost character): the button is there" },
+    { "ok": true, "label": "058 AC-5 nothing changes (the warning is in shot b5)" },
+    { "ok": true, "label": "058 AC-1 smart quotes, an accent and a dash in fine text (3.3): no button" },
+    { "ok": true, "label": "058 AC-6 typing is as fast with clue characters (avg 930 vs 933 ms)" }
+  ]
+}

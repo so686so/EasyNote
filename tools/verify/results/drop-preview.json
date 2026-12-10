@@ -1,0 +1,20 @@
+{
+  "scenario": "drop-preview",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 27,
+  "pass": 9,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "039 AC-12 the preview window is open" },
+    { "ok": true, "label": "039 AC-12 the drag ran" },
+    { "ok": true, "label": "039 AC-12 no question in the main window (0 changed sample pixels)" },
+    { "ok": true, "label": "039 AC-12 the preview still shows the tab, not the file (0 changed sample pixels)" },
+    { "ok": true, "label": "039 AC-12 the preview window is still open" },
+    { "ok": true, "label": "039 AC-12 tab 1 is unchanged" },
+    { "ok": true, "label": "039 AC-12 tab 1 is not linked" },
+    { "ok": true, "label": "039 AC-12 control: the same drag over the main window brings the question (3663 changed sample pixels)" },
+    { "ok": true, "label": "039 AC-12 control: Esc turned it down, tab 1 is not linked" }
+  ]
+}

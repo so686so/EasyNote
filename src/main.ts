@@ -3,6 +3,7 @@ import type { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEditor } from "./editor/editor";
 import { DEFAULT_FONT_SIZE, fontSizeLabel } from "./editor/fontSize";
@@ -71,6 +72,8 @@ import { createLinkButton } from "./shell/linkButton";
 import { createLockButton } from "./shell/lockButton";
 import { createModeButton } from "./shell/modeButton";
 import { createPinButton } from "./shell/pinButton";
+import { createPanes, createSplitButton } from "./shell/panes";
+import { DIVIDER, type SavedSplit, SPLIT_MIN } from "./tabs/splitState";
 import { type Inspected, pathClick, pathHovered } from "./shell/pathClick";
 import { showProtectedNotice } from "./shell/protectedNotice";
 import { charCount, formatCursor } from "./statusbar/cursorText";
@@ -257,12 +260,63 @@ async function start() {
   };
 
   const editorHost = document.getElementById("editor")!;
+  // SPEC-012: the text area is one half or two, with a line to drag between them.
+  const panes = createPanes(editorHost, {
+    ratio: restored.split?.ratio,
+    onRatio: () => {
+      placeFinder();
+      session?.markStateDirty();
+    },
+  });
+  const splitButton = createSplitButton(() => tabs?.toggleSplit());
+  // SPEC-012 3.11: a split kept by the session that the window had no room for at the start.
+  let keptSplit: SavedSplit | null = null;
+  const splitShown = () => tabs?.split()?.shown ?? false;
+  // SPEC-012 3.6: the find box sits at the top right of the half in use.
+  const placeFinder = () => {
+    const onLeft = splitShown() && tabs!.split()!.focus === "left";
+    if (onLeft) editorHost.style.setProperty("--find-right", `${panes.right.offsetWidth + DIVIDER + 8}px`);
+    else editorHost.style.removeProperty("--find-right");
+  };
+  // SPEC-012 3.11: a split window cannot be made narrower than its two halves.
+  const BASE_MIN = { width: 480, height: 320 };
+  // Setting the least size makes the window take its own size again, and that ends a maximized
+  // window (tao's set_min_inner_size). So it is set only when the value changes, and never
+  // while the window is maximized: it is set when the window is restored (its size changes then).
+  let minApplied = BASE_MIN.width;
+  const applyMinWidth = async () => {
+    if (!inTauri) return;
+    const wanted = () => {
+      const chrome = window.innerWidth - panes.width();
+      return panes.isSplit() ? Math.max(BASE_MIN.width, Math.ceil(chrome + SPLIT_MIN)) : BASE_MIN.width;
+    };
+    if (wanted() === minApplied) return;
+    const win = getCurrentWindow();
+    try {
+      if (await win.isMaximized()) return;
+      const width = wanted();
+      if (width === minApplied) return;
+      minApplied = width;
+      await win.setMinSize(new LogicalSize(width, BASE_MIN.height));
+    } catch (error) {
+      console.error("setMinSize failed", error);
+    }
+  };
+  /** Everything that follows the half in use, after it or the split changed. */
+  const syncPanes = () => {
+    const split = tabs?.split();
+    panes.setFocus(split?.shown && split.focus === "right" ? "right" : "left");
+    splitButton.set(!!split?.shown);
+    finder.attach(editor.view);
+    placeFinder();
+  };
   const finder = createFindPanel(editorHost, toaster);
   // SPEC-003: the status bar button that repairs text read with the wrong encoding.
   const repair = createRepairPanel(() => editor.view, toaster);
 
   const editor = createEditor({
-    parent: editorHost,
+    parent: panes.left,
+    onFocusView: (view) => tabs?.noteFocus(view),
     // SPEC-038 3.8: Ctrl+Z past the start of a tab that was linked over a memo.
     onUndoAtStart: () => {
       if (!tabs || !links) return false;
@@ -315,14 +369,17 @@ async function start() {
     customSyntax: restored.settings.customSyntax,
     onUpdate: (update) => {
       if (!tabs) return;
-      locations?.onUpdate(update);
-      if (update.docChanged || update.selectionSet) renderCursor(update.state);
-      if (update.docChanged) renderWeight();
+      // SPEC-012: either half of a split window. The bars and the preview follow the one in use.
+      const id = tabs.idOf(update.view);
+      const inUse = update.view === editor.view;
+      if (inUse) locations?.onUpdate(update);
+      if (inUse && (update.docChanged || update.selectionSet)) renderCursor(update.state);
+      if (inUse && update.docChanged) renderWeight();
       if (update.docChanged) {
-        tabs.refreshActivePreview();
+        tabs.refreshActivePreview(id);
         // SPEC-038 3.2: a linked tab is not saved by itself, only with Ctrl+S.
-        if (!tabs.link(tabs.activeId())) session?.markTabDirty(tabs.activeId() + 1);
-        preview?.textChanged();
+        if (!tabs.link(id)) session?.markTabDirty(id + 1);
+        if (inUse) preview?.textChanged();
         sidebar?.refresh();
       }
       // The cursor position is part of the saved state, and so are marked and pinned lines and
@@ -462,7 +519,38 @@ async function start() {
     onLinkChange: () => renderLink(),
     initialActive: restored.activeTab - 1,
     initialOrder: restored.order.map((id) => id - 1),
+    initialSplit: restored.split && { left: restored.split.left - 1, right: restored.split.right - 1, focus: restored.split.focus },
+    rightHost: () => panes.right,
+    onLayout: (on) => {
+      panes.setSplit(on);
+      if (on) keptSplit = null;
+      void applyMinWidth();
+    },
+    canSplit: () => {
+      if (panes.width() >= SPLIT_MIN) return true;
+      toaster.show("창이 좁아 화면을 나눌 수 없습니다", { warn: true, key: "split" });
+      return false;
+    },
+    dropSide: (x, y) => panes.sideAt(x, y),
+    onDragOver: (id, side) =>
+      panes.showDrop(side, side && tabs ? tabs.name(id) : ""),
+    // SPEC-012 3.6: the keyboard went to the other half: what follows the tab in use is drawn again.
+    onFocusSide: () => {
+      syncPanes();
+      palette?.close();
+      renderCursor(editor.view.state);
+      finder.refresh();
+      repair.close();
+      repair.refresh();
+      locations?.onSwitch();
+      lockButton.set(editor.isProtected());
+      renderLink();
+      preview?.refresh();
+      sidebar?.activeChanged();
+      session?.markStateDirty();
+    },
     onSwitch: (from) => {
+      syncPanes();
       palette?.close();
       popup?.close();
       picker?.close();
@@ -493,6 +581,14 @@ async function start() {
   });
   const activeTabs = tabs;
   lockButton.set(activeTabs.isActiveProtected());
+  // SPEC-012 3.11: no room for the split of the last run: the session keeps it for the next.
+  if (restored.split && !activeTabs.split()) keptSplit = restored.split;
+  syncPanes();
+  new ResizeObserver(() => {
+    panes.fit();
+    placeFinder();
+    void applyMinWidth();
+  }).observe(panes.root);
 
   renderLink = () => {
     const id = activeTabs.activeId();
@@ -625,7 +721,7 @@ async function start() {
       return;
     }
     const open = async () => {
-      palette ??= (await import("./palette/palette")).createPalette(editorHost, editor.view, systemActions);
+      palette ??= (await import("./palette/palette")).createPalette(editorHost, () => editor.view, systemActions);
       if (system || !editor.view.state.readOnly) palette.toggle(system ? "> " : "");
     };
     // An unfinished 한글 composition is committed first (dropping focus does that).
@@ -639,9 +735,10 @@ async function start() {
 
   // SPEC-032 3.1: a result of the search goes to its tab and selects the text found.
   const goToResult = (tab: number, from: number, to: number) => {
-    const view = editor.view;
     const move = () => {
-      activeTabs.select(tab);
+      // SPEC-012 3.10: on a half of the split window: there. Otherwise the tab bar goes to it.
+      if (!activeTabs.focusTab(tab)) activeTabs.select(tab);
+      const view = editor.view;
       const length = view.state.doc.length;
       const anchor = Math.min(from, length);
       view.dispatch({
@@ -654,7 +751,7 @@ async function start() {
       // One entry in the location history: Alt+Left returns to where the jump started.
       if (locations) locations.during(move);
       else move();
-      view.focus();
+      editor.view.focus();
     };
     // An unfinished 한글 composition is committed first (dropping focus does that).
     if (editor.view.composing) {
@@ -666,10 +763,18 @@ async function start() {
   };
   let sidebarLoading: Promise<SearchSidebar> | undefined;
   const toggleSearch = async () => {
+    // SPEC-012 3.11: the sidebar would leave the two halves too little room.
+    if (splitShown() && !sidebar?.isOpen()) {
+      const width = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width")) || 0;
+      if (panes.width() - width < SPLIT_MIN) {
+        toaster.show("창이 좁아 화면을 나눌 수 없습니다", { warn: true, key: "split" });
+        return;
+      }
+    }
     sidebarLoading ??= import("./search/sidebar").then(({ createSearchSidebar }) =>
       createSearchSidebar({
         editorHost,
-        view: editor.view,
+        view: () => editor.view,
         order: () => activeTabs.order(),
         activeTab: () => activeTabs.activeId(),
         name: (id) => activeTabs.name(id),
@@ -683,7 +788,7 @@ async function start() {
 
   if (inTauri) {
     preview = createPreviewController({
-      view: editor.view,
+      view: () => editor.view,
       width: restored.settings.preview.width,
       side: restored.settings.preview.side,
       pinned: restored.settings.preview.pinned,
@@ -707,10 +812,13 @@ async function start() {
 
   // SPEC-033: Alt+Left / Alt+Right through the places the cursor has been.
   locations = createLocationNav({
-    view: editor.view,
+    view: () => editor.view,
     toaster,
     activeTab: () => activeTabs.activeId(),
-    selectTab: (id) => activeTabs.select(id),
+    // SPEC-012 3.10: a tab on a half of the split window is gone to there.
+    selectTab: (id) => {
+      if (!activeTabs.focusTab(id)) activeTabs.select(id);
+    },
   });
   const activeLocations = locations;
 
@@ -740,7 +848,7 @@ async function start() {
     }
   };
   const pinButton = createPinButton(() => void toggleAlwaysOnTop());
-  document.getElementById("tabbar")!.append(pinButton.element);
+  document.getElementById("tabbar")!.append(splitButton.element, pinButton.element);
 
   // SPEC-025 3.6: while the settings window shows values not yet confirmed, the session keeps
   // the ones from before it opened.
@@ -749,8 +857,13 @@ async function start() {
     const look = settingsBase ?? lookNow();
     return {
     version: SESSION_VERSION,
-    activeTab: activeTabs.activeId() + 1,
+    // SPEC-012 3.1: the tab of the tab bar, which is the left half of a split window.
+    activeTab: activeTabs.barId() + 1,
     order: activeTabs.order().map((id) => id + 1),
+    split: ((split) =>
+      split ? { left: split.left + 1, right: split.right + 1, ratio: panes.ratio(), focus: split.focus } : keptSplit)(
+      activeTabs.split(),
+    ),
     tabs: activeTabs.snapshot().map((tab, index) => ({
       id: index + 1,
       name: tab.customName,
@@ -1019,9 +1132,14 @@ async function start() {
   });
 
   // Scrolling changes the saved scroll position.
-  editor.view.scrollDOM.addEventListener("scroll", () => activeSession?.markStateDirty(), {
-    passive: true,
-  });
+  // (Either half of a split window, SPEC-012: scroll events do not bubble, so they are caught on the way down.)
+  editorHost.addEventListener(
+    "scroll",
+    (e) => {
+      if (e.target instanceof Element && e.target.classList.contains("cm-scroller")) activeSession?.markStateDirty();
+    },
+    { passive: true, capture: true },
+  );
 
   // SPEC-025 3.3: what was up when an Esc started, before anything closed on it.
   let escapeCalm = false;
@@ -1106,6 +1224,12 @@ async function start() {
           break;
         case "searchTabs":
           void toggleSearch();
+          break;
+        case "toggleSplit":
+          activeTabs.toggleSplit();
+          break;
+        case "paneFocus":
+          activeTabs.focusSide(shortcut.side);
           break;
         case "nextTab":
           activeTabs.step(1, true);
@@ -1355,6 +1479,19 @@ async function start() {
           ],
           ...middle(pinButton.element),
         },
+        {
+          chips: [
+            {
+              key: keys.split,
+              help: chipHelp(
+                splitShown() ? "분할 끄기" : "화면 분할",
+                splitShown() ? ["왼쪽 화면의 탭만 남깁니다."] : ["지금 탭을 오른쪽에 하나 더 띄웁니다.", "다시 하면 꺼집니다."],
+                [`\`Ctrl+${keys.split}\`를 누르거나 버튼을 누릅니다.`],
+              ),
+            },
+          ],
+          ...middle(splitButton.element),
+        },
       );
       hints.push({
         chips: [
@@ -1448,8 +1585,8 @@ async function start() {
         },
       ];
     }
-    // Ctrl+Alt: cursors added above and below (SPEC-047), and the place kept for moving between
-    // the tabs of a split window (SPEC-012), which stays dim until that exists.
+    // Ctrl+Alt: cursors added above and below (SPEC-047), and the keyboard to the other half of
+    // a split window (SPEC-012 3.6), dim while the window is not split.
     const keys = SHORTCUT_HINTS.ctrlAlt;
     return besideCursor(
       [
@@ -1461,15 +1598,21 @@ async function start() {
         {
           key: keys.paneTabs,
           label: "분할 탭 이동",
-          dim: true,
-          help: chipHelp("분할 탭 이동", ["화면을 나눴을 때 나눈 쪽의 탭 사이를 오갑니다."], [], "아직 없는 기능입니다."),
+          dim: !splitShown(),
+          help: chipHelp(
+            "분할 탭 이동",
+            ["나눈 화면의 다른 쪽으로 키보드를 옮깁니다."],
+            ["`Ctrl+Alt+←` 또는 `Ctrl+Alt+→`를 누릅니다."],
+            !splitShown() && "화면을 나눴을 때만 쓸 수 있습니다.",
+            true,
+          ),
+          run: () => activeTabs.focusSide(activeTabs.split()?.focus === "left" ? "right" : "left"),
         },
       ],
       230,
     );
   };
-  // SPEC-044: the ring of actions around the mouse comes and goes with the Ctrl hints. The
-  // split slice has no action until SPEC-012.
+  // SPEC-044: the ring of actions around the mouse comes and goes with the Ctrl hints.
   const hintsBlocked = () =>
     !!popup?.isOpen() || !!picker?.isOpen() || !!palette?.isOpen() || finder.isOpen() || repair.isOpen() || !!about?.isOpen() || !!help?.isOpen() || !!settings?.isOpen() || activeTabs.isRenaming();
   const helpCard = createHelpCard(editorHost);
@@ -1479,6 +1622,11 @@ async function start() {
     state: () =>
       popup?.isOpen() || activeLinks.busy() ? "busy" : activeTabs.isActiveProtected() ? "locked" : "open",
     send: sendToHost,
+    // SPEC-012 3.10: the half the file is held over is the one that takes it.
+    aim: (x, y) => {
+      const side = panes.isSplit() ? panes.sideAt(x, y) : null;
+      if (side) activeTabs.focusSide(side);
+    },
   });
   if (inTauri) {
     void listen<DroppedMessage>(DROPPED_EVENT, ({ payload }) => {
@@ -1543,6 +1691,15 @@ async function start() {
               toaster.show("맨 아래로 이동했습니다", { key: "radial" });
             },
           },
+          // SPEC-012 3.2: the same as the split button.
+          split: {
+            title: () => (splitShown() ? "분할 끄기" : "화면 분할"),
+            detail: () =>
+              splitShown()
+                ? ["왼쪽 화면의 탭만 남깁니다."]
+                : ["지금 탭을 오른쪽에 하나 더 띄웁니다.", "같은 글의 두 곳을 나란히 봅니다."],
+            run: () => activeTabs.toggleSplit(),
+          },
           preview: {
             title: () => (preview?.isOpen() ? "미리보기 닫기" : "미리보기 열기"),
             detail: () =>
@@ -1584,6 +1741,17 @@ async function start() {
                 title: "미리보기 열기",
                 lines: ["마크다운 미리보기 창을 이 창 옆에 엽니다."],
                 how: press("Ctrl+'"),
+              },
+      },
+      {
+        element: splitButton.element,
+        help: () =>
+          splitShown()
+            ? { title: "분할 끄기", lines: ["왼쪽 화면의 탭만 남깁니다."], how: press("Ctrl+\\") }
+            : {
+                title: "화면 분할",
+                lines: ["지금 탭을 오른쪽에 하나 더 띄웁니다.", "탭을 본문에 끌어다 놓으면 그 탭을 옆에 띄웁니다."],
+                how: press("Ctrl+\\"),
               },
       },
       {

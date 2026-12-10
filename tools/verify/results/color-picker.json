@@ -1,0 +1,17 @@
+{
+  "scenario": "color-picker",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 27,
+  "pass": 6,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "050 AC-2 the colour button opens a colour picker (9100 changed sample pixels)" },
+    { "ok": true, "label": "050 AC-2 a colour picked in the picker shows in the text behind at once (448 changed pixels)" },
+    { "ok": true, "label": "050 AC-2 the picker is closed (171 changed sample pixels left)" },
+    { "ok": true, "label": "050 AC-2 the field shows the picked colour: '#569cd6' -> '#1b3041'" },
+    { "ok": true, "label": "050 AC-2 the text keeps the picked colour (0 pixels differ from right after the pick)" },
+    { "ok": true, "label": "050 AC-4 Esc puts the colour back (0 pixels differ from before)" }
+  ]
+}

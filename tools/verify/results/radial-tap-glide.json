@@ -1,0 +1,19 @@
+{
+  "scenario": "radial-tap-glide",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 41,
+  "pass": 8,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "pre 044 3.3 control: Ctrl held 0.7 s brings the ring (4266 px)" },
+    { "ok": true, "label": "pre 044 3.3 a Ctrl tap with a suggestion shown brings no ring (0 px)" },
+    { "ok": true, "label": "017 AC-16 (044 3.3) the tap went to the next candidate (easyNote, then earnest)" },
+    { "ok": true, "label": "044 AC-11 control: with animations the view glides (moves 10 > 1)" },
+    { "ok": true, "label": "044 AC-11 control: with animations it ends at the top" },
+    { "ok": true, "label": "pre animation effects are off (0)" },
+    { "ok": true, "label": "044 AC-11 animations off: the view jumps (moves 1 <= 1)" },
+    { "ok": true, "label": "044 AC-11 animations off: it stands at the top at once" }
+  ]
+}

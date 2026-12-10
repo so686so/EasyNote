@@ -1,0 +1,14 @@
+{
+  "scenario": "table-note",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 14,
+  "pass": 3,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "008 AC-19 two cursors: the note is gone (4686 px differ)" },
+    { "ok": true, "label": "008 AC-19 back to one cursor: the note is shown again (4948 px differ)" },
+    { "ok": true, "label": "008 AC-19 no note while a word is suggested, the note after Esc (2672 px differ)" }
+  ]
+}

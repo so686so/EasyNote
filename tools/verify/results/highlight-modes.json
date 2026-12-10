@@ -1,0 +1,13 @@
+{
+  "scenario": "highlight-modes",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 15,
+  "pass": 2,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "004 AC-6 mode saved asoff: off" },
+    { "ok": true, "label": "004 AC-6 mode saved asmarkdown: markdown" }
+  ]
+}

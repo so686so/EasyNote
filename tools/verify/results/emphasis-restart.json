@@ -1,0 +1,14 @@
+{
+  "scenario": "emphasis-restart",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 27,
+  "pass": 3,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "pre before the restart the button is on (only **apple** replaced)" },
+    { "ok": true, "label": "pre undone before the restart" },
+    { "ok": true, "label": "036 AC-10 after the restart the button is off (every apple replaced)" }
+  ]
+}

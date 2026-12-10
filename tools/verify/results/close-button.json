@@ -1,0 +1,15 @@
+{
+  "scenario": "close-button",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 28,
+  "pass": 4,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "038 AC-25 linked tabs, always on top, another program in front: one press closes (app in front before the press: False)" },
+    { "ok": true, "label": "038 AC-25 the same again (app in front before the press: False)" },
+    { "ok": true, "label": "038 AC-25 linked tabs, the app in front: one press closes (app in front before the press: True)" },
+    { "ok": true, "label": "038 AC-25 no linked tabs, another program in front: one press closes (app in front before the press: False)" }
+  ]
+}

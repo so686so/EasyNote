@@ -226,15 +226,14 @@ Send-Keys "{ESC}" 500
 Send-Keys "%l" 600
 
 # AC-9: 도움말 열기 closes the window and opens the help.
-# 보기 → 입력 → 탭 → 공용(코드) → Markdown Syntax → Custom Syntax (SPEC-037; ↓ skips the 색상
-# title) → 도움말 열기.
-Send-Keys "{ESC}" 900; for ($i = 0; $i -lt 6; $i++) { Send-Keys "{DOWN}" 400 }; Send-Keys "{ENTER}" 900; Full-Shot "s8-help.png"
+# 보기 → 입력 → 탭 → 색상 → 도움말 열기 (SPEC-037 3.4: the list has one 색상).
+Send-Keys "{ESC}" 900; for ($i = 0; $i -lt 4; $i++) { Send-Keys "{DOWN}" 400 }; Send-Keys "{ENTER}" 900; Full-Shot "s8-help.png"
 Send-Keys "z" 300; Send-Keys "{F1}" 600; Send-Keys "o" 300
 Expect "025 AC-9 the help came up instead (z did not arrive)" (Saved 3) "EasyNote`nabc`nEadefghi`nEaklmo"
 
 # AC-4, AC-10: closed and opened again, the values stay (Segoe UI chosen once more first).
-# AC-9 left the window at Custom Syntax (↓ goes through the categories): ↑ ×5 back to 보기 first (업데이트 is the last one now, under 도움말 열기: SPEC-063).
-Send-Keys "{ESC}" 900; for ($i = 0; $i -lt 5; $i++) { Send-Keys "{UP}" 300 }; Start-Sleep -Milliseconds 200; Send-Keys "{TAB}" 300; Send-Keys "Segoe UI" 1200; Send-Keys "^{ENTER}" 600
+# AC-9 left the window at 색상 (↓ goes through the categories; 도움말 열기 is no category): ↑ ×3 back to 보기 first.
+Send-Keys "{ESC}" 900; for ($i = 0; $i -lt 3; $i++) { Send-Keys "{UP}" 300 }; Start-Sleep -Milliseconds 200; Send-Keys "{TAB}" 300; Send-Keys "Segoe UI" 1200; Send-Keys "^{ENTER}" 600
 Check "025 AC-4 Segoe UI saved before the restart" ((Session).settings.fontFamily -eq "Segoe UI")
 $seg = Grab $text
 Check "025 AC-4 the text is not in the default font before the restart" (-not (Same $t0 $seg))

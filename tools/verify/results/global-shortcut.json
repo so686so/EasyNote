@@ -1,0 +1,32 @@
+{
+  "scenario": "global-shortcut",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 25,
+  "pass": 21,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "028 AC-4 no warning toast when the key is free" },
+    { "ok": true, "label": "pre the other window has the keyboard" },
+    { "ok": true, "label": "028 AC-2 behind another window: in front again" },
+    { "ok": true, "label": "028 AC-2 not minimized" },
+    { "ok": true, "label": "028 AC-2 typed text went to the cursor" },
+    { "ok": true, "label": "pre the other window has the keyboard again" },
+    { "ok": true, "label": "pre brought again" },
+    { "ok": true, "label": "028 AC-3 in front with the keyboard: minimized" },
+    { "ok": true, "label": "028 AC-3 the window used before has the keyboard" },
+    { "ok": true, "label": "028 AC-1 minimized: back and not minimized" },
+    { "ok": true, "label": "028 AC-1 in front" },
+    { "ok": true, "label": "028 AC-1 typed text went to the cursor" },
+    { "ok": true, "label": "pre the preview is open" },
+    { "ok": true, "label": "028 AC-3 minimized with the preview open" },
+    { "ok": true, "label": "028 AC-3 the preview went away with it" },
+    { "ok": true, "label": "028 AC-3 the preview came back with it" },
+    { "ok": true, "label": "028 AC-5 held down from the front: minimized once (not back again)" },
+    { "ok": true, "label": "028 AC-5 held down again: back once (not minimized again)" },
+    { "ok": true, "label": "pre the scenario holds Win+Shift+N" },
+    { "ok": true, "label": "028 AC-4 the key is taken: an orange toast" },
+    { "ok": true, "label": "028 AC-4 the app works as usual" }
+  ]
+}

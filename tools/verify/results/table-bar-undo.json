@@ -1,0 +1,13 @@
+{
+  "scenario": "table-bar-undo",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 10,
+  "pass": 2,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "008 AC-20 | in the header added a column" },
+    { "ok": true, "label": "008 AC-20 one Ctrl+Z: back to the table as it was" }
+  ]
+}

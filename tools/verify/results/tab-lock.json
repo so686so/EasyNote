@@ -1,0 +1,17 @@
+{
+  "scenario": "tab-lock",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 20,
+  "pass": 6,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "031 AC-1 button: tab 1 is locked (session)" },
+    { "ok": true, "label": "031 AC-1 button: the lock button is lit" },
+    { "ok": true, "label": "031 AC-1 button: a toast" },
+    { "ok": true, "label": "031 AC-1 locked: typing does not go in" },
+    { "ok": true, "label": "031 AC-1 button again: unlocked (session)" },
+    { "ok": true, "label": "031 AC-1 unlocked: typing goes in" }
+  ]
+}

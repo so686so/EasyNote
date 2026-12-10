@@ -71,16 +71,23 @@ export interface SettingsPanel {
   isOpen(): boolean;
 }
 
-type Category = "view" | "input" | "tab" | "update" | "code" | "markdown" | "custom";
-/** SPEC-037 3.4 1: the colour categories sit under a 색상 title that cannot be chosen. */
-const CATEGORIES: { id: Category; name: string; sub?: boolean }[] = [
+type Category = "view" | "input" | "tab" | "update" | "colors" | "code" | "markdown" | "custom";
+/**
+ * SPEC-037 3.4 1: the list has one 색상. Its page shows a box for each of the three colour
+ * categories (`sub`), and a box opens that category. `about` is the line in the box.
+ */
+const CATEGORIES: { id: Category; name: string; sub?: boolean; about?: string }[] = [
   { id: "view", name: "보기" },
   { id: "input", name: "입력" },
   { id: "tab", name: "탭" },
-  { id: "code", name: "공용(코드)", sub: true },
-  { id: "markdown", name: "Markdown Syntax", sub: true },
-  { id: "custom", name: "Custom Syntax", sub: true },
+  { id: "colors", name: "색상" },
+  { id: "code", name: "공용 코드 문법", sub: true, about: "코드 블록 내부 색상" },
+  { id: "markdown", name: "Markdown Syntax", sub: true, about: "제목, 굵게, 링크, 인용, 목록" },
+  { id: "custom", name: "Custom Syntax", sub: true, about: "직접 정하는 규칙과 색" },
 ];
+const isSub = (id: Category) => CATEGORIES.some((c) => c.id === id && c.sub);
+/** The line of the list that is lit for a category: 색상 for its three pages. */
+const navOf = (id: Category): Category => (isSub(id) ? "colors" : id);
 
 const NOT_MONO = "고정폭 글꼴이 아님: 표 정렬과 위아래 줄 커서가 어긋남";
 
@@ -405,7 +412,7 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
     return { line, paint };
   };
 
-  /** SPEC-037 3.4 2: 공용(코드) and Markdown Syntax are short lists, shown without areas. */
+  /** SPEC-037 3.4 2: 공용 코드 문법 and Markdown Syntax are short lists, shown without areas. */
   const colorsPane = (pane: HTMLElement, group: ColorGroup) => {
     const entries = COLORS.filter((color) => color.group === group);
     const rows = entries.map(colorRow);
@@ -640,12 +647,11 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
 
     const nav = el("nav", "st-nav");
     const pane = el("div", "st-pane");
-    const navButtons = CATEGORIES.map(({ id, name, sub }) => {
-      const node = button(sub ? "st-cat st-subcat" : "st-cat", name, () => choose(id));
+    const navButtons = CATEGORIES.filter((c) => !c.sub).map(({ id, name }) => {
+      const node = button("st-cat", name, () => choose(id));
       node.dataset.category = id;
       return node;
     });
-    const colorsTitle = el("div", "st-cat-title", "색상");
     const helpButton = button("st-cat st-help", "도움말 열기", () => {
       close(false);
       settings.openHelp();
@@ -653,21 +659,40 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
     // SPEC-063 3.5: 업데이트 comes last, under 도움말 열기.
     const updateNav = button("st-cat", "업데이트", () => choose("update"));
     updateNav.dataset.category = "update";
-    const firstSub = CATEGORIES.findIndex((c) => c.sub);
-    nav.append(...navButtons.slice(0, firstSub), colorsTitle, ...navButtons.slice(firstSub), helpButton, updateNav);
+    nav.append(...navButtons, helpButton, updateNav);
     const navStops = [...navButtons, helpButton, updateNav];
     navButtons.push(updateNav);
 
     function choose(id: Category, focus = false) {
+      const from = category;
       category = id;
+      const lit = navOf(id);
       for (const node of navButtons) {
-        const on = node.dataset.category === id;
+        const on = node.dataset.category === lit;
         node.classList.toggle("st-on", on);
         node.setAttribute("aria-current", String(on));
       }
-      pane.replaceChildren(el("div", "st-pane-title", id === "update" ? "업데이트" : CATEGORIES.find((c) => c.id === id)!.name));
+      const title = el("div", "st-pane-title", id === "update" ? "업데이트" : isSub(id) ? "" : CATEGORIES.find((c) => c.id === id)!.name);
+      if (isSub(id)) {
+        // SPEC-037 3.4 1: 색상 › the page. 색상 goes back to the boxes.
+        const back = button("st-crumb", "색상", () => choose("colors", true));
+        back.title = "색상으로 돌아가기 (Backspace)";
+        title.append(back, el("span", "st-crumb-sep", "›"), el("span", "", CATEGORIES.find((c) => c.id === id)!.name));
+      }
+      pane.replaceChildren(title);
+      // The page of 색상 is filled by its boxes.
+      pane.classList.toggle("st-pane-fill", id === "colors");
       fontSelect = fontWarn = sample = fontNote = undefined;
-      if (id === "view") viewPane(pane);
+      if (id === "colors") {
+        const boxes = el("div", "st-boxes");
+        for (const sub of CATEGORIES.filter((c) => c.sub)) {
+          const box = button("st-box", "", () => choose(sub.id, true));
+          box.dataset.page = sub.id;
+          box.append(el("span", "st-box-name", sub.name), el("span", "st-box-about", sub.about));
+          boxes.append(box);
+        }
+        pane.append(boxes);
+      } else if (id === "view") viewPane(pane);
       else if (id === "input") inputPane(pane);
       else if (id === "tab") tabPane(pane);
       else if (id === "update") {
@@ -680,8 +705,12 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
       else if (id === "custom") customPane(pane);
       else colorsPane(pane, id);
       // Only the chosen category is a Tab stop in the list; ↑/↓ move within it (3.3).
-      for (const node of navStops) node.tabIndex = node.dataset.category === id ? 0 : -1;
-      if (focus) navButtons.find((node) => node.dataset.category === id)?.focus();
+      for (const node of navStops) node.tabIndex = node.dataset.category === lit ? 0 : -1;
+      if (!focus) return;
+      // Into a page of 색상: the way back gets the keyboard. Back on the boxes: the box left.
+      if (isSub(id)) pane.querySelector<HTMLElement>(".st-crumb")?.focus();
+      else if (id === "colors" && from && isSub(from)) pane.querySelector<HTMLElement>(`.st-box[data-page="${from}"]`)?.focus();
+      else navButtons.find((node) => node.dataset.category === lit)?.focus();
     }
 
     const split = el("div", "st-split");
@@ -714,6 +743,16 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
         const next = navStops[(at + (event.key === "ArrowUp" ? -1 : 1) + navStops.length) % navStops.length];
         if (next.dataset.category) choose(next.dataset.category as Category, true);
         else next.focus();
+      } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && (document.activeElement as HTMLElement | null)?.classList.contains("st-box")) {
+        // SPEC-037 3.4 1: left and right between the boxes of 색상.
+        event.preventDefault();
+        const boxes = [...pane.querySelectorAll<HTMLElement>(".st-box")];
+        const at = boxes.indexOf(document.activeElement as HTMLElement);
+        boxes[(at + (event.key === "ArrowLeft" ? -1 : 1) + boxes.length) % boxes.length].focus();
+      } else if (event.key === "Backspace" && isSub(category) && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement)) {
+        // Back to the boxes, except where Backspace deletes what is typed.
+        event.preventDefault();
+        choose("colors", true);
       } else if (event.key === "Tab") {
         // The focus stays inside: the category, then the items, then back (3.3).
         const stops = [

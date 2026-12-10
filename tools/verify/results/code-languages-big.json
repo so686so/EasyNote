@@ -1,0 +1,17 @@
+{
+  "scenario": "code-languages-big",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 38,
+  "pass": 6,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "034 AC-9 typed outside at the top" },
+    { "ok": true, "label": "034 AC-9 typed inside the python block at the top" },
+    { "ok": true, "label": "034 AC-9 typed outside at the end" },
+    { "ok": true, "label": "034 AC-9 typed inside the javascript block at the end" },
+    { "ok": true, "label": "pre the markdown pass was undone (each text once)" },
+    { "ok": true, "label": "pre last pass in Custom Syntax: custom" }
+  ]
+}

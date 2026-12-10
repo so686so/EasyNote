@@ -304,6 +304,13 @@ export function withSavedLines(state: EditorState, saved: Partial<SavedLines> | 
   return effects.length ? state.update({ effects }).state : state;
 }
 
+/** SPEC-012 3.7: what gives a state these marked and pinned lines (the same tab shown in both halves). */
+export function savedLinesSpec(state: EditorState, saved: SavedLines): TransactionSpec {
+  return {
+    effects: (["marks", "pins"] as const).map((kind) => setLines.of({ kind, starts: toStarts(state.doc, saved[kind]) })),
+  };
+}
+
 /** Start positions of the pinned lines, in order (for the band). */
 export const pinnedStarts = (state: EditorState): readonly number[] => startsOf(state, "pins");
 export const isLineIn = (state: EditorState, kind: LineKind, line: number): boolean =>

@@ -1,0 +1,25 @@
+{
+  "scenario": "search-all-tabs",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 83,
+  "pass": 14,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "032 AC-1 typing went to the search input, not into the text" },
+    { "ok": true, "label": "032 AC-4 Enter in the input: first result selected, focus in the text" },
+    { "ok": true, "label": "032 AC-3 result of tab 2 chosen with the keyboard: tab 2 is shown (2)" },
+    { "ok": true, "label": "032 AC-3 the text found is selected there" },
+    { "ok": true, "label": "032 AC-10 Alt+Left goes back to tab 1 (1)" },
+    { "ok": true, "label": "032 AC-3 row pressed: first match of line 3 selected, focus in the text" },
+    { "ok": true, "label": "032 AC-4 Up from the first row is the input again (query 'apple here')" },
+    { "ok": true, "label": "032 AC-5 Aa on: only 'Apple' is found" },
+    { "ok": true, "label": "032 AC-6 a line typed with the sidebar open is the third row of tab 1 now" },
+    { "ok": true, "label": "032 AC-7 Ctrl+Shift+F in the input closes it; the focus is in the text" },
+    { "ok": true, "label": "032 AC-7 Esc closes it; the focus is in the text" },
+    { "ok": true, "label": "032 AC-7 the close button closes it; the focus is in the text" },
+    { "ok": true, "label": "032 AC-11 result in a locked tab: tab 2 is shown (2)" },
+    { "ok": true, "label": "032 AC-11 the locked tab is not changed" }
+  ]
+}

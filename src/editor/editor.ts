@@ -1,7 +1,7 @@
-import { history } from "@codemirror/commands";
+import { history, redo, undo, undoDepth } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, type Extension, Prec, Transaction } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -21,7 +21,8 @@ import { clampFontSize, DEFAULT_FONT_SIZE } from "./fontSize";
 import { DEFAULT_HIGHLIGHT_MODE, type HighlightMode } from "./highlightMode";
 import { buildKeymap } from "./keymap";
 import { pasteLineBreaks } from "./lineBreaks";
-import { gutterContextMenu, gutterMouseDown } from "./lineMarks";
+import { gutterContextMenu, gutterMouseDown, savedLines, savedLinesSpec } from "./lineMarks";
+import { savedFolds, savedFoldsSpec } from "./sectionFold";
 import { startLineSelect } from "./lineSelect";
 import { markdownHighlighting, markdownLanguage } from "./markdownLanguage";
 import { typedWrap } from "./markdownWrap";
@@ -276,12 +277,32 @@ export interface EditorOptions {
   fontSize?: number;
   /** Ctrl+Z with nothing left to undo; true when it was taken (SPEC-038 3.8). */
   onUndoAtStart?: () => boolean;
+  /** SPEC-012 3.6: the keyboard went to the other view. */
+  onFocusView?: (view: EditorView) => void;
   /** Extensions owned by other modules (for example the find highlight, SPEC-015). */
   extensions?: Extension[];
 }
 
 export interface Editor {
-  view: EditorView;
+  /**
+   * The view that has the keyboard, or had it last (SPEC-012 3.6): the only one until the
+   * window is split, then the one of the half in use.
+   */
+  readonly view: EditorView;
+  /** The first view: the whole text area, or its left half. */
+  readonly primary: EditorView;
+  /** SPEC-012: the view of the right half. Made in `parent` the first time; null before that. */
+  secondary(parent?: HTMLElement): EditorView | null;
+  /** Makes a view the one in use. */
+  use(view: EditorView): void;
+  /**
+   * SPEC-012 3.7: both views show the same tab. A change in one is made in the other, the
+   * undo history is the one of the first view, and marked, pinned and folded lines and the
+   * lock stay the same in both.
+   */
+  setMirror(on: boolean): void;
+  /** Tab lock of the state in one view. */
+  protectView(view: EditorView, on: boolean): void;
   /** Current font size in px (SPEC-019). */
   fontSize(): number;
   /** Sets the font size (clamped to the allowed range). Returns false when nothing changed. */
@@ -330,18 +351,65 @@ export function createEditor(options: EditorOptions): Editor {
   const suggest = new Compartment();
   let suggestOn = { ...(options.suggestLanguages ?? DEFAULT_SUGGEST_LANGUAGES) };
 
-  const syncLineWrap = () => {
-    view.dispatch({ effects: lineWrap.reconfigure(wrapExtension()) });
+  // SPEC-012: the views. `current` is the one in use; `mirror` says both show the same tab.
+  let second: EditorView | null = null;
+  let mirror = false;
+  const views = (): EditorView[] => (second ? [primary, second] : [primary]);
+  /** Marks a change that only repeats what happened in the other view. */
+  const mirrored = Annotation.define<boolean>();
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  /** Makes the things of the tab (marked, pinned, folded lines, the lock) in `to` those of `from`. */
+  const level = (from: EditorView, to: EditorView) => {
+    const lines = savedLines(from.state);
+    if (!same(lines, savedLines(to.state))) to.dispatch({ ...savedLinesSpec(to.state, lines), annotations: mirrored.of(true) });
+    const folds = savedFolds(from.state);
+    if (!same(folds, savedFolds(to.state))) to.dispatch({ ...savedFoldsSpec(to.state, folds), annotations: mirrored.of(true) });
+    if (from.state.readOnly !== to.state.readOnly) {
+      to.dispatch({ effects: protection.reconfigure(EditorState.readOnly.of(from.state.readOnly)), annotations: mirrored.of(true) });
+    }
   };
+  const dispatchTransactions = (trs: readonly Transaction[], view: EditorView) => {
+    view.update(trs);
+    if (!mirror || !second) return;
+    const peer = view === primary ? second : primary;
+    let touched = false;
+    for (const tr of trs) {
+      if (tr.annotation(mirrored)) continue;
+      if (tr.docChanged || tr.effects.length) touched = true;
+      if (tr.changes.empty) continue;
+      const userEvent = tr.annotation(Transaction.userEvent);
+      peer.dispatch({
+        changes: tr.changes,
+        annotations: [
+          mirrored.of(true),
+          // The history is the first view's: what comes from it is not kept a second time.
+          ...(peer === primary ? [] : [Transaction.addToHistory.of(false)]),
+          ...(userEvent ? [Transaction.userEvent.of(userEvent)] : []),
+        ],
+      });
+    }
+    if (touched) level(view, peer);
+  };
+  /** Ctrl+Z and Ctrl+Y in the second view of a mirrored tab work on the history of the first. */
+  const historyOfFirst = (command: typeof undo) => (view: EditorView) => {
+    if (!mirror || view === primary) return false;
+    if (command === undo && undoDepth(primary.state) === 0 && options.onUndoAtStart?.()) return true;
+    command(primary);
+    return true;
+  };
+
   const syncSettings = () => {
-    view.dispatch({
-      effects: [
-        lineWrap.reconfigure(wrapExtension()),
-        highlight.reconfigure(highlightExtension()),
-        suggest.reconfigure(suggestLanguages.of(suggestOn)),
-      ],
-    });
+    for (const view of views()) {
+      view.dispatch({
+        effects: [
+          lineWrap.reconfigure(wrapExtension()),
+          highlight.reconfigure(highlightExtension()),
+          suggest.reconfigure(suggestLanguages.of(suggestOn)),
+        ],
+      });
+    }
   };
+  const syncLineWrap = syncSettings;
 
   const toggleLineWrap = () => {
     lineWrapEnabled = !lineWrapEnabled;
@@ -402,6 +470,21 @@ export function createEditor(options: EditorOptions): Editor {
       autocorrect: "off",
       autocapitalize: "off",
     }),
+    // SPEC-012 3.6: the view that takes the keyboard is the one in use.
+    EditorView.domEventHandlers({
+      focus: (_event, view) => {
+        if (current === view) return;
+        current = view;
+        options.onFocusView?.(view);
+      },
+    }),
+    Prec.high(
+      keymap.of([
+        { key: "Mod-z", run: historyOfFirst(undo), preventDefault: true },
+        { key: "Mod-y", run: historyOfFirst(redo), preventDefault: true },
+        { key: "Mod-Shift-z", run: historyOfFirst(redo), preventDefault: true },
+      ]),
+    ),
     keymap.of(
       buildKeymap({
         toggleLineWrap: () => {
@@ -425,7 +508,8 @@ export function createEditor(options: EditorOptions): Editor {
     return state.update({ selection: { anchor: Math.min(cursor, state.doc.length) } }).state;
   };
 
-  const view = new EditorView({ parent: options.parent, state: createState() });
+  const primary = new EditorView({ parent: options.parent, state: createState(), dispatchTransactions });
+  let current = primary;
 
   // SPEC-019: one size for all tabs, applied through the CSS variable the theme reads.
   let fontSize = clampFontSize(options.fontSize ?? DEFAULT_FONT_SIZE);
@@ -435,7 +519,23 @@ export function createEditor(options: EditorOptions): Editor {
   applyFontSize();
 
   return {
-    view,
+    get view() {
+      return current;
+    },
+    primary,
+    secondary(parent) {
+      if (!second && parent) second = new EditorView({ parent, state: createState(), dispatchTransactions });
+      return second;
+    },
+    use(view) {
+      current = view;
+    },
+    setMirror(on) {
+      mirror = on;
+    },
+    protectView(view, on) {
+      view.dispatch({ effects: protection.reconfigure(EditorState.readOnly.of(on)) });
+    },
     fontSize: () => fontSize,
     setFontSize(size) {
       const next = clampFontSize(size);
@@ -446,16 +546,18 @@ export function createEditor(options: EditorOptions): Editor {
       // Mounting the same state again makes it measure everything anew (the document,
       // selection and undo history live in the state and are kept); then restore the
       // scroll position and keep the cursor line on screen.
-      const scroll = view.scrollSnapshot();
-      view.setState(view.state);
-      view.dispatch({ effects: scroll });
-      view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head) });
+      for (const view of views()) {
+        const scroll = view.scrollSnapshot();
+        view.setState(view.state);
+        view.dispatch({ effects: scroll });
+        view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head) });
+      }
       return true;
     },
     createState,
-    isProtected: () => view.state.readOnly,
+    isProtected: () => current.state.readOnly,
     setProtected(on) {
-      view.dispatch({ effects: protection.reconfigure(EditorState.readOnly.of(on)) });
+      current.dispatch({ effects: protection.reconfigure(EditorState.readOnly.of(on)) });
     },
     protectState: (state, on) => state.update({ effects: protection.reconfigure(EditorState.readOnly.of(on)) }).state,
     isLineWrapEnabled: () => lineWrapEnabled,

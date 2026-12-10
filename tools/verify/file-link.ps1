@@ -59,7 +59,7 @@ function Expect($label, $actual, $expected) {
 }
 # The link button: bottom left of the 2x2 block (SPEC-043). The X of a tab: at the right end of the tab.
 function Click-Link { $c = Client; Click-At ($c.W - 61) ($c.H - 22 - 29) }
-function Click-X($position) { $c = Client; $w = ($c.W - 31) / 5; Click-At ($w * $position - 21) 16 }
+function Click-X($position) { $c = Client; $w = ($c.W - 62) / 5; Click-At ($w * $position - 21) 16 }
 # Answers the file dialog that is open (it has the keyboard, not the main window). SPEC-049:
 # once files were linked, the picker of recent files comes first; "다른 파일 선택하기" (Tab
 # from the list, then Enter) opens the dialog from it.

@@ -1,0 +1,28 @@
+{
+  "scenario": "help",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 44,
+  "pass": 17,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "013 AC-1 F1 opens, Esc closes, the text has the focus again" },
+    { "ok": true, "label": "013 AC-1 F1 closes" },
+    { "ok": true, "label": "013 AC-1 > help opens, the close button closes" },
+    { "ok": true, "label": "013 AC-1 > 도움말 opens, a press outside closes" },
+    { "ok": true, "label": "013 AC-2 단축키별 changes the tree" },
+    { "ok": true, "label": "013 AC-2 기능별 brings the first tree back" },
+    { "ok": true, "label": "013 AC-3 a group of level 2 shows its own cards" },
+    { "ok": true, "label": "013 AC-6 ← folds level 1" },
+    { "ok": true, "label": "013 AC-6 → unfolds it again" },
+    { "ok": true, "label": "013 AC-4 Enter opens the card" },
+    { "ok": true, "label": "013 AC-4 the cards above it did not move" },
+    { "ok": true, "label": "013 AC-4 Enter again closes it" },
+    { "ok": true, "label": "013 AC-4 a press: the cards above did not move" },
+    { "ok": true, "label": "013 AC-4 a press opens the card" },
+    { "ok": true, "label": "013 AC-4 a second press closes it" },
+    { "ok": true, "label": "013 AC-6 opens again by keys, at the same group and scroll" },
+    { "ok": true, "label": "013 AC-1 the text after the last close" }
+  ]
+}

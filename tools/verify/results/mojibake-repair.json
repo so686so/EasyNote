@@ -1,0 +1,20 @@
+{
+  "scenario": "mojibake-repair",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 40,
+  "pass": 9,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "003 AC-6 cancel and click outside change nothing" },
+    { "ok": true, "label": "003 AC-1,2,3 all seven places repaired, fine text untouched" },
+    { "ok": true, "label": "003 AC-7 one undo brings everything back" },
+    { "ok": true, "label": "003 AC-11 a second press changes nothing" },
+    { "ok": true, "label": "003 AC-8 only the selected line repaired" },
+    { "ok": true, "label": "003 AC-9 lost characters left alone" },
+    { "ok": true, "label": "003 AC-9 syllable with a lost byte kept, the rest repaired -> 안ë?•하 �" },
+    { "ok": true, "label": "003 AC-10 locked tab unchanged" },
+    { "ok": true, "label": "003 AC-13 big document: 1600 lines repaired, none left" }
+  ]
+}

@@ -3,8 +3,12 @@
 # 250 ms. The window is always on top, lets the mouse through, never takes the focus and is left
 # out of screen captures (so pixel checks and help pictures do not see it). It closes when the
 # state says quit, some seconds after it says finished, or when run.ps1 is gone.
+# The pause button (SPEC-059 3.5) is drawn on the same window, so the clicks of a scenario still go
+# through it. A click of the real mouse on it is caught by a low-level mouse hook (a scenario's
+# clicks are injected ones and are left alone): it writes <state>.pause, stops the scenario that
+# is running (run.ps1 then puts the notes back and waits), and the next click deletes the file.
 param([Parameter(Mandatory)][string]$State, [int]$Owner)
-Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing, System.Management -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,12 +16,20 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.IO;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 public class Board : Form {
   [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
   [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+  delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+  [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);
+  [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr hook);
+  [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string name);
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
 
   const int W = 320, GAP = 8, PAD = 12;
   static readonly Color KEY = Color.FromArgb(255, 0, 255);
@@ -26,6 +38,8 @@ public class Board : Form {
   static readonly Color BAD = Color.FromArgb(160, 36, 30);
   static readonly Color MUTED = Color.FromArgb(160, 166, 172);
   static readonly Color TEXT = Color.FromArgb(236, 236, 236);
+  static readonly Color BUTTON = Color.FromArgb(58, 62, 70);
+  static readonly Color PAUSED = Color.FromArgb(176, 98, 20);
 
   readonly string path;
   readonly int owner;
@@ -33,6 +47,12 @@ public class Board : Form {
   DateTime finishedAt = DateTime.MaxValue;
   readonly float k;
   readonly Font small, body, bold, big;
+  // the pause button
+  readonly string pausePath;
+  bool paused, swallowUp;
+  Rectangle button;
+  IntPtr hook = IntPtr.Zero;
+  HookProc hookProc;
 
   public static void Run(string path, int owner) {
     try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { }
@@ -42,6 +62,7 @@ public class Board : Form {
   Board(string path, int owner) {
     this.path = path;
     this.owner = owner;
+    pausePath = path + ".pause";
     FormBorderStyle = FormBorderStyle.None;
     ShowInTaskbar = false;
     TopMost = true;
@@ -56,12 +77,68 @@ public class Board : Form {
     bold = new Font("Malgun Gothic", 10.5f, FontStyle.Bold);
     big = new Font("Malgun Gothic", 15f, FontStyle.Bold);
     var area = Screen.PrimaryScreen.WorkingArea;
-    int w = Px(W), h = Px(460);
+    int w = Px(W), h = Px(580);
     Bounds = new Rectangle(area.Right - w - Px(12), area.Top + Px(12), w, h);
     var timer = new Timer { Interval = 250 };
     timer.Tick += (o, e) => Tick();
     timer.Start();
     Tick();
+    hookProc = OnMouse;
+    hook = SetWindowsHookEx(14, hookProc, GetModuleHandle(null), 0); // WH_MOUSE_LL
+  }
+
+  // Only a click of the real mouse on the button counts; it is not passed on to the window below.
+  IntPtr OnMouse(int code, IntPtr wParam, IntPtr lParam) {
+    if (code >= 0) {
+      int msg = wParam.ToInt32();
+      if (msg == 0x201 || msg == 0x202) {
+        bool real = (Marshal.ReadInt32(lParam, 12) & 1) == 0; // not LLMHF_INJECTED
+        if (msg == 0x201 && real && Get("finished") != "1") {
+          var at = new Point(Marshal.ReadInt32(lParam) - Left, Marshal.ReadInt32(lParam, 4) - Top);
+          if (button.Contains(at)) { swallowUp = true; BeginInvoke((Action)Toggle); return (IntPtr)1; }
+        }
+        if (msg == 0x202 && real && swallowUp) { swallowUp = false; return (IntPtr)1; }
+      }
+    }
+    return CallNextHookEx(hook, code, wParam, lParam);
+  }
+
+  // The scenario run.ps1 is running now: its PowerShell children, but for this board.
+  List<int> Scenarios() {
+    var list = new List<int>();
+    if (owner <= 0) return list;
+    int me = Process.GetCurrentProcess().Id;
+    try {
+      using (var q = new ManagementObjectSearcher("SELECT ProcessId FROM Win32_Process WHERE ParentProcessId=" + owner + " AND Name='powershell.exe'"))
+        foreach (ManagementObject o in q.Get()) { int id = Convert.ToInt32(o["ProcessId"]); if (id != me) list.Add(id); }
+    } catch { }
+    return list;
+  }
+
+  // Stops them with the app they started, and lets go of the keys and the button they may hold.
+  void Stop(List<int> ids) {
+    foreach (int id in ids) {
+      try {
+        var info = new ProcessStartInfo("taskkill", "/PID " + id + " /T /F") { CreateNoWindow = true, UseShellExecute = false };
+        using (var p = Process.Start(info)) p.WaitForExit(5000);
+      } catch { }
+    }
+    foreach (byte vk in new byte[] { 0x11, 0x12, 0x10, 0x5B }) keybd_event(vk, 0, 2, UIntPtr.Zero);
+    mouse_event(4, 0, 0, 0, UIntPtr.Zero); // left button up
+  }
+
+  // "1" in the file: a scenario was cut, run.ps1 runs it again from its start. "0": none was running.
+  void Pause() {
+    var ids = Scenarios();
+    try { File.WriteAllText(pausePath, ids.Count > 0 ? "1" : "0"); } catch { }
+    if (ids.Count > 0) Stop(ids);
+  }
+
+  void Toggle() {
+    if (Get("finished") == "1") return;
+    paused = !paused;
+    if (paused) Pause(); else { try { File.Delete(pausePath); } catch { } }
+    Invalidate();
   }
 
   int Px(float v) { return (int)Math.Round(v * k); }
@@ -99,6 +176,10 @@ public class Board : Form {
       if (next.ContainsKey("index")) s = next;
     } catch (FileNotFoundException) { Close(); return; } catch (IOException) { }
     if (Get("quit") == "1") { Close(); return; }
+    // The pause file deleted from outside (not by the button): going on, the button follows.
+    if (paused && !File.Exists(pausePath)) paused = false;
+    // Pressed between two scenarios and run.ps1 had already started the next one: stop that one too.
+    if (paused && Get("paused") != "1" && Get("finished") != "1" && Scenarios().Count > 0) Pause();
     if (Get("finished") == "1" && finishedAt == DateTime.MaxValue) finishedAt = DateTime.Now;
     if (DateTime.Now - finishedAt > TimeSpan.FromSeconds(10)) { Close(); return; }
     Invalidate();
@@ -106,6 +187,8 @@ public class Board : Form {
 
   protected override void OnFormClosed(FormClosedEventArgs e) {
     try { File.Delete(path); } catch { }
+    try { File.Delete(pausePath); } catch { }
+    if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook);
     base.OnFormClosed(e);
   }
 
@@ -170,6 +253,32 @@ public class Board : Form {
     long now = Now();
     bool finished = Get("finished") == "1";
 
+    // 0. the pause button (SPEC-059 3.5): the only part that takes a click, and only of the real mouse
+    if (finished) button = Rectangle.Empty;
+    else {
+      string name = paused ? "테스트 재개" : "일시 정지";
+      string note = "";
+      if (paused) {
+        note = Get("paused") != "1" ? "멈추는 중입니다. 메모를 되돌리고 있습니다."
+             : Get("blocked") == "1" ? "EasyNote를 닫으면 이어서 시작합니다."
+             : "조작해도 됩니다. 다시 누르면 이어 갑니다.\n" + Get("resume");
+      }
+      int nameH = TextH(g, name, bold, inner);
+      int h0 = Px(9) + nameH + Px(9) + (note != "" ? TextH(g, note, small, inner) + Px(8) : 0);
+      button = new Rectangle(0, y, w, h0);
+      Box(g, button, paused ? PAUSED : BUTTON);
+      int gx = pad + Px(2), gy = y + Px(9) + (nameH - Px(12)) / 2;
+      using (var b = new SolidBrush(Color.White)) {
+        if (paused) g.FillPolygon(b, new[] { new Point(gx, gy), new Point(gx + Px(11), gy + Px(6)), new Point(gx, gy + Px(12)) });
+        else { g.FillRectangle(b, gx, gy, Px(4), Px(12)); g.FillRectangle(b, gx + Px(7), gy, Px(4), Px(12)); }
+      }
+      Write(g, name, bold, Color.White, pad + Px(20), y + Px(9), inner - Px(20));
+      if (!paused) using (var f = new StringFormat { Alignment = StringAlignment.Far })
+        using (var b = new SolidBrush(MUTED)) g.DrawString("눌러서 조작권 가져오기", small, b, new RectangleF(pad, y + Px(11), inner, Px(30)), f);
+      if (note != "") Write(g, note, small, Color.White, pad, y + Px(9) + nameH + Px(7), inner);
+      y += h0 + gap;
+    }
+
     // 1. [index / total] title, then the estimate and the time so far
     string head = finished ? "끝" : string.Format("[{0} / {1}]", Get("index"), Get("total"));
     string title = finished ? string.Format("시나리오 {0}개", Get("total")) : Get("title");
@@ -179,6 +288,7 @@ public class Board : Form {
     Write(g, head + "  " + title, bold, TEXT, pad, ty, inner);
     ty += TextH(g, head + "  " + title, bold, inner) + Px(4);
     long est = Num("estimate") * 1000;
+    bool held = paused || Get("paused") == "1";
     long spent = finished ? 0 : now - Num("started");
     Write(g, "예상 소요", small, MUTED, pad, ty, inner);
     Write(g, "진행", small, MUTED, w - pad - Px(90), ty, Px(90));
@@ -186,7 +296,7 @@ public class Board : Form {
     Write(g, finished ? "-" : (est > 0 ? Clock(est) : "?"), big, TEXT, pad, ty, inner);
     using (var f = new StringFormat { Alignment = StringAlignment.Far })
     using (var b = new SolidBrush(est > 0 && spent > est * 3 / 2 ? Color.FromArgb(255, 170, 90) : TEXT))
-      g.DrawString(finished ? "-" : Clock(spent), big, b, new RectangleF(pad, ty, inner, Px(40)), f);
+      g.DrawString(finished ? "-" : held ? "정지" : Clock(spent), big, b, new RectangleF(pad, ty, inner, Px(40)), f);
     y += h1 + gap;
 
     // 2. what the scenario looks at and when it passes, with the inputs it takes

@@ -1,0 +1,19 @@
+{
+  "scenario": "path-popup",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 25,
+  "pass": 8,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "021 AC-5 RTSP: a popup (its kind name is in r7-rtsp-popup.png)" },
+    { "ok": true, "label": "021 AC-5 RTSP: the first choice copies the address" },
+    { "ok": true, "label": "021 AC-5 image address: a popup (its kind name is in r8-image-popup.png)" },
+    { "ok": true, "label": "021 AC-5 Esc closes the popup" },
+    { "ok": true, "label": "021 AC-4 C:\\My Files\\a.md not enclosed: no popup" },
+    { "ok": true, "label": "021 AC-4 the cursor went into it (C:\\My NFiles\\a.md)" },
+    { "ok": true, "label": "021 AC-4 www.naver.com: no popup" },
+    { "ok": true, "label": "021 AC-4 the cursor went into www.naver.com (www.naNver.com)" }
+  ]
+}

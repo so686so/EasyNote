@@ -8,7 +8,7 @@ export const FAR_LINES = 10;
 const FLASH_MS = 200;
 
 export interface LocationNavOptions {
-  view: EditorView;
+  view: () => EditorView;
   toaster: Toaster;
   activeTab: () => number;
   selectTab: (id: number) => void;
@@ -33,11 +33,11 @@ export function createLocationNav(options: LocationNavOptions): LocationNav {
   let navigating = false;
 
   const lineOf = (pos: number) =>
-    view.state.doc.lineAt(Math.min(Math.max(pos, 0), view.state.doc.length)).number;
+    view().state.doc.lineAt(Math.min(Math.max(pos, 0), view().state.doc.length)).number;
 
   const record = () => {
     if (navigating) return;
-    const here: Location = { tab: options.activeTab(), pos: view.state.selection.main.head };
+    const here: Location = { tab: options.activeTab(), pos: view().state.selection.main.head };
     const last = history.current();
     const far =
       !last || last.tab !== here.tab || Math.abs(lineOf(last.pos) - lineOf(here.pos)) >= FAR_LINES;
@@ -49,8 +49,8 @@ export function createLocationNav(options: LocationNavOptions): LocationNav {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // After the editor has scrolled and drawn the line.
     requestAnimationFrame(() => {
-      if (pos > view.state.doc.length) return;
-      const { node } = view.domAtPos(pos);
+      if (pos > view().state.doc.length) return;
+      const { node } = view().domAtPos(pos);
       const element = node instanceof HTMLElement ? node : node.parentElement;
       const line = element?.closest<HTMLElement>(".cm-line");
       if (!line) return;
@@ -66,7 +66,7 @@ export function createLocationNav(options: LocationNavOptions): LocationNav {
 
   const jump = (direction: 1 | -1) => {
     const hereTab = options.activeTab();
-    const hereLine = lineOf(view.state.selection.main.head);
+    const hereLine = lineOf(view().state.selection.main.head);
     // An entry on the line the cursor is already on would look like nothing happened.
     const samePlace = (l: Location) => l.tab === hereTab && lineOf(l.pos) === hereLine;
     const target = direction < 0 ? history.back(samePlace) : history.forward(samePlace);
@@ -79,12 +79,12 @@ export function createLocationNav(options: LocationNavOptions): LocationNav {
     navigating = true;
     try {
       if (target.tab !== hereTab) options.selectTab(target.tab);
-      const pos = Math.min(target.pos, view.state.doc.length);
-      view.dispatch({
+      const pos = Math.min(target.pos, view().state.doc.length);
+      view().dispatch({
         selection: { anchor: pos },
         effects: EditorView.scrollIntoView(pos, {
           y: "nearest",
-          yMargin: Math.floor(view.scrollDOM.clientHeight / 3),
+          yMargin: Math.floor(view().scrollDOM.clientHeight / 3),
         }),
         userEvent: "select",
       });
@@ -92,7 +92,7 @@ export function createLocationNav(options: LocationNavOptions): LocationNav {
     } finally {
       navigating = false;
     }
-    view.focus();
+    view().focus();
   };
 
   record();
@@ -117,8 +117,8 @@ export function createLocationNav(options: LocationNavOptions): LocationNav {
     },
     go(direction) {
       // An unfinished 한글 composition is committed first (dropping focus does that).
-      if (view.composing) {
-        view.contentDOM.blur();
+      if (view().composing) {
+        view().contentDOM.blur();
         setTimeout(() => jump(direction), 0);
       } else {
         jump(direction);

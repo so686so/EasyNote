@@ -21,6 +21,7 @@ import { type CustomSyntaxSettings, parseCustomSyntax } from "../editor/customSy
 import { parseFontFamily } from "../settings/settingsValues";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
+import { parseSavedSplit, type SavedSplit } from "../tabs/splitState";
 import { defaultUpdateState, parseUpdateState, type UpdateState } from "../update/updateState";
 
 export const SESSION_VERSION = 1;
@@ -77,6 +78,8 @@ export interface SessionState {
   activeTab: number;
   /** Tab ids from left to right (SPEC-018). */
   order: number[];
+  /** The split window (SPEC-012 3.9), or null. `activeTab` need not be its left tab. */
+  split: SavedSplit | null;
   tabs: TabState[];
   settings: Settings;
   /** Files linked lately, newest first, at most 10 (SPEC-049). */
@@ -90,6 +93,7 @@ export function defaultSessionState(): SessionState {
     version: SESSION_VERSION,
     activeTab: 1,
     order: Array.from({ length: TAB_COUNT }, (_, i) => i + 1),
+    split: null,
     tabs: Array.from({ length: TAB_COUNT }, (_, i) => ({
       id: i + 1,
       name: null,
@@ -152,6 +156,8 @@ export function parseSessionState(raw: unknown): SessionState {
     const zeroBased = raw.order.map((id) => (typeof id === "number" ? id - 1 : NaN));
     if (isValidOrder(zeroBased, TAB_COUNT)) state.order = raw.order as number[];
   }
+
+  state.split = parseSavedSplit(raw.split);
 
   if (isRecord(raw.settings)) {
     if (typeof raw.settings.lineWrap === "boolean") state.settings.lineWrap = raw.settings.lineWrap;

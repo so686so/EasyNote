@@ -7,6 +7,9 @@
 # - SPEC-059: shows the progress board (board.ps1) at the top right while it runs; -NoBoard leaves it out.
 #   What the board says about each scenario is in scenarios.json; the time each one took last is
 #   kept in .timings.json (not in git) and is the next estimate.
+#   The board has a pause button (SPEC-059 3.5): pressed with the real mouse it stops the scenario that is
+#   running; this script puts the notes back and waits, and starts that scenario again from its
+#   beginning when the button is pressed again (the help pictures: after the last one taken).
 # - SPEC-064: writes what every check said to results\<scenario>.json (in git: docs/VERIFICATION.md is made from it).
 param([string]$Scenario, [string]$Group, [string]$Spec, [string]$ShotDir = (Join-Path $env:TEMP "easynote-verify"), [switch]$NoBoard)
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
@@ -42,6 +45,7 @@ $timingFile = Join-Path $PSScriptRoot ".timings.json"
 $timings = @{}
 if (Test-Path $timingFile) { (Get-Content $timingFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $timings[$_.Name] = [int]$_.Value } }
 $stateFile = Join-Path $env:TEMP "easynote-verify-board-$PID.txt"
+$pauseFile = "$stateFile.pause"   # there while the pause button of the board is down
 $board = [ordered]@{ index = 0; total = $list.Count; suiteStarted = 0; pass = 0; fail = 0; prevResult = "" }
 function Now-Ms { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
 function Save-Board {
@@ -82,9 +86,30 @@ function Clock($ms) { $sec = [int][Math]::Floor($ms / 1000); "{0}:{1:00}" -f [Ma
 $board.suiteStarted = Now-Ms
 Save-Board
 if (-not $NoBoard) {
-  Start-Process powershell -WindowStyle Hidden -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $PSScriptRoot "board.ps1")`"", "-State", "`"$stateFile`"", "-Owner", $PID) | Out-Null
+  $boardProcess = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $PSScriptRoot "board.ps1")`"", "-State", "`"$stateFile`"", "-Owner", $PID) | Out-Null
 }
 
+# SPEC-059 3.5: waits while the pause button is down. The notes are back in place by now, so the
+# user can use the PC (and EasyNote); going on needs EasyNote closed again.
+function Wait-Resume($where, $said) {
+  if (-not (Test-Path $pauseFile)) { return }
+  $at = Now-Ms
+  $board.paused = 1; $board.blocked = 0; $board.resume = $where; Save-Board
+  "=== paused: $said"
+  while ($true) {
+    # The board gone (closed by hand): nothing can press the button again.
+    if ($boardProcess -and $boardProcess.HasExited) { Remove-Item $pauseFile -Force -ErrorAction SilentlyContinue }
+    if (-not (Test-Path $pauseFile)) {
+      if (-not (Get-Process easynote -ErrorAction SilentlyContinue)) { break }
+      if (-not $board.blocked) { $board.blocked = 1; Save-Board; "=== waiting: EasyNote is open - close it to go on" }
+    } elseif ($board.blocked) { $board.blocked = 0; Save-Board }
+    Start-Sleep -Milliseconds 300
+  }
+  $board.paused = 0; $board.blocked = 0; $board.resume = ""; Save-Board
+  "=== resumed after $(Clock ((Now-Ms) - $at))"
+  Start-Sleep -Milliseconds 1500   # time to take the hand off the mouse
+}
+$shotsDone = New-Object Collections.ArrayList   # help pictures taken before a pause
 $totalPass = 0; $totalFail = 0; $failed = New-Object Collections.ArrayList
 try {
   for ($n = 0; $n -lt $list.Count; $n++) {
@@ -97,6 +122,11 @@ try {
     $board.keyboard = if ($m -and -not $m.keyboard) { 0 } else { 1 }
     $board.mouse = if ($m -and -not $m.mouse) { 0 } else { 1 }
     $board.last = Last-Result $id
+    $board.pass = $totalPass; $board.fail = $totalFail
+    Save-Board
+    $where = "재개 지점: [$($n + 1) / $($list.Count)] $id" + $(if ($shotsDone.Count) { " (찍은 그림 $($shotsDone.Count)장 다음부터)" } else { " (처음부터 다시)" })
+    Wait-Resume $where "re-entry at [$($n + 1) / $($list.Count)] $id, $(if ($shotsDone.Count) { "after the $($shotsDone.Count) pictures taken" } else { "from its start" })"
+    $env:HELP_SHOTS_DONE = $shotsDone -join ","
     $board.estimate = if ($timings.ContainsKey($id)) { $timings[$id] } elseif ($m) { $m.estimate } else { 0 }
     $board.started = Now-Ms
     Save-Board
@@ -110,6 +140,7 @@ try {
       powershell -NoProfile -ExecutionPolicy Bypass -File $one -Exe $exe -ShotDir $ShotDir | ForEach-Object {
         $_
         if ($_ -match "^PASS (.*)$") { $pass++; [void]$checks.Add(@{ ok = $true; label = $Matches[1] }); $board.pass = $totalPass + $pass; Save-Board }
+        elseif ($_ -match "^([\w.\-]+): css \d+x\d+, file ") { [void]$shotsDone.Add($Matches[1]) }
         elseif ($_ -match "^FAIL (.*)$") { $fail++; [void]$checks.Add(@{ ok = $false; label = $Matches[1] }); [void]$failed.Add("$id | $($Matches[1])"); $board.fail = $totalFail + $fail; Save-Board }
       }
       $code = $LASTEXITCODE
@@ -119,11 +150,21 @@ try {
       if (Test-Path $keep) { Move-Item $keep $s }
       "notes folder restored: $((Get-ChildItem $s -ErrorAction SilentlyContinue).Count) files (before: $before)"
     }
+    # SPEC-059 3.5: cut by the pause button. Nothing of this run is kept: the same scenario is
+    # run again from its start (the wait is at the top of the loop).
+    if ((Test-Path $pauseFile) -and ((Get-Content $pauseFile -Raw -ErrorAction SilentlyContinue) -match "1")) {
+      "=== interrupted by the pause button: $id ($pass PASS, $fail FAIL so far are dropped)"
+      foreach ($f in @($failed | Where-Object { $_ -like "$id | *" })) { $failed.Remove($f) }
+      try { [IO.File]::WriteAllText($pauseFile, "0") } catch { }
+      $resumed = $true; $n--; continue
+    }
     $took = (Now-Ms) - $board.started
     $totalPass += $pass; $totalFail += $fail
     try { Save-Result $id $checks $pass $fail $took } catch { "result file not written: $_" }
     # A run of a few help pictures says nothing about the time of all of them.
-    if (-not ($id -eq "help-shots" -and $env:HELP_SHOTS)) { $timings[$id] = [int][Math]::Round($took / 1000) }
+    # Nor does a run that went on after a pause.
+    if (-not (($id -eq "help-shots" -and $env:HELP_SHOTS) -or ($shotsDone.Count -and $resumed))) { $timings[$id] = [int][Math]::Round($took / 1000) }
+    $shotsDone.Clear(); $resumed = $false
     $board.prevTitle = $board.title
     if ($fail -gt 0) { $board.prevResult = "bad"; $board.prevText = "실패 $fail건 · 통과 $pass건 · $(Clock $took)" }
     elseif ($pass -gt 0) { $board.prevResult = "ok"; $board.prevText = "$pass / $pass 통과 · $(Clock $took)" }

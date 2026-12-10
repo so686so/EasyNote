@@ -54,7 +54,7 @@ function Expect($label, $actual, $expected) {
   if (-not $ok) { "  got: $actual"; "  expected: $expected" }
 }
 function Click-Link { $c = Client; Click-At ($c.W - 61) ($c.H - 22 - 29) }
-function Click-X($position) { $c = Client; $w = ($c.W - 31) / 5; Click-At ($w * $position - 21) 16 }
+function Click-X($position) { $c = Client; $w = ($c.W - 62) / 5; Click-At ($w * $position - 21) 16 }
 function Dialog-Path($path) {
   Start-Sleep -Milliseconds 1500
   if (In-Front) { "  no dialog appeared for $path"; return $false }

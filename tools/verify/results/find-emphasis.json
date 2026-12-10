@@ -1,0 +1,15 @@
+{
+  "scenario": "find-emphasis",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 46,
+  "pass": 4,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "036 AC-2,3 third emphasis is **apple**, selected with its marks" },
+    { "ok": true, "label": "036 AC-6 only emphasised apple replaced" },
+    { "ok": true, "label": "036 AC-6 one undo restores" },
+    { "ok": true, "label": "036 AC-7 nothing replaced with an empty text" }
+  ]
+}

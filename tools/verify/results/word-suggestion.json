@@ -1,0 +1,23 @@
+{
+  "scenario": "word-suggestion",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 51,
+  "pass": 12,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "017 AC-7 the suggestion is not saved" },
+    { "ok": true, "label": "017 AC-2 Tab takes the suggestion" },
+    { "ok": true, "label": "017 AC-2 one undo" },
+    { "ok": true, "label": "017 AC-3,4,6 Esc turns down, Tab indents, a new word is suggested again" },
+    { "ok": true, "label": "017 AC-5 cursor movement removes it, Enter ignores it" },
+    { "ok": true, "label": "017 AC-10 table: Tab takes the suggestion, the next Tab moves on" },
+    { "ok": true, "label": "017 AC-15,16,17,19 Ctrl goes round the candidates, Ctrl+S does not, typed case kept" },
+    { "ok": true, "label": "017 AC-8 한글: Tab while composing takes the suggestion" },
+    { "ok": true, "label": "017 AC-9 한글: composing goes on under the suggestion" },
+    { "ok": true, "label": "017 AC-18 한글: Ctrl while composing shows the next word, composing goes on" },
+    { "ok": true, "label": "017 AC-5 switching tabs removes the suggestion" },
+    { "ok": true, "label": "017 AC-21 the setting is kept in session.json" }
+  ]
+}

@@ -97,7 +97,7 @@ Show-Backdrop
 $ms = Start-App; "start: $ms ms"; Park 1000 720
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 Away
-$c = Client; $W = $c.W; $H = $c.H; $TW = ($W - 31) / 5
+$c = Client; $W = $c.W; $H = $c.H; $TW = ($W - 62) / 5   # the split and pin buttons take 62 px (SPEC-012)
 # Places (CSS px in the client area).
 function Bar($b) { Look $b 300 ($H - 14) 30 8 }
 function TabLine($b, $n) { Look $b ($TW * ($n - 1) + 20) 0 80 3 }

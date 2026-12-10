@@ -1,0 +1,13 @@
+{
+  "scenario": "word-suggestion-default",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 11,
+  "pass": 2,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "017 AC-20 default: English is suggested, 한글 is not (Tab indents)" },
+    { "ok": true, "label": "017 AC-20 the default is saved" }
+  ]
+}

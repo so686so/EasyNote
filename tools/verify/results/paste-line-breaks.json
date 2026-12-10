@@ -1,0 +1,19 @@
+{
+  "scenario": "paste-line-breaks",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 23,
+  "pass": 8,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "002 AC-1,5 mixed breaks -> a<LF>b<LF>c<LF>d" },
+    { "ok": true, "label": "002 AC-2 CR CR LF -> a<LF>b<LF>c" },
+    { "ok": true, "label": "002 AC-3 blank line kept -> a<LF><LF>b" },
+    { "ok": true, "label": "002 AC-4,5 unusual separators -> a<LF>b<LF>c<LF>d<LF>e<LF>f" },
+    { "ok": true, "label": "002 AC-6 one undo -> a<LF><LF>b" },
+    { "ok": true, "label": "002 AC-8 one line per cursor -> A<LF>B<LF>C" },
+    { "ok": true, "label": "002 AC-9 locked tab unchanged -> locked text" },
+    { "ok": true, "label": "002 AC-10 big paste: 16000 lines, no CR" }
+  ]
+}

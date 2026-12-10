@@ -171,7 +171,8 @@ body {
   display: flex;
 }
 /* SPEC-020: always-on-top pin at the right end of the tab bar. */
-.pin-button {
+.pin-button,
+.split-button {
   flex: 0 0 var(--tabbar-height);
   display: flex;
   align-items: center;
@@ -195,10 +196,16 @@ body {
   transform: rotate(45deg);
   transition: transform var(--motion-slide) ease;
 }
+.split-button svg {
+  width: 16px;
+  height: 16px;
+}
+.split-button:hover,
 .pin-button:hover {
   color: var(--fg-text);
   opacity: 1;
 }
+.split-button.split-on,
 .pin-button.pin-on {
   border-top-color: var(--mode-edge);
   color: var(--mode-edge);
@@ -259,6 +266,30 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* SPEC-012 3.5: a tab on the split window. The mark stands in front of the name, as the chain
+   and the lock do; the half the tab is on is filled, and a tab on both halves has it empty. */
+.tab-split-mark {
+  flex: 0 0 auto;
+  display: none;
+  align-items: center;
+  margin-right: 5px;
+  color: var(--mode-edge);
+}
+.tab-split-mark svg {
+  width: 12px;
+  height: 12px;
+}
+.tab-split .tab-split-mark {
+  display: flex;
+}
+.split-fill-left,
+.split-fill-right {
+  display: none;
+}
+.tab-split-left .split-fill-left,
+.tab-split-right .split-fill-right {
+  display: inline;
+}
 /* SPEC-031 3.2: lock in front of the name of a locked tab. It takes no room otherwise. */
 .tab-lock {
   flex: 0 0 auto;
@@ -280,7 +311,9 @@ body {
 .tab-protected .tab-lock {
   width: 12px;
   margin-right: 5px;
-  opacity: 0.8;
+  opacity: 1;
+  /* The mode colour, as the chain and the split mark (2026-12-10). */
+  color: var(--mode-edge);
 }
 /* SPEC-038 3.2: a linked tab. A chain in front of the name (mode colour: saved, orange:
    unsaved changes) and an X behind it. */
@@ -439,7 +472,8 @@ body {
 .find-panel {
   position: absolute;
   top: 0;
-  right: var(--tabbar-height);
+  /* SPEC-012 3.6: on a split window, the top right of the half in use. */
+  right: var(--find-right, var(--tabbar-height));
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -1564,4 +1598,111 @@ button.statusbar-item:focus-visible {
   .help-card {
     transition: none;
   }
+}
+
+/* SPEC-012: the text area as one half or two. Nothing here moves: a split comes and goes at once. */
+.panes {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.pane {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+.pane-right,
+.pane-divider {
+  display: none;
+}
+.panes-split .pane-right {
+  display: block;
+}
+/* SPEC-012 3.8: the line between the halves. It is 1px wide and takes the mouse 3px to each side. */
+.panes-split .pane-divider {
+  position: relative;
+  z-index: 3;
+  display: block;
+  flex: 0 0 1px;
+  background: var(--border);
+  cursor: col-resize;
+}
+.pane-divider::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  right: -3px;
+}
+.pane-divider:hover,
+.pane-divider-held {
+  background: var(--mode-edge);
+}
+/* SPEC-012 3.6: the half with the keyboard. The other one is not dimmed. */
+.panes-split .pane-focus::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  height: 2px;
+  background: var(--mode-edge);
+  pointer-events: none;
+}
+/* SPEC-012 3.3: where a dragged tab would go. */
+.pane-drop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--mode-edge);
+  background: color-mix(in srgb, var(--mode) 28%, transparent);
+  pointer-events: none;
+}
+.pane-drop-on {
+  display: flex;
+}
+/* What would happen, in a box: the name of the tab in a box of its own, as dark as the text,
+   and a line under it. */
+.pane-drop-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px 16px 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  color: var(--fg-text);
+  font-size: 13px;
+  text-align: center;
+}
+.pane-drop-name {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 12px;
+  border: 1px solid var(--mode-edge);
+  border-radius: 4px;
+  background: var(--bg-editor);
+  color: var(--fg-text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane-drop-line {
+  color: var(--fg-muted);
+  word-break: keep-all;
 }

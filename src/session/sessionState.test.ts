@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { defaultSessionState, parseSessionState } from "./sessionState";
 
 describe("parseSessionState", () => {
+  it("reads the split window, and no split from an older or damaged session (SPEC-012 3.9)", () => {
+    expect(parseSessionState({ split: { left: 2, right: 5, ratio: 0.35, focus: "left" } }).split).toEqual({ left: 2, right: 5, ratio: 0.35, focus: "left" });
+    expect(parseSessionState({ activeTab: 3 }).split).toBeNull();
+    expect(parseSessionState({ split: { left: 0, right: 9 } }).split).toBeNull();
+  });
   it("returns defaults for missing or damaged data", () => {
     expect(parseSessionState(null)).toEqual(defaultSessionState());
     expect(parseSessionState("garbage")).toEqual(defaultSessionState());

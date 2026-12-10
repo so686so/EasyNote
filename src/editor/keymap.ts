@@ -174,7 +174,9 @@ export type GlobalShortcut =
   | { type: "preview" }
   | { type: "searchTabs" }
   | { type: "help" }
-  | { type: "about" };
+  | { type: "about" }
+  | { type: "toggleSplit" }
+  | { type: "paneFocus"; side: "left" | "right" };
 
 export interface ShortcutKey {
   key: string;
@@ -186,6 +188,11 @@ export interface ShortcutKey {
 
 export function matchGlobalShortcut(e: ShortcutKey): GlobalShortcut | null {
   if (e.altKey) {
+    // SPEC-012 3.6: the keyboard to the left or right half of a split window.
+    if (e.ctrlKey && !e.shiftKey) {
+      if (e.key === "ArrowLeft") return { type: "paneFocus", side: "left" };
+      if (e.key === "ArrowRight") return { type: "paneFocus", side: "right" };
+    }
     // SPEC-033 3.2: back / forward through the places the cursor has been.
     if (!e.ctrlKey && !e.shiftKey) {
       if (e.key === "ArrowLeft") return { type: "locationBack" };
@@ -209,6 +216,9 @@ export function matchGlobalShortcut(e: ShortcutKey): GlobalShortcut | null {
   if (e.key === "F3" && !e.ctrlKey) return { type: e.shiftKey ? "findPrev" : "findNext" };
 
   if (!e.ctrlKey) return null;
+
+  // SPEC-012 3.2: the window split in two, and back.
+  if (!e.shiftKey && (e.code === "Backslash" || (!e.code && e.key === "\\"))) return { type: "toggleSplit" };
 
   // SPEC-011 3.4
   if (e.key === "Tab") return { type: e.shiftKey ? "prevTab" : "nextTab" };
@@ -274,9 +284,10 @@ export const SHORTCUT_HINTS = {
     palette: "/",
     open: "O",
     pinJump: "PgUp PgDn",
+    split: "\\",
   },
   alt: { wrap: "Z", repair: "R", lock: "L", mode: "'" },
-  // Left and right are kept for moving between the tabs of a split window (SPEC-012).
+  // Left and right: the keyboard between the halves of a split window (SPEC-012).
   ctrlAlt: { addCursor: "↑ ↓", paneTabs: "← →" },
 } as const;
 

@@ -1,0 +1,19 @@
+{
+  "scenario": "palette-keys",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 31,
+  "pass": 8,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "005 AC-10 Up from the first item: the last (date and time) (2026-12-10 19:16:55)" },
+    { "ok": true, "label": "005 AC-10 Down four times: back on the first item (table)" },
+    { "ok": true, "label": "005 AC-11 Ctrl+/ closed it, the selection was kept (X replaced def)" },
+    { "ok": true, "label": "pre the find box changed the strip (the check can tell)" },
+    { "ok": true, "label": "005 AC-11 one Esc closed only the palette: the find box is still open" },
+    { "ok": true, "label": "005 AC-11 the cursor is where it was" },
+    { "ok": true, "label": "005 AC-15 after Esc, Tab indents in place (no jump out of the link)" },
+    { "ok": true, "label": "005 AC-16 Tab in [a](b) indents" }
+  ]
+}

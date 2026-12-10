@@ -1,0 +1,33 @@
+{
+  "scenario": "file-drop",
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "scale": 125,
+  "seconds": 115,
+  "pass": 22,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "039 AC-5 leaving the window: tab 1 is not linked" },
+    { "ok": true, "label": "039 AC-5 leaving the window: tab 1 is still empty" },
+    { "ok": true, "label": "039 AC-1 the window is in front after the drop" },
+    { "ok": true, "label": "039 AC-2 tab 1 is linked to a.md" },
+    { "ok": true, "label": "039 AC-2 the session folder keeps a copy of the file" },
+    { "ok": true, "label": "039 AC-2 Ctrl+S writes the dropped file" },
+    { "ok": true, "label": "039 AC-3 the text is at the cursor" },
+    { "ok": true, "label": "039 AC-3 the tab is not linked" },
+    { "ok": true, "label": "039 AC-3 one undo takes it out" },
+    { "ok": true, "label": "039 AC-4 'do not link': the memo is still there" },
+    { "ok": true, "label": "039 AC-4 'do not link': not linked" },
+    { "ok": true, "label": "039 AC-9 tab 2 is not linked" },
+    { "ok": true, "label": "039 AC-9 the tab of the file is shown" },
+    { "ok": true, "label": "039 AC-6 several files: tab 3 is not linked" },
+    { "ok": true, "label": "039 AC-6 several files: tab 3 is still empty" },
+    { "ok": true, "label": "039 AC-7 folder, image, big file: tab 3 is not linked" },
+    { "ok": true, "label": "039 AC-7 folder, image, big file: tab 3 is still empty" },
+    { "ok": true, "label": "039 AC-8 locked tab: not linked" },
+    { "ok": true, "label": "pre 3.3 a drop while a question is open: tab 3 is not linked" },
+    { "ok": true, "label": "pre 3.3 a drop while a question is open: tab 3 is still empty" },
+    { "ok": true, "label": "039 AC-10 selected text dragged with the mouse moved down" },
+    { "ok": true, "label": "039 AC-10 a tab dragged to the end moved there" }
+  ]
+}
