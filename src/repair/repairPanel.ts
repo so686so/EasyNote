@@ -1,6 +1,8 @@
 // SPEC-003: the "문자 복구" button of the status bar and the preview shown before broken
-// text is repaired. The repair logic itself is loaded on the first press.
-import type { Extension } from "@codemirror/state";
+// text is repaired. The repair logic itself is loaded on the first press, or on the first
+// text that holds a character broken text is made of (SPEC-058: the button shows only when
+// the tab has broken characters).
+import type { EditorState, Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { showProtectedNotice } from "../shell/protectedNotice";
 import type { Toaster } from "../toast/toast";
@@ -17,6 +19,28 @@ export interface RepairPanel {
   toggle(): void;
   /** True while the preview of a repair is shown. */
   isOpen(): boolean;
+  /** SPEC-058: checks the tab shown again (call after the editor switched to another tab). */
+  refresh(): void;
+}
+
+/** SPEC-058 3.1: how long typing has to pause before the text is checked again. */
+export const RECHECK_MS = 300;
+
+let clue: RegExp | undefined;
+/**
+ * True when `text` holds a character that broken text is made of: one of the Windows-1252
+ * characters of the bytes 0x80 to 0xFF, or U+FFFD. Without one there is nothing to find,
+ * and the finding code is not loaded.
+ */
+export function mayHoldMojibake(text: string): boolean {
+  if (!clue) {
+    const decoder = new TextDecoder("windows-1252");
+    let chars = "\uFFFD";
+    // None of them is special inside a character class (all are 0x80 or above).
+    for (let byte = 0x80; byte <= 0xff; byte++) chars += decoder.decode(Uint8Array.of(byte));
+    clue = new RegExp(`[${chars}]`);
+  }
+  return clue.test(text);
 }
 
 /** Places listed in the preview; the rest is only counted. */
@@ -44,11 +68,44 @@ function el<K extends keyof HTMLElementTagNameMap>(
 export function createRepairPanel(getView: () => EditorView, toaster: Toaster): RepairPanel {
   const button = document.createElement("button");
   button.type = "button";
+  button.className = "repair-toggle";
   button.textContent = "문자 복구";
   button.setAttribute("aria-label", "깨진 문자 복구 (Alt+R)");
 
   let panel: HTMLElement | undefined;
   let pending: Repair[] = [];
+
+  // SPEC-058: shown only when the tab shown has broken characters (also ones that cannot be
+  // brought back: pressing then says so). The answer belongs to one editor state.
+  let checked: EditorState | undefined;
+  let timer = 0;
+  const show = (visible: boolean) => {
+    button.classList.toggle("repair-hidden", !visible);
+    button.tabIndex = visible ? 0 : -1;
+    button.setAttribute("aria-hidden", String(!visible));
+  };
+  show(false);
+  const check = async () => {
+    const view = getView();
+    const state = view.state;
+    // The preview is fixed to the button: it stays while the preview is up.
+    if (state === checked || panel) return;
+    const text = state.doc.toString();
+    if (!mayHoldMojibake(text)) {
+      checked = state;
+      show(false);
+      return;
+    }
+    const { findMojibake } = await import("./mojibake");
+    if (getView().state !== state) return;
+    const found = findMojibake(text);
+    checked = state;
+    show(found.repairs.length > 0 || found.lost);
+  };
+  const schedule = (ms: number) => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void check(), ms);
+  };
 
   const close = () => {
     if (!panel) return;
@@ -56,6 +113,7 @@ export function createRepairPanel(getView: () => EditorView, toaster: Toaster): 
     panel = undefined;
     pending = [];
     document.removeEventListener("mousedown", onOutside, true);
+    schedule(0);
   };
 
   function onOutside(event: MouseEvent) {
@@ -196,9 +254,14 @@ export function createRepairPanel(getView: () => EditorView, toaster: Toaster): 
     button,
     toggle,
     isOpen: () => !!panel,
+    refresh: () => schedule(0),
     // The places were found in the text as it was: any change makes them stale.
     extension: EditorView.updateListener.of((update) => {
       if (update.docChanged || update.selectionSet) close();
+      // SPEC-058 3.1: checked again when typing pauses; pasted text at once.
+      if (update.docChanged) {
+        schedule(update.transactions.some((tr) => tr.isUserEvent("input.paste")) ? 0 : RECHECK_MS);
+      }
     }),
     close,
   };

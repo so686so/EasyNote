@@ -58,10 +58,10 @@ Send-Keys "{TAB}" 400
 Expect "008 AC-20 한글 behind the last | adds a column" (Saved 1) (Lines "| x   | y   |     | n   | 가  |" "| --- | --- | --- | --- | --- |" "|     |     |     |     |     |" "|     |     |     |     |     |")
 
 # SPEC-005 AC-3: "table 3 5". One undo takes it away.
-Send-Keys "^{TAB}" 600; Send-Keys "abc" 300; Palette; Send-Keys "table 2 1" 400
+Send-Keys "^{TAB}" 600; Send-Keys "abc" 300; Palette; Send-Keys "table 2 2" 400
 Full-Shot "p2-table-size.png"
 Send-Keys "{ENTER}" 500
-Expect "005 AC-3/4 table 2 1 below the text" (Saved 2) (Lines "abc" "" "|     |     |" "| --- | --- |" "|     |     |")
+Expect "005 AC-3/4 table 2 2 (header row counted, SPEC-057) below the text" (Saved 2) (Lines "abc" "" "|     |     |" "| --- | --- |" "|     |     |")
 Send-Keys "^z" 400
 Expect "005 AC-2 one undo" (Saved 2) "abc"
 
@@ -116,14 +116,14 @@ Full-Shot "p7-locked.png"
 Send-Keys "table" 300; Send-Keys "{ENTER}" 300; Send-Keys "%l" 500
 Expect "005 AC-12 locked tab unchanged" (Saved 3) "q"
 
-# SPEC-007: in 한글 input mode the keys of "table 2 1" find the table.
+# SPEC-007: in 한글 input mode the keys of "table 2 2" find the table.
 Toggle-Hangul
-Palette; Send-Keys "table 2 1" 700
+Palette; Send-Keys "table 2 2" 700
 Full-Shot "j1-jamo.png"
 Send-Keys "{ENTER}" 700
 Toggle-Hangul
 Send-Keys "z" 300
-Expect "007 AC-1/2, 005 AC-14 한글 mode: keys of table 2 1" (Saved 3) (Lines "q" "" "| z    |     |" "| --- | --- |" "|     |     |")
+Expect "007 AC-1/2, 005 AC-14 한글 mode: keys of table 2 2" (Saved 3) (Lines "q" "" "| z    |     |" "| --- | --- |" "|     |     |")
 
 # SPEC-005 AC-10: a click on an item (the second line: link), then a click outside.
 Send-Keys "^{TAB}" 600; Palette
@@ -179,14 +179,14 @@ Send-Keys "{ENTER}" 500; Full-Shot "s6b-still-open.png"; Send-Keys "{ESC}" 400
 Send-Keys "^h" 400; Send-Keys "^m" 400
 $t = Tab-State 4
 Check "040 AC-7 the line is marked and pinned first" ($t.marks.Count -eq 1 -and $t.pins.Count -eq 1)
-Run-Command "clear marks"; Away; Full-Shot "s7-cleared.png"
-Check "040 AC-7 > clear marks" ((Tab-State 4).marks.Count -eq 0)
+Run-Command "clear highlights"; Away; Full-Shot "s7-cleared.png"
+Check "040 AC-7 > clear highlights" ((Tab-State 4).marks.Count -eq 0)
 Send-Keys "^z" 500
 Check "040 AC-7 Ctrl+Z puts the marks back" ((Tab-State 4).marks.Count -eq 1)
 Run-Command "clear pins"
 $t = Tab-State 4
 Check "040 AC-7 > clear pins leaves the marks" ($t.pins.Count -eq 0 -and $t.marks.Count -eq 1)
-Run-Command "clear marks"
+Run-Command "clear highlights"
 # AC-8: the highlight mode by name; the mode in use is faint.
 # (session.json is written about a second after a change.)
 Run-Command "syntax none"; Start-Sleep -Milliseconds 1600

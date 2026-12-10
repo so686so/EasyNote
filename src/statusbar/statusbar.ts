@@ -8,7 +8,8 @@ export interface StatusBar {
    * Pass null to return to normal.
    */
   setError(message: string | null, detail?: string): void;
-
+  /** SPEC-055: the line count on the left and the note of a heavy memo tab ("" for none). */
+  setLines(count: string, note: string): void;
 }
 
 export function createStatusBar(root: HTMLElement): StatusBar {
@@ -22,8 +23,12 @@ export function createStatusBar(root: HTMLElement): StatusBar {
 
   const message = document.createElement("span");
   message.className = "statusbar-item statusbar-message";
-  sides.left.append(message);
-
+  // SPEC-055: hidden while an error is shown (CSS).
+  const count = document.createElement("span");
+  count.className = "statusbar-item statusbar-count";
+  const note = document.createElement("span");
+  note.className = "statusbar-item statusbar-note";
+  sides.left.append(message, count, note);
 
   return {
     addItem(side, element) {
@@ -35,6 +40,13 @@ export function createStatusBar(root: HTMLElement): StatusBar {
       root.classList.toggle("statusbar-error", text !== null);
       message.textContent = text ?? "";
       message.title = text !== null && detail ? detail : "";
+    },
+
+    setLines(lines, heavy) {
+      count.textContent = lines;
+      note.textContent = heavy;
+      note.title = heavy;
+      note.hidden = heavy === "";
     },
   };
 }

@@ -1,4 +1,5 @@
 // SPEC-016: Enter on a list line continues the list; on an empty item it ends the list.
+import { indentUnit } from "@codemirror/language";
 import { EditorSelection, type EditorState, type TransactionSpec } from "@codemirror/state";
 import type { Command } from "@codemirror/view";
 import { nextMarker, parseListLine } from "./listLine";
@@ -58,5 +59,37 @@ export const continueListCommand: Command = (view) => {
   const spec = continueList(view.state);
   if (!spec) return false;
   view.dispatch(view.state.update(spec));
+  return true;
+};
+
+/**
+ * SPEC-056: Tab on a list line indents the whole line by one unit, wherever the cursor is.
+ * Only when every cursor is on a list line and nothing is selected (a selection is indented
+ * line by line already); otherwise null and Tab does what it did.
+ */
+export function indentListLines(state: EditorState): TransactionSpec | null {
+  if (state.selection.ranges.some((range) => !range.empty)) return null;
+  const starts = new Set<number>();
+  for (const range of state.selection.ranges) {
+    const line = state.doc.lineAt(range.head);
+    if (!parseListLine(line.text)) return null;
+    starts.add(line.from);
+  }
+  const unit = state.facet(indentUnit);
+  const changes = state.changes([...starts].map((from) => ({ from, insert: unit })));
+  return {
+    changes,
+    // A cursor at the start of the line goes along with the text.
+    selection: state.selection.map(changes, 1),
+    scrollIntoView: true,
+    userEvent: "input.indent",
+  };
+}
+
+export const indentListCommand: Command = (view) => {
+  if (view.state.readOnly) return false;
+  const spec = indentListLines(view.state);
+  if (!spec) return false;
+  view.dispatch(spec);
   return true;
 };

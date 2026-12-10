@@ -29,13 +29,17 @@ const size = (columns: number, rows: number) => ({ columns, rows });
 
 describe("palette edits (SPEC-005 3.2)", () => {
   it("puts a table on an empty line, the cursor in the first header cell", () => {
-    expect(show(after("^", (s) => insertTable(s, size(3, 2))))).toBe(
+    expect(show(after("^", (s) => insertTable(s, size(3, 3))))).toBe(
       "| ^    |     |     |\n| --- | --- | --- |\n|     |     |     |\n|     |     |     |",
     );
   });
   it("puts a table below a line with text, an empty line apart on both sides", () => {
-    expect(show(after("te^xt\nmore", (s) => insertTable(s, size(1, 1))))).toBe("text\n\n| ^    |\n| --- |\n|     |\n\nmore");
-    expect(show(after("text\n^", (s) => insertTable(s, size(1, 1))))).toBe("text\n\n| ^    |\n| --- |\n|     |");
+    expect(show(after("te^xt\nmore", (s) => insertTable(s, size(1, 2))))).toBe("text\n\n| ^    |\n| --- |\n|     |\n\nmore");
+    expect(show(after("text\n^", (s) => insertTable(s, size(1, 2))))).toBe("text\n\n| ^    |\n| --- |\n|     |");
+  });
+  it("counts the header row in the rows (SPEC-057)", () => {
+    expect(show(after("^", (s) => insertTable(s, size(2, 1))))).toBe("| ^    |     |\n| --- | --- |");
+    expect(show(after("^", (s) => insertTable(s, size(1, 3))))).toBe("| ^    |\n| --- |\n|     |\n|     |");
   });
   it("makes a link or an image and starts its Tab stops", () => {
     const link = after("a ^", insertLink);

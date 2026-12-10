@@ -20,9 +20,9 @@ export interface SystemCommand {
 const { ctrl, alt } = SHORTCUT_HINTS;
 
 export const SYSTEM_COMMANDS = [
-  { id: "mark", name: "줄 표시", key: "mark line", shortcut: `Ctrl+${ctrl.mark}` },
+  { id: "mark", name: "줄 하이라이트", key: "highlight line", shortcut: `Ctrl+${ctrl.mark}` },
   { id: "pin", name: "줄 고정", key: "pin line", shortcut: `Ctrl+${ctrl.pin}` },
-  { id: "clearMarks", name: "표시 모두 지우기", key: "clear marks" },
+  { id: "clearMarks", name: "하이라이트 모두 지우기", key: "clear highlights" },
   { id: "clearPins", name: "고정 모두 풀기", key: "clear pins" },
   // SPEC-024
   { id: "foldSection", name: "구역 접기", key: "fold section", shortcut: "Ctrl+Shift+[" },
@@ -86,7 +86,7 @@ export function searchSystem(text: string, actions: SystemActions): SystemEntry[
   const holds: SystemEntry[] = [];
   for (const command of SYSTEM_COMMANDS as readonly SystemCommand[]) {
     const names = [command.name, command.key].map(squeeze);
-    // Without the blanks too, so that "줄표시" and "marklin" find their command.
+    // Without the blanks too, so that "줄하이라이트" and "highlightlin" find their command.
     const bare = names.map((name) => name.replace(/ /g, ""));
     const tight = word.replace(/ /g, "");
     const begins = names.some((name) => name.startsWith(word)) || bare.some((name) => name.startsWith(tight));

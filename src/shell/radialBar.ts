@@ -3,7 +3,7 @@
 // angle to where the mouse was when the ring came up.
 import type { HintGroup } from "../editor/keymap";
 import type { HelpCard } from "./helpCard";
-import { watchModifiers } from "./keyHints";
+import { claimPointer, pointerOnHint, spendModifiers, watchModifiers } from "./keyHints";
 import { pickShape, sliceAt, sliceCenter, slicePath, type RadialLayout, type RadialShape, type SliceId } from "./radialGeometry";
 import { CHAIN_ICON_PATH } from "./linkButton";
 import { PREVIEW_ICON_PATH } from "./previewButton";
@@ -71,6 +71,8 @@ export function createRadialBar(options: RadialBarOptions): void {
   let outlineTimer = 0;
   // Another key or the wheel was used: nothing more until the modifier is let go.
   let dismissed = false;
+  // SPEC-052: the slice the left button went down on; it runs if the button comes up on it.
+  let pressed: SliceId | null = null;
 
   /** The tint over the text area and the box that says what the picked slice does (3.7). */
   const explain = () => {
@@ -82,12 +84,13 @@ export function createRadialBar(options: RadialBarOptions): void {
     options.card.show({
       title: action.title(),
       lines: action.detail(),
-      how: [`\`${ring.key}\`을 떼면 실행합니다.`, "가운데나 바깥에서 떼면 취소됩니다."],
+      how: [`\`${ring.key}\`을 떼거나 조각을 누르면 실행합니다.`, "가운데나 바깥에서 떼면 취소됩니다."],
     });
   };
   const pick = () => {
     if (!shape || !element || !mouse) return;
-    const at = sliceAt(shape, mouse.x - center.x, mouse.y - center.y);
+    // SPEC-054 3.3: over a chip of the hints the chip comes first; no slice is picked.
+    const at = pointerOnHint(mouse.x, mouse.y) ? null : sliceAt(shape, mouse.x - center.x, mouse.y - center.y);
     const next = at && actionOf(at) ? at : null;
     if (next === picked) return;
     picked = next;
@@ -102,13 +105,14 @@ export function createRadialBar(options: RadialBarOptions): void {
     waiting = false;
     shape = null;
     picked = null;
+    pressed = null;
     element?.classList.remove("radial-bar-on");
     explain();
   };
 
   /** Brings the ring up around the mouse; `outline`: only its lines. */
   const open = (outline: boolean) => {
-    if (!mouse || !ring || options.blocked()) return;
+    if (!mouse || !ring || options.blocked() || pointerOnHint(mouse.x, mouse.y)) return;
     const under = document.elementFromPoint(mouse.x, mouse.y);
     if (!under || !options.host.contains(under)) return;
     window.clearTimeout(outlineTimer);
@@ -169,6 +173,39 @@ export function createRadialBar(options: RadialBarOptions): void {
       }
     },
     { capture: true, passive: true },
+  );
+  // SPEC-052: the left button on a picked slice belongs to the ring: press and release on the
+  // same slice runs it. Neither reaches the text.
+  const onPicked = (e: MouseEvent) => e.button === 0 && !!shape && !!picked && !!actionOf(picked);
+  claimPointer(onPicked);
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  window.addEventListener(
+    "mousedown",
+    (e) => {
+      if (!onPicked(e)) return;
+      swallow(e);
+      pressed = picked;
+    },
+    { capture: true },
+  );
+  window.addEventListener(
+    "mouseup",
+    (e) => {
+      if (e.button !== 0 || !pressed) return;
+      swallow(e);
+      // The click that follows would reach the text too.
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+      const action = picked === pressed ? actionOf(picked) : undefined;
+      close();
+      dismissed = true;
+      spendModifiers();
+      action?.run();
+    },
+    { capture: true },
   );
   document.documentElement.addEventListener("mouseleave", () => {
     mouse = null;

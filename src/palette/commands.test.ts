@@ -37,7 +37,8 @@ describe("palette commands (SPEC-005 3.2, 3.3)", () => {
   });
   it("reads a table size as 4x3 or 4 3 and keeps it in range", () => {
     const preview = (query: string) => resolve(query, NOW).entries[0]?.preview;
-    expect(preview("table")).toBe("3열 × 2줄");
+    expect(preview("table")).toBe("3열 × 3줄");
+    expect(preview("table 3 99")).toBe("3열 × 20줄");
     expect(preview("table 4x3")).toBe("4열 × 3줄");
     expect(preview("table 3 5")).toBe("3열 × 5줄");
     expect(preview("표 2 x 5")).toBe("2열 × 5줄");
@@ -45,7 +46,8 @@ describe("palette commands (SPEC-005 3.2, 3.3)", () => {
     expect(ids("table 3")).toEqual([]);
     expect(ids("table abc")).toEqual([]);
     expect(ids("link 2 2")).toEqual([]);
-    expect(put("table 2 1")).toBe("|     |     |\n| --- | --- |\n|     |     |");
+    expect(put("table 2 1")).toBe("|     |     |\n| --- | --- |");
+    expect(put("table 2 2")).toBe("|     |     |\n| --- | --- |\n|     |     |");
   });
 });
 

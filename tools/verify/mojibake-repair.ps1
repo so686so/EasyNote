@@ -59,7 +59,8 @@ Send-Keys "^z" 500
 Expect "AC-7 one undo brings everything back" (Saved 1) $broken1
 # AC-11, AC-4: repair again, then nothing is left to repair.
 Send-Keys "^{HOME}" 300; Click-Repair; Send-Keys "{ENTER}" 500
-Send-Keys "^{HOME}" 300; Click-Repair; Away
+# The button is gone once nothing is left (SPEC-058): Alt+R does the same as a press.
+Send-Keys "^{HOME}" 300; Send-Keys "%r" 600; Away
 Full-Shot "m4-nothing-left.png"
 Expect "AC-11 a second press changes nothing" (Saved 1) $fixed1
 

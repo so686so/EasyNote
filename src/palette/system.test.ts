@@ -42,8 +42,10 @@ describe("the commands behind > (SPEC-040)", () => {
     expect(ids(">lock")).toEqual(["lock", "unlock"]);
     expect(ids("> LOCK")).toEqual(["lock", "unlock"]);
     expect(ids("> 잠금")).toEqual(["unlock", "lock"]);
-    expect(ids("> mark li")).toEqual(["mark"]);
-    expect(ids("> 줄표시")).toEqual(["mark"]);
+    expect(ids("> highlight li")).toEqual(["mark"]);
+    // SPEC-053: the old key is gone (mark was taken for pin).
+    expect(ids("> mark li")).toEqual([]);
+    expect(ids("> 줄하이라이트")).toEqual(["mark"]);
     expect(ids("> clear")).toEqual(["clearMarks", "clearPins"]);
     expect(ids("> syntax")).toEqual(["syntaxOff", "syntaxMarkdown", "syntaxCustom"]);
     expect(ids("> 2 > 1")).toEqual([]);

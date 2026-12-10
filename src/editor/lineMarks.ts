@@ -316,7 +316,7 @@ export function lineMarksChanged(update: ViewUpdate): boolean {
 }
 
 const LIMIT_NOTICE: Record<LineKind, string> = {
-  marks: `더 표시할 수 없습니다 (${LINE_LIMITS.marks}줄까지)`,
+  marks: `더 하이라이트할 수 없습니다 (${LINE_LIMITS.marks}줄까지)`,
   pins: `더 고정할 수 없습니다 (${LINE_LIMITS.pins}줄까지)`,
 };
 
@@ -444,11 +444,11 @@ const pinHint = showTooltip.compute([field, "selection"], (state) => {
   const { main, ranges } = state.selection;
   if (ranges.length > 1 || !main.empty) return null;
   const pinned = startsOf(state, "pins").includes(state.doc.lineAt(main.head).from);
-  return pinned ? hintNote("Ctrl+M: 행 고정 해제", main.head) : null;
+  return pinned ? hintNote("Ctrl+M: 줄 고정 해제", main.head) : null;
 });
 
 const CUT_NOTICE: Record<LineKind, (count: number) => string> = {
-  marks: (count) => `표시 ${count}줄이 해제되었습니다`,
+  marks: (count) => `하이라이트 ${count}줄이 해제되었습니다`,
   pins: (count) => `고정 ${count}줄이 해제되었습니다`,
 };
 

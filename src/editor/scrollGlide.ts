@@ -10,6 +10,8 @@ export const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 let stop: (() => void) | null = null;
 
+const MODIFIERS = new Set(["Control", "Alt", "Shift", "Meta"]);
+
 export function glideToEdge(view: EditorView, edge: "top" | "bottom"): void {
   stop?.();
   const pos = edge === "top" ? 0 : view.state.doc.length;
@@ -35,7 +37,10 @@ export function glideToEdge(view: EditorView, edge: "top" | "bottom"): void {
   const began = performance.now();
   let frame = 0;
   const events = ["keydown", "wheel", "mousedown"] as const;
-  const end = () => {
+  const end = (e?: Event) => {
+    // A modifier alone is no input of its own: Ctrl still held after a slice of the ring was
+    // clicked (SPEC-052) repeats its keydown, which must not stop the scrolling.
+    if (e instanceof KeyboardEvent && MODIFIERS.has(e.key)) return;
     cancelAnimationFrame(frame);
     for (const name of events) window.removeEventListener(name, end, true);
     stop = null;

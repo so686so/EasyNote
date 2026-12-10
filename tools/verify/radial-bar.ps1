@@ -17,9 +17,9 @@ New-Item -ItemType Directory -Force $work | Out-Null
 $F = Join-Path $work "linked.md"
 $fileText = "# File heading" + $LF + "file line" + $LF
 [IO.File]::WriteAllText($F, $fileText, (New-Object Text.UTF8Encoding($false)))
-# 50,000 lines (AC-2), without a line break at the end.
+# 9,000 lines (AC-2): a long memo below the 10,000 lines that turn a memo tab yellow (SPEC-055), without a line break at the end.
 $sb = New-Object Text.StringBuilder
-for ($i = 1; $i -le 50000; $i++) { [void]$sb.Append(("line {0:D5} abcdefghijkl" -f $i)); if ($i -lt 50000) { [void]$sb.Append($LF) } }
+for ($i = 1; $i -le 9000; $i++) { [void]$sb.Append(("line {0:D5} abcdefghijkl" -f $i)); if ($i -lt 9000) { [void]$sb.Append($LF) } }
 $long = $sb.ToString()
 Seed-Tab 1 $long
 Seed-Tab 2 $fileText
@@ -78,7 +78,7 @@ function Is-Card($bmp, $y) {
 }
 function Ctrl-Down { [K]::Down(0x11, 0x1D) }
 function Ctrl-Up { [K]::Up(0x11, 0x1D) }
-function Go-Middle { Send-Keys "^g" 500; Send-Keys "25000" 300; Send-Keys "{ENTER}" 600 }
+function Go-Middle { Send-Keys "^g" 500; Send-Keys "4500" 300; Send-Keys "{ENTER}" 600 }
 # Holds Ctrl with the mouse on a point, moves by an offset, lets go.
 function Pick($x, $y, $dx, $dy, $shot) {
   # From a few pixels away: a nudge that ends where the mouse already was is no move to the page.
@@ -139,7 +139,7 @@ Check "AC-2 50,000 lines: the view moved and stands still 0.3 s after Ctrl was l
 Send-Keys "T" 300
 Check "AC-2 top slice: the cursor is at the start of the text" ((Saved 1).StartsWith("Tline 00001"))
 Send-Keys "{BS}" 300; Send-Keys "%{LEFT}" 600; Send-Keys "M" 300
-Check "AC-2 Alt+Left returns to the place left" ((Saved 1).Contains("${LF}Mline 25000"))
+Check "AC-2 Alt+Left returns to the place left" ((Saved 1).Contains("${LF}Mline 04500"))
 Send-Keys "{BS}" 300
 Pick $PX $PY 0 45 $null
 Start-Sleep -Milliseconds 300; $a = Grab; Start-Sleep -Milliseconds 700; $z = Grab; Full-Shot "radial-at-bottom.png"
@@ -147,7 +147,7 @@ Check "AC-2 bottom slice: the view stands still 0.3 s after Ctrl was let go" ((T
 Send-Keys "B" 300
 Check "AC-2 bottom slice: the cursor is at the end of the text" ((Saved 1).EndsWith("abcdefghijklB"))
 Send-Keys "{BS}" 300; Send-Keys "%{LEFT}" 600; Send-Keys "M" 300
-Check "AC-2 Alt+Left returns from the bottom too" ((Saved 1).Contains("${LF}Mline 25000"))
+Check "AC-2 Alt+Left returns from the bottom too" ((Saved 1).Contains("${LF}Mline 04500"))
 Send-Keys "{BS}" 300
 
 "--- AC-4, AC-5, AC-7: nothing runs ---"
@@ -157,13 +157,52 @@ Check "AC-4 let go outside the ring: nothing moved" ((Text-Diff $base (Grab)) -e
 Pick $PX $PY 45 0 "radial-split-dim.png"; Start-Sleep -Milliseconds 600
 Check "AC-5 the split slice does not light up, and nothing is tinted" (((Look $script:held ($PX + 26) ($PY - 30) 38 60) -eq "none") -and ((Pixel-Diff $base $script:held 700 100 200 100) -eq 0))
 Check "AC-5 let go on the split slice: nothing moved, no preview" (((Text-Diff $base (Grab)) -eq 0) -and -not (Preview-Open))
-Point-At $PX $PY; Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At $PX ($PY - 45)
+# SPEC-052 AC-4 (was SPEC-044 AC-7): a press in the hole takes the ring away and runs nothing.
+Point-At $PX $PY; Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At ($PX + 3) ($PY + 3)
 [W]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50; [W]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
-$held = Grab; Ctrl-Up; Start-Sleep -Milliseconds 600
-Check "AC-7 a mouse press takes the ring away" ((Pixel-Diff $base $held ($PX + 30) ($PY - 10) 30 20) -eq 0)
+# The press puts the cursor there, so the screen is held against the one after Ctrl is let go.
+$held = Grab; Ctrl-Up; Start-Sleep -Milliseconds 600; $after = Grab
+Check "052 AC-4 a press in the hole takes the ring away ($(Pixel-Diff $after $held ($PX + 30) ($PY - 10) 30 20))" ((Pixel-Diff $after $held ($PX + 30) ($PY - 10) 30 20) -eq 0)
 Send-Keys "K" 300
-Check "AC-7 Ctrl+click on the top slice did not go to the top" (-not (Saved 1).StartsWith("K"))
+Check "052 AC-4 a press in the hole ran nothing (not at the top)" (-not (Saved 1).StartsWith("K"))
+Send-Keys "^z" 300
+
+"--- SPEC-052: a slice pressed and let go on runs ---"
+function Mouse-Down { [W]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80 }
+function Mouse-Up { [W]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300 }
+Go-Middle; Point-At $PX $PY; $base = Grab
+Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At $PX ($PY + 45); Start-Sleep -Milliseconds 300; $picked = Grab
+Mouse-Down; Start-Sleep -Milliseconds 300; $pressed = Grab
+# Against the picked slice (tint and box up), not the screen before Ctrl.
+Check "052 AC-1 pressed only: nothing ran yet ($(Text-Diff $picked $pressed))" ((Text-Diff $picked $pressed) -eq 0)
+# A real keyboard repeats the held Ctrl (about every 33 ms): it must not stop the scrolling.
+Mouse-Up; for ($i = 0; $i -lt 15; $i++) { [K]::Down(0x11, 0x1D); Start-Sleep -Milliseconds 33 }
+Start-Sleep -Milliseconds 100; $done = Grab; Full-Shot "radial-click-bottom.png"
+Start-Sleep -Milliseconds 600; $still = Grab
+Check "052 AC-2 Ctrl still down: the ring does not come back ($(Ring-Diff $base $still $PX $PY 70))" ((Pixel-Diff $base $still ($PX - 10) ($PY + 30) 20 30) -eq 0)
+Ctrl-Up; Start-Sleep -Milliseconds 600
+Check "052 AC-2 Ctrl let go afterwards: nothing more (the view stands)" ((Text-Diff $still (Grab)) -eq 0)
+# At the end the scrollbar thumb reaches the bottom of its track (grey just above the status bar).
+function Thumb-At-Bottom($bmp) {
+  $b = Box $bmp ($W - 8) ($H - 30) 5 6; $n = 0
+  for ($py = $b.T; $py -lt $b.B; $py++) { for ($px = $b.L; $px -lt $b.R; $px++) { $c = $bmp.GetPixel($px, $py); if ($c.R -ge 60 -and $c.R -le 140) { $n++ } } }
+  $n -gt (($b.R - $b.L) * ($b.B - $b.T) / 2)
+}
+Check "052 AC-1 Ctrl held and repeating: the view reached the end (the scrollbar thumb at the bottom)" (Thumb-At-Bottom $done)
+Send-Keys "B" 300
+Check "052 AC-1 pressed and let go on the bottom slice: the cursor is at the end, not where the press was" ((Saved 1).EndsWith("abcdefghijklB"))
 Send-Keys "{BS}" 300
+Go-Middle; Point-At $PX $PY; $base = Grab
+Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At $PX ($PY + 45); Mouse-Down; Point-At ($PX + 2) ($PY + 2); Mouse-Up
+$held = Grab; Ctrl-Up; Start-Sleep -Milliseconds 600
+Check "052 AC-1b pressed on a slice, let go in the hole: the ring is gone" ((Pixel-Diff $base $held ($PX - 10) ($PY + 30) 20 30) -eq 0)
+Check "052 AC-1b ...and nothing ran" ((Text-Diff $base (Grab)) -eq 0)
+# The Alt ring: the lower half locks the tab (SPEC-046).
+Point-At $PX $PY; [K]::Down(0x12, 0x38); Start-Sleep -Milliseconds 800; Point-At $PX ($PY + 45)
+Mouse-Down; Mouse-Up; [K]::Up(0x12, 0x38); Start-Sleep -Milliseconds 800
+Send-Keys "^s" 800
+Check "052 AC-3 the lock slice of the Alt ring, pressed: the tab is locked" ([IO.File]::ReadAllText((Join-Path $dir "session.json")) -match '"id"\s*:\s*1[^}]*"protected"\s*:\s*true|"protected"\s*:\s*true[^}]*"id"\s*:\s*1\b')
+Send-Keys "%l" 600
 Go-Middle; Point-At $PX $PY; Ctrl-Down; Start-Sleep -Milliseconds 800; Point-At $PX ($PY - 45); Wheel 1; Ctrl-Up; Start-Sleep -Milliseconds 600
 Send-Keys "^0" 400; Send-Keys "K" 300
 Check "AC-7 Ctrl+wheel on the top slice did not go to the top" (-not (Saved 1).StartsWith("K"))
@@ -230,7 +269,7 @@ Alt-Pick -30 -40 "radial-alt-link.png"; Start-Sleep -Milliseconds 900; $open = G
 Check "046 AC-3 upper half: the choices of the link button open ($(Pixel-Diff $base $open ($W / 2 - 200) (31 + ($H - 53) / 2 - 50) 400 100))" ((Pixel-Diff $base $open ($W / 2 - 200) (31 + ($H - 53) / 2 - 50) 400 100) -gt 3000)
 Send-Keys "{ESC}" 600
 Send-Keys "q" 300
-Check "046 after Alt alone the text still has the keyboard" ((Saved 1).Contains("${LF}qline 25000"))
+Check "046 after Alt alone the text still has the keyboard" ((Saved 1).Contains("${LF}qline 04500"))
 Send-Keys "{BS}" 300
 
 "--- AC-6: green on a linked tab ---"

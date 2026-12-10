@@ -1,6 +1,7 @@
 // SPEC-043 3.3: while Ctrl, Alt or Ctrl+Alt is held, small translucent chips show the
 // shortcut letters next to the things they work on. The letters come from editor/keymap.ts.
 import { hintGroup, type HintGroup } from "../editor/keymap";
+import type { HelpCard, HelpText } from "./helpCard";
 
 export interface HintChip {
   /** The key to press with the modifier. */
@@ -9,6 +10,10 @@ export interface HintChip {
   label?: string;
   /** The function cannot be used now (a locked tab). */
   dim?: boolean;
+  /** SPEC-054: what the box says when the mouse rests on the chip. */
+  help?: HelpText;
+  /** SPEC-054: a chip that is pressed to run its function (one without a button under it). */
+  run?: () => void;
 }
 
 /** How the chips lie around their point. */
@@ -34,6 +39,19 @@ export interface KeyHintsOptions {
   hints(group: HintGroup): Hint[];
   /** True while a popup, the palette or the find box is open, or a tab name is edited. */
   blocked(): boolean;
+  /** SPEC-054: the box that explains a chip the mouse rests on. */
+  card: HelpCard;
+}
+
+/** SPEC-054 3.1: the mouse rests this long on a chip before it is explained. */
+export const HINT_HELP_MS = 2000;
+
+// SPEC-054 3.3: over a chip that is shown the chip comes first: the radial bar neither comes
+// up there nor picks a slice.
+let chipCheck: ((x: number, y: number) => boolean) | null = null;
+/** True when the point (window coordinates) is on a chip that is shown (SPEC-054 3.3). */
+export function pointerOnHint(x: number, y: number): boolean {
+  return chipCheck?.(x, y) ?? false;
 }
 
 /** How long the modifier is held before the chips appear: ordinary Ctrl+C must not flash. */
@@ -115,6 +133,85 @@ export function createHintState(io: {
 
 export function createKeyHints(options: KeyHintsOptions): void {
   let layer: HTMLElement | undefined;
+  // The chips shown, with their element; the one under the mouse; the one explained.
+  let shown: Array<{ node: HTMLElement; chip: HintChip }> = [];
+  let under: (typeof shown)[number] | null = null;
+  let lit: (typeof shown)[number] | null = null;
+  let restTimer = 0;
+  let mouse: { x: number; y: number } | null = null;
+
+  const unlight = () => {
+    window.clearTimeout(restTimer);
+    if (lit) {
+      lit.node.classList.remove("key-chip-lit");
+      layer?.classList.remove("key-hints-lit");
+      options.card.hide();
+    }
+    lit = null;
+  };
+  const chipAt = (x: number, y: number) =>
+    shown.find(({ node }) => {
+      const box = node.getBoundingClientRect();
+      return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+    }) ?? null;
+  /** Follows the mouse over the chips: two seconds on one explains it. */
+  const track = () => {
+    const next = mouse && shown.length ? chipAt(mouse.x, mouse.y) : null;
+    if (next === under) return;
+    under = next;
+    unlight();
+    const target = next;
+    if (!target?.chip.help) return;
+    restTimer = window.setTimeout(() => {
+      if (under !== target) return;
+      lit = target;
+      target.node.classList.add("key-chip-lit");
+      layer?.classList.add("key-hints-lit");
+      options.card.show(target.chip.help!);
+    }, HINT_HELP_MS);
+  };
+  const clear = () => {
+    unlight();
+    shown = [];
+    under = null;
+  };
+  chipCheck = (x, y) => shown.length > 0 && chipAt(x, y) !== null;
+  window.addEventListener(
+    "mousemove",
+    (e) => {
+      mouse = { x: e.clientX, y: e.clientY };
+      if (shown.length) track();
+    },
+    { capture: true, passive: true },
+  );
+  document.documentElement.addEventListener("mouseleave", () => {
+    mouse = null;
+    if (shown.length) track();
+  });
+
+  // SPEC-054 3.1: a lit chip with a function of its own is pressed to run it. The press, and
+  // the release and click after it, do not reach what is under the chip.
+  const pressable = (e: MouseEvent) =>
+    e.button === 0 && !!lit?.chip.run && !lit.chip.dim && chipAt(e.clientX, e.clientY) === lit;
+  claimPointer(pressable);
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  window.addEventListener(
+    "mousedown",
+    (e) => {
+      if (!pressable(e)) return;
+      swallow(e);
+      const run = lit!.chip.run!;
+      window.addEventListener("mouseup", swallow, { capture: true, once: true });
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 400);
+      spendModifiers();
+      run();
+    },
+    { capture: true },
+  );
 
   const draw = (group: HintGroup) => {
     if (options.blocked()) return;
@@ -126,6 +223,7 @@ export function createKeyHints(options: KeyHintsOptions): void {
       // Styled once before the class goes on, so that the first appearance fades in too.
       void layer.offsetWidth;
     }
+    clear();
     layer.replaceChildren(
       ...options.hints(group).map((hint) => {
         const box = document.createElement("div");
@@ -141,14 +239,22 @@ export function createKeyHints(options: KeyHintsOptions): void {
           node.append(key);
           if (chip.label) node.append(` ${chip.label}`);
           box.append(node);
+          shown.push({ node, chip });
         }
         return box;
       }),
     );
     layer.classList.add("key-hints-on");
+    track();
   };
 
-  watchModifiers({ show: draw, hide: () => layer?.classList.remove("key-hints-on") });
+  watchModifiers({
+    show: draw,
+    hide: () => {
+      clear();
+      layer?.classList.remove("key-hints-on");
+    },
+  });
 
   // SPEC-043 3.4: Alt pressed and let go alone would hand the keyboard to the window menu.
   // There is no menu, so the text keeps the focus. (Not the right Alt: 한/영, AltGr.)
@@ -157,6 +263,22 @@ export function createKeyHints(options: KeyHintsOptions): void {
   };
   window.addEventListener("keydown", keepFocus, { capture: true });
   window.addEventListener("keyup", keepFocus, { capture: true });
+}
+
+// SPEC-052, SPEC-054: a mouse button pressed on something shown while a modifier is held (a
+// slice of the radial bar, a hint) is that thing's, and does not end what is shown. Each check
+// only looks; the one that claims the press handles it itself.
+const claims: Array<(e: MouseEvent) => boolean> = [];
+const states: Array<ReturnType<typeof createHintState>> = [];
+
+/** Adds a check that keeps a mouse press from ending the hints and the radial bar. */
+export function claimPointer(check: (e: MouseEvent) => boolean): void {
+  claims.push(check);
+}
+
+/** Ends the hints and the radial bar until the modifiers are let go (something was run). */
+export function spendModifiers(): void {
+  for (const state of states) state.pointer({ ctrlKey: true, altKey: false });
 }
 
 /**
@@ -180,6 +302,13 @@ export function watchModifiers(
   );
   window.addEventListener("keydown", (e) => state.keyDown(e), { capture: true });
   window.addEventListener("keyup", (e) => state.keyUp(e), { capture: true });
-  window.addEventListener("mousedown", (e) => state.pointer(e), { capture: true });
+  states.push(state);
+  window.addEventListener(
+    "mousedown",
+    (e) => {
+      if (!claims.some((claimed) => claimed(e))) state.pointer(e);
+    },
+    { capture: true },
+  );
   window.addEventListener("blur", () => state.reset());
 }

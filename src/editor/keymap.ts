@@ -18,7 +18,7 @@ import type { Command, KeyBinding } from "@codemirror/view";
 import { addCursorCommand } from "./addCursor";
 import { toggleCheckbox } from "./checkbox";
 import { pinJumpCommand, toggleMarkCommand, togglePinCommand } from "./lineMarks";
-import { continueListCommand } from "./listContinue";
+import { continueListCommand, indentListCommand } from "./listContinue";
 import { BOLD, CODE, ITALIC, wrapCommand } from "./markdownWrap";
 import { foldSectionCommand, unfoldSectionCommand } from "./sectionFold";
 import { selectNextMatch } from "./selectNext";
@@ -87,10 +87,16 @@ export function buildKeymap(actions: KeymapActions): readonly KeyBinding[] {
     {
       key: "Tab",
       // SPEC-017: Tab takes a suggested word. SPEC-005 3.5: in a link put in by the palette
-      // it goes to the address. SPEC-008: inside a table it moves to the next cell. Elsewhere
-      // it indents.
+      // it goes to the address. SPEC-008: inside a table it moves to the next cell. SPEC-056:
+      // on a list line it indents the whole line. Elsewhere it indents at the cursor.
+      // Shift+Tab takes one level off the lines of the cursors, list lines included.
       run: (view) =>
-        view.state.readOnly || acceptSuggestion(view) || nextLinkField(view) || nextTableCell(view) || insertIndent(view),
+        view.state.readOnly ||
+        acceptSuggestion(view) ||
+        nextLinkField(view) ||
+        nextTableCell(view) ||
+        indentListCommand(view) ||
+        insertIndent(view),
       shift: (view) => view.state.readOnly || previousLinkField(view) || previousTableCell(view) || indentLess(view),
     },
     { key: "Alt-z", run: actions.toggleLineWrap },

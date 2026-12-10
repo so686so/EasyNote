@@ -75,6 +75,7 @@ import { type Inspected, pathClick, pathHovered } from "./shell/pathClick";
 import { showProtectedNotice } from "./shell/protectedNotice";
 import { charCount, formatCursor } from "./statusbar/cursorText";
 import { createStatusBar } from "./statusbar/statusbar";
+import { formatLineCount, HEAVY_NOTES, heavyLevel } from "./statusbar/lineCount";
 import { TAB_COUNT } from "./tabs/tabNames";
 import { createFindPanel } from "./find/findPanel";
 import type { AboutKind, AboutPanel, AppInfo } from "./about/aboutPanel";
@@ -231,6 +232,8 @@ async function start() {
   let recentLinks = restored.recentLinks;
   let picker: RecentPicker | undefined;
   let renderLink: () => void = () => {};
+  // SPEC-055: the line count of the tab shown, and the colour of a heavy memo tab.
+  let renderWeight: () => void = () => {};
 
   const renderWrap = (enabled: boolean) => {
     wrapButton.textContent = enabled ? "줄바꿈 켬" : "줄바꿈 끔";
@@ -297,6 +300,7 @@ async function start() {
       if (!tabs) return;
       locations?.onUpdate(update);
       if (update.docChanged || update.selectionSet) renderCursor(update.state);
+      if (update.docChanged) renderWeight();
       if (update.docChanged) {
         tabs.refreshActivePreview();
         // SPEC-038 3.2: a linked tab is not saved by itself, only with Ctrl+S.
@@ -332,15 +336,15 @@ async function start() {
       options: [
         {
           icon: ICON("M4.5 2.5h7v11L8 11l-3.5 2.5z"),
-          label: marked ? "표시 해제" : "줄 표시",
+          label: marked ? "하이라이트 해제" : "줄 하이라이트",
           description: marked
-            ? `${line}번 줄의 표시를 지웁니다 (Ctrl+H)`
-            : `${line}번 줄에 표시를 남깁니다 (Ctrl+H)`,
+            ? `${line}번 줄의 하이라이트를 지웁니다 (Ctrl+H)`
+            : `${line}번 줄을 하이라이트합니다 (Ctrl+H)`,
           run: () => toggleLineNumbers(view, "marks", [line]),
         },
         {
           icon: ICON("M6 2.5h4l-.5 4L12 9H4l2.5-2.5zM8 9v4.5"),
-          label: pinned ? "고정 해제" : "행 고정",
+          label: pinned ? "고정 해제" : "줄 고정",
           description: pinned
             ? `${line}번 줄의 고정을 풉니다 (Ctrl+M)`
             : `${line}번 줄을 스크롤해도 화면 위에 남깁니다 (Ctrl+M)`,
@@ -449,6 +453,7 @@ async function start() {
       // SPEC-015 3.1: an open find box searches the tab that is now shown.
       finder.refresh();
       repair.close();
+      repair.refresh();
       locations?.onSwitch();
       lockButton.set(editor.isProtected());
       renderLink();
@@ -478,6 +483,13 @@ async function start() {
     // SPEC-042: the mode colour of the whole window follows the tab shown.
     document.body.classList.toggle("mode-link", linked);
     linkButton.set(!linked ? "off" : activeTabs.isUnsaved(id) ? "unsaved" : "saved");
+    renderWeight();
+  };
+  renderWeight = () => {
+    const lines = editor.view.state.doc.lines;
+    const level = activeTabs.link(activeTabs.activeId()) !== null ? 0 : heavyLevel(lines);
+    statusBar.setLines(formatLineCount(lines), HEAVY_NOTES[level]);
+    for (const n of [1, 2, 3]) document.body.classList.toggle(`mode-heavy-${n}`, level === n);
   };
   renderLink();
 
@@ -519,6 +531,7 @@ async function start() {
         renderCursor(editor.view.state);
         finder.refresh();
         repair.close();
+        repair.refresh();
         lockButton.set(editor.isProtected());
         editor.view.focus();
       }
@@ -907,8 +920,8 @@ async function start() {
     mark: { on: () => cursorLinesAllIn(editor.view.state, "marks"), run: () => void toggleMarkCommand(editor.view) },
     pin: { on: () => cursorLinesAllIn(editor.view.state, "pins"), run: () => void togglePinCommand(editor.view) },
     clearMarks: {
-      off: () => (markCount(editor.view.state) ? null : "표시한 줄이 없습니다"),
-      run: () => toaster.show(`표시 ${clearLines(editor.view, "marks")}줄을 지웠습니다`, { key: "lineMarks" }),
+      off: () => (markCount(editor.view.state) ? null : "하이라이트한 줄이 없습니다"),
+      run: () => toaster.show(`하이라이트 ${clearLines(editor.view, "marks")}줄을 지웠습니다`, { key: "lineMarks" }),
     },
     clearPins: {
       off: () => (pinCount(editor.view.state) ? null : "고정한 줄이 없습니다"),
@@ -1145,6 +1158,14 @@ async function start() {
   // place is measured when the hints come up, so tab order and window size need no care.
   const hintsFor = (group: HintGroup): Hint[] => {
     const view = editor.view;
+    // SPEC-054: what a chip says when the mouse rests on it. `why`: why it is dim now; `press`:
+    // the chip itself runs the function.
+    const chipHelp = (title: string, lines: string[], how: string[], why?: string | false, press = false) => ({
+      title,
+      lines: why ? [...lines, why] : lines,
+      how: press && !why ? [...how, "꼬리표를 누르면 실행합니다."] : how,
+    });
+    const lockedWhy = "잠긴 탭에서는 쓸 수 없습니다.";
     const area = editorHost.getBoundingClientRect();
     const locked = view.state.readOnly;
     // On a button: over its middle.
@@ -1191,7 +1212,12 @@ async function start() {
         .forEach((tab, index) => {
           const box = tab.getBoundingClientRect();
           hints.push({
-            chips: [{ key: keys.tabs[index] }],
+            chips: [
+              {
+                key: keys.tabs[index],
+                help: chipHelp(`${index + 1}번 탭으로`, [`${index + 1}번째 탭으로 바로 갑니다.`], [`\`Ctrl+${keys.tabs[index]}\`을 누르거나 탭을 누릅니다.`]),
+              },
+            ],
             x: box.left + 4,
             y: (box.top + box.bottom) / 2,
             place: "right",
@@ -1203,27 +1229,104 @@ async function start() {
             {
               key: keys.mark,
               label: cursorLinesAllIn(view.state, "marks") ? "이 줄 하이라이트 해제" : "이 줄 하이라이트",
+              help: chipHelp(
+                cursorLinesAllIn(view.state, "marks") ? "하이라이트 해제" : "줄 하이라이트",
+                ["커서가 있는 줄의 배경을 칠하고 스크롤 바에 눈금을 남깁니다.", "다시 하면 풀립니다."],
+                [`\`Ctrl+${keys.mark}\`를 누릅니다.`],
+                false,
+                true,
+              ),
+              run: systemActions.mark.run,
             },
             {
               key: keys.pin,
-              label: cursorLinesAllIn(view.state, "pins") ? "행 고정 해제" : "행 고정",
+              label: cursorLinesAllIn(view.state, "pins") ? "줄 고정 해제" : "줄 고정",
+              help: chipHelp(
+                cursorLinesAllIn(view.state, "pins") ? "줄 고정 해제" : "줄 고정",
+                ["스크롤해 지나간 줄을 본문 위쪽 띠에 남깁니다.", "다시 하면 풀립니다."],
+                [`\`Ctrl+${keys.pin}\`을 누릅니다.`],
+                false,
+                true,
+              ),
+              run: systemActions.pin.run,
             },
             // SPEC-047 3.4: Ctrl+PageUp / PageDown, between pinned lines.
-            { key: keys.pinJump, label: "고정 줄 이동", dim: pinCount(view.state) === 0 },
+            {
+              key: keys.pinJump,
+              label: "고정 줄 이동",
+              dim: pinCount(view.state) === 0,
+              help: chipHelp(
+                "고정 줄 이동",
+                ["고정한 줄 사이를 위아래로 오갑니다."],
+                ["`Ctrl+PageUp` 또는 `Ctrl+PageDown`을 누릅니다."],
+                pinCount(view.state) === 0 && "고정한 줄이 없어 지금은 쓸 수 없습니다.",
+              ),
+            },
           ],
           400,
         ),
-        { chips: [{ key: keys.preview }], ...middle(previewButton.element) },
         {
-          chips: [{ key: keys.link, dim: locked }],
+          chips: [
+            {
+              key: keys.preview,
+              help: chipHelp("미리보기", ["마크다운 미리보기 창을 열고 닫습니다."], [`\`Ctrl+${keys.preview}\`를 누르거나 버튼을 누릅니다.`]),
+            },
+          ],
+          ...middle(previewButton.element),
+        },
+        {
+          chips: [
+            {
+              key: keys.link,
+              dim: locked,
+              help: chipHelp(
+                "파일 링크",
+                ["이 탭을 파일 하나와 연결하거나, 연결한 파일을 다룹니다."],
+                [`\`Ctrl+${keys.link}\`을 누르거나 버튼을 누릅니다.`],
+                locked && lockedWhy,
+              ),
+            },
+          ],
           ...middle(linkButton.element),
         },
-        { chips: [{ key: keys.onTop }], ...middle(pinButton.element) },
+        {
+          chips: [
+            {
+              key: keys.onTop,
+              help: chipHelp("항상 맨 위", ["창을 다른 창들 위에 늘 띄워 둡니다.", "다시 하면 풀립니다."], [`\`Ctrl+${keys.onTop}\`를 누르거나 버튼을 누릅니다.`]),
+            },
+          ],
+          ...middle(pinButton.element),
+        },
       );
       hints.push({
         chips: [
-          { key: keys.palette, label: "명령창", dim: locked },
-          { key: keys.open, label: "파일 가져오기", dim: locked },
+          {
+            key: keys.palette,
+            label: "명령창",
+            dim: locked,
+            help: chipHelp(
+              "명령창",
+              ["계산, 날짜, 기호를 넣거나 앱의 기능을 이름으로 찾아 실행합니다."],
+              [`\`Ctrl+${keys.palette}\`를 누릅니다.`],
+              locked && lockedWhy,
+              true,
+            ),
+            run: () => togglePalette(false),
+          },
+          {
+            key: keys.open,
+            label: "파일 가져오기",
+            dim: locked,
+            help: chipHelp(
+              "파일 가져오기",
+              ["최근에 링크한 파일이나 다른 파일을 골라 이 탭에 링크합니다."],
+              [`\`Ctrl+${keys.open}\`를 누릅니다.`],
+              locked && lockedWhy,
+              true,
+            ),
+            run: () => void activeLinks.open(),
+          },
         ],
         ...topRight,
       });
@@ -1234,13 +1337,58 @@ async function start() {
       return [
         {
           chips: [
-            { key: keys.wrap, label: "줄바꿈" },
-            { key: keys.repair, label: "문자 복구", dim: locked },
+            {
+              key: keys.wrap,
+              label: "줄바꿈",
+              help: chipHelp(
+                "자동 줄바꿈",
+                ["창 너비보다 긴 줄을 다음 줄로 넘겨 보이는 것을 켜고 끕니다."],
+                [`\`Alt+${keys.wrap}\`를 누르거나 하단 바의 버튼을 누릅니다.`],
+                false,
+                true,
+              ),
+              run: () => editor.toggleLineWrap(),
+            },
+            {
+              key: keys.repair,
+              label: "문자 복구",
+              dim: locked,
+              help: chipHelp(
+                "문자 복구",
+                ["깨져 보이는 글자를 찾아 원래 글자로 바꿉니다.", "바꾸기 전에 미리 보여 줍니다."],
+                [`\`Alt+${keys.repair}\`을 누르거나 하단 바의 버튼을 누릅니다.`],
+                locked && lockedWhy,
+                true,
+              ),
+              run: () => repair.toggle(),
+            },
           ],
           ...topRight,
         },
-        { chips: [{ key: keys.lock, dim: !tabLockOn }], ...middle(lockButton.element) },
-        { chips: [{ key: keys.mode }], ...middle(modeButton.element) },
+        {
+          chips: [
+            {
+              key: keys.lock,
+              dim: !tabLockOn,
+              help: chipHelp(
+                "탭 잠금",
+                ["이 탭을 읽기만 할 수 있게 잠그고 풉니다."],
+                [`\`Alt+${keys.lock}\`을 누르거나 버튼을 누릅니다.`],
+                !tabLockOn && "설정에서 탭 잠금이 꺼져 있습니다.",
+              ),
+            },
+          ],
+          ...middle(lockButton.element),
+        },
+        {
+          chips: [
+            {
+              key: keys.mode,
+              help: chipHelp("강조 모드", ["꾸미지 않음, 마크다운, 내 규칙 강조를 차례로 바꿉니다."], [`\`Alt+${keys.mode}\`를 누르거나 버튼을 누릅니다.`]),
+            },
+          ],
+          ...middle(modeButton.element),
+        },
       ];
     }
     // Ctrl+Alt: cursors added above and below (SPEC-047), and the place kept for moving between
@@ -1248,8 +1396,17 @@ async function start() {
     const keys = SHORTCUT_HINTS.ctrlAlt;
     return besideCursor(
       [
-        { key: keys.addCursor, label: "커서 추가" },
-        { key: keys.paneTabs, label: "분할 탭 이동", dim: true },
+        {
+          key: keys.addCursor,
+          label: "커서 추가",
+          help: chipHelp("커서 추가", ["위나 아래 줄의 같은 자리에 커서를 더합니다."], ["`Ctrl+Alt+↑` 또는 `Ctrl+Alt+↓`를 누릅니다."]),
+        },
+        {
+          key: keys.paneTabs,
+          label: "분할 탭 이동",
+          dim: true,
+          help: chipHelp("분할 탭 이동", ["화면을 나눴을 때 나눈 쪽의 탭 사이를 오갑니다."], [], "아직 없는 기능입니다."),
+        },
       ],
       230,
     );
@@ -1348,7 +1505,7 @@ async function start() {
       },
     },
   });
-  createKeyHints({ hints: hintsFor, blocked: hintsBlocked });
+  createKeyHints({ hints: hintsFor, blocked: hintsBlocked, card: helpCard });
 
   // SPEC-045: the mouse resting on one of these buttons brings up what it does.
   const press = (key: string) => [`클릭하거나 \`${key}\`를 누르면 실행합니다.`];
@@ -1451,6 +1608,7 @@ async function start() {
   });
 
   statusBar.addItem("right", repair.button);
+  repair.refresh();
   statusBar.addItem("right", cursorItem);
   statusBar.addItem("right", wrapButton);
   renderCursor(editor.view.state);

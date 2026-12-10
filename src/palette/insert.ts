@@ -8,13 +8,13 @@ const EVENT = "input.palette";
 
 const isBlank = (text: string) => text.trim() === "";
 
-/** Size of a table: columns and body rows. */
+/** Size of a table: columns, and rows counting the header row (SPEC-057). */
 export interface TableSize {
   columns: number;
   rows: number;
 }
 
-export const DEFAULT_TABLE: TableSize = { columns: 3, rows: 2 };
+export const DEFAULT_TABLE: TableSize = { columns: 3, rows: 3 };
 const MAX_COLUMNS = 10;
 const MAX_ROWS = 20;
 const clamp = (value: number, max: number) => Math.min(max, Math.max(1, value));
@@ -56,7 +56,8 @@ function insertBlock(state: EditorState, block: string, cursor: number): Transac
 export function insertTable(state: EditorState, size: TableSize): TransactionSpec | null {
   if (state.readOnly) return null;
   const row = `|${" |".repeat(size.columns)}`;
-  const layout = formatTable([row, "|-", ...Array.from({ length: size.rows }, () => row)]);
+  // The header row is one of the rows; the separator line is not counted.
+  const layout = formatTable([row, "|-", ...Array.from({ length: size.rows - 1 }, () => row)]);
   return insertBlock(state, layout.lines.join("\n"), layout.cells[0][0].from);
 }
 

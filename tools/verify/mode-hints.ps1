@@ -234,7 +234,7 @@ Click-At 400 500; Away
 $d = Places $base (Grab)
 [K]::Up(0x11, 0x1D); Start-Sleep -Milliseconds 300
 Check "043 AC-8 a mouse press hides them while Ctrl is still down ($(List $d))" (Hidden $d ("tabs", "tabkey", "top", "preview", "link", "pin"))
-Send-Keys "{ESC}" 300; Send-Keys "^{HOME}" 200; Send-Keys "{DOWN}{DOWN}{DOWN}{DOWN}" 400; Away
+Send-Keys "^{HOME}" 200; Send-Keys "{DOWN}{DOWN}{DOWN}{DOWN}" 400; Away
 
 # Not while the find box is open.
 Send-Keys "^f" 600; $open = Grab

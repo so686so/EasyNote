@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EditorSelection, EditorState } from "@codemirror/state";
-import { continueList } from "./listContinue";
+import { history, indentLess, undo } from "@codemirror/commands";
+import { indentUnit } from "@codemirror/language";
+import { continueList, indentListLines } from "./listContinue";
 
 /** `|` marks a cursor. Returns the text after Enter with the cursors marked, or null. */
 function enter(marked: string): string | null {
@@ -75,5 +77,75 @@ describe("continueList", () => {
   });
   it("handles each cursor by its own line", () => {
     expect(enter("- a|\n2. b|\nplain|")).toBe("- a\n- |\n2. b\n3. |\nplain\n|");
+  });
+});
+
+describe("indentListLines (SPEC-056)", () => {
+  /** Runs Tab (or Shift+Tab with `less`) on the marked text; null when Tab is left alone. */
+  function tab(marked: string, less = false): string | null {
+    const cursors: number[] = [];
+    let doc = "";
+    for (const ch of marked) {
+      if (ch === "|") cursors.push(doc.length);
+      else doc += ch;
+    }
+    let state = EditorState.create({
+      doc,
+      selection: EditorSelection.create(cursors.map((c) => EditorSelection.cursor(c))),
+      extensions: [EditorState.allowMultipleSelections.of(true), indentUnit.of("    ")],
+    });
+    if (less) {
+      indentLess({ state, dispatch: (tr) => (state = tr.state) });
+    } else {
+      const spec = indentListLines(state);
+      if (!spec) return null;
+      state = state.update(spec).state;
+    }
+    let out = state.doc.toString();
+    for (const r of [...state.selection.ranges].reverse()) out = `${out.slice(0, r.head)}|${out.slice(r.head)}`;
+    return out;
+  }
+
+  it("indents the whole list line, the cursor staying by its letter", () => {
+    expect(tab("- 우유|")).toBe("    - 우유|");
+    expect(tab("- 우|유")).toBe("    - 우|유");
+    expect(tab("|- 우유")).toBe("    |- 우유");
+    expect(tab("- |")).toBe("    - |");
+  });
+
+  it("takes every kind of list line", () => {
+    expect(tab("* a|")).toBe("    * a|");
+    expect(tab("+ a|")).toBe("    + a|");
+    expect(tab("- [ ] a|")).toBe("    - [ ] a|");
+    expect(tab("3. a|")).toBe("    3. a|");
+    expect(tab("    - a|")).toBe("        - a|");
+  });
+
+  it("leaves other lines and selections to the ordinary Tab", () => {
+    expect(tab("plain|")).toBeNull();
+    expect(tab("---|")).toBeNull();
+    expect(tab("- a|\nplain|")).toBeNull();
+  });
+
+  it("indents each line of the cursors once", () => {
+    expect(tab("- a|b|\n- c|")).toBe("    - a|b|\n    - c|");
+  });
+
+  it("is undone in one step (AC-7)", () => {
+    let state = EditorState.create({
+      doc: "- 우유",
+      selection: EditorSelection.cursor(4),
+      extensions: [history(), indentUnit.of("    ")],
+    });
+    state = state.update(indentListLines(state)!).state;
+    expect(state.doc.toString()).toBe("    - 우유");
+    undo({ state, dispatch: (tr) => (state = tr.state) });
+    expect(state.doc.toString()).toBe("- 우유");
+    expect(state.selection.main.head).toBe(4);
+  });
+
+  it("Shift+Tab takes one level off a list line", () => {
+    expect(tab("    - 우유|", true)).toBe("- 우유|");
+    expect(tab("- 우유|", true)).toBe("- 우유|");
   });
 });

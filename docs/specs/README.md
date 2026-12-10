@@ -68,6 +68,13 @@
 | [SPEC-049](SPEC-049-recent-link-picker.md) | 최근 링크 파일 선택 창: `Ctrl+O`·링크 버튼에서 파일 창 전에 최근 링크 파일 5개와 미리보기, `다른 파일 선택하기`, 링크를 취소하면 알림 | REQ-79 | Done | — | 038, 046, 013 |
 | [SPEC-050](SPEC-050-syntax-colors.md) | 구문별 색상 설정: 설정 창의 `색상` 범주, 마크다운 7색과 코드 블록 10색 | REQ-37, REQ-04 | Done | — | 004, 025, 034 |
 | [SPEC-051](SPEC-051-gutter-fixed-width.md) | 줄 번호 칸 고정 너비(4자리, 넘치면 번호 글자 줄이기)와 접기 칸에서 끊기던 줄 표시·고정 이어 그리기 | REQ-83, REQ-41, REQ-32 | Done | 0 | 000, 019, 022, 024 |
+| [SPEC-052](SPEC-052-radial-click.md) | 원형 행동바 조각을 마우스로 눌러도 실행 (Ctrl·Alt 모두) | REQ-84 | Done | 0 | 044, 046 |
+| [SPEC-053](SPEC-053-highlight-wording.md) | 이름 통일: 줄 표시 → 줄 하이라이트, 행 고정 → 줄 고정, 명령 `mark` → `highlight` | REQ-85 | Done | 1 | 022, 040, 043 |
+| [SPEC-054](SPEC-054-hint-help-click.md) | 단축키 꼬리표 위 2초 머물면 설명, 일부 꼬리표는 눌러서 실행 | REQ-86 | Done | 0 | 043, 045, 044, 046, 053 |
+| [SPEC-055](SPEC-055-line-count-warning.md) | 하단 바 왼쪽의 줄 수, 메모 탭이 1만·1만 5천·2만 줄이면 노랑·주황·빨강 모드 색과 경고 | REQ-87 | Done | 0 | 000, 042, 014, 051 |
+| [SPEC-056](SPEC-056-list-tab-indent.md) | 목록 줄에서 Tab은 줄 전체 들여쓰기, Shift+Tab은 내어쓰기 | REQ-88 | Done | 1 | 016, 000, 008, 017 |
+| [SPEC-057](SPEC-057-table-row-count.md) | 표 명령(`table 4 3`)의 줄 수에 머리 줄 포함 | REQ-89 | Done | 0 | 005, 008 |
+| [SPEC-058](SPEC-058-repair-button-when-needed.md) | `문자 복구` 버튼은 탭에 복구할 깨진 문자가 있을 때만 하단 바에 | REQ-90 | Done | 0 | 003, 000, 043, 054, 045 |
 
 ## 스펙 간 충돌 지점
 

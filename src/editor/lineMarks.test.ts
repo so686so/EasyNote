@@ -320,7 +320,7 @@ describe("a line cut and pasted (SPEC-022 3.1)", () => {
     editor.update({ selection: { anchor: 1, head: 10 } });
     editor.update({ changes: { from: 1, to: 10 }, userEvent: "delete.cut" });
     expect(notices).toEqual([
-      "lineMarks-cut-marks: 표시 2줄이 해제되었습니다",
+      "lineMarks-cut-marks: 하이라이트 2줄이 해제되었습니다",
       "lineMarks-cut-pins: 고정 1줄이 해제되었습니다",
     ]);
     expect(savedLines(editor.state)).toEqual({ marks: [2], pins: [] });

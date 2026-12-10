@@ -144,9 +144,10 @@ Shot "2.1" "paste.link" {
 Shot "2.1" "text.repair" {
   # PowerShell reads „ as a quote mark, so the broken text is made here (UTF-8 bytes read as Windows-1252).
   $broken = [Text.Encoding]::GetEncoding(1252).GetString([Text.Encoding]::UTF8.GetBytes("안녕하세요"))
-  Fresh @{ 1 = (Lines "회의 제목: $broken" "참석: 3명") } 440 240; Cursor 1 1
+  # SPEC-058: the button is not there until the broken text is pasted.
+  Fresh @{ 1 = (Lines "회의 제목: " "참석: 3명") } 440 240; Cursor 1 1; Send-Keys "{END}" 120; Clip $broken
   Begin "text.repair" 0 31 440 209 15
-  Hold 600; Key "%r" "Alt+R" 900; Key "{ENTER}" "Enter" 800; Key "^z" "Ctrl+Z" 800
+  Hold 600; Key "^v" "Ctrl+V" 900; Key "%r" "Alt+R" 900; Key "{ENTER}" "Enter" 500; Wait 400; Hold 800; Key "^z" "Ctrl+Z" 500; Wait 400; Hold 800
   End-Shot
 }
 Shot "2.1" "text.trailingSpace" {
@@ -178,7 +179,9 @@ Shot "2.2" "md.checkbox" {
 Shot "2.2" "md.listContinue" {
   Fresh @{ 1 = "- 첫째" }; Send-Keys "^{END}" 150
   Begin "md.listContinue" 0 31 360 155 14
-  Hold 600; Key "{ENTER}" "Enter" 400; Typ "둘째"; Key "{ENTER}" "Enter" 400; Key "{ENTER}" "Enter" 600
+  Hold 600; Key "{ENTER}" "Enter" 400; Typ "둘째"; Key "{ENTER}" "Enter" 400
+  Key "{TAB}" "Tab" 600; Typ "하위"; Key "+{TAB}" "Shift+Tab" 600
+  Key "{ENTER}" "Enter" 400; Key "{ENTER}" "Enter" 600
   Typ "1. 하나"; Key "{ENTER}" "Enter" 400; Typ "둘"; Key "+{ENTER}" "Shift+Enter" 600
   End-Shot
 }
@@ -381,7 +384,7 @@ Shot "2.3" "mark.clear" {
   Fresh @{ 1 = $longA }
   Cursor 2 1; Send-Keys "^h" 200; Cursor 4 1; Send-Keys "^h" 200; Cursor 6 1; Send-Keys "^h" 200; Cursor 1 1
   Begin "mark.clear" 0 31 640 300 20
-  Hold 600; Key "^+p" "Ctrl+Shift+P" 500; Typ "clear marks"; Key "{ENTER}" "Enter" 800
+  Hold 600; Key "^+p" "Ctrl+Shift+P" 500; Typ "clear highlights"; Key "{ENTER}" "Enter" 800
   End-Shot
 }
 $sections = Lines "첫째 구역" "내용 1" "내용 2" "---" "둘째 구역" "내용 3" "===" "셋째 구역"
@@ -427,6 +430,13 @@ Shot "2.4" "save.now" {
   Fresh @{ 1 = ((1..15 | ForEach-Object { "메모 $_" }) -join $LF) }; Send-Keys "^{END}" 150
   Begin "save.now" 0 300 360 140 8
   Hold 400; Key "{ENTER}" "Enter" 300; Typ "추가한 줄"; Key "^s" "Ctrl+S" 900
+  End-Shot
+}
+Shot "2.4" "view.lineCount" {
+  # SPEC-055: one line more turns a memo of 9,999 lines yellow, one line less turns it back.
+  Fresh @{ 1 = ((1..9999 | ForEach-Object { "메모 $_" }) -join $LF) }; Send-Keys "^{END}" 300
+  Begin "view.lineCount" 0 360 640 80 10
+  Hold 600; Key "{ENTER}" "Enter" 900; Key "{BACKSPACE}" "Backspace" 900
   End-Shot
 }
 Shot "2.4" "tab.lock" {
@@ -630,11 +640,14 @@ Shot "2.7" "radial.alt" {
 }
 Shot "2.7" "guide.keyHints" {
   Fresh @{ 1 = "메모" }
-  Begin "guide.keyHints" 0 0 640 440 35 -corner "tl"
+  Begin "guide.keyHints" 0 0 640 440 35 -corner "tl" -Mouse
   Hold 400
   Hold-Key 0x11 0x1D "Ctrl"; Wait 400; Hold 1000; Let-Go 0x11 0x1D; Hold 400
   Hold-Key 0x12 0x38 "Alt"; Wait 400; Hold 1000; Let-Go 0x12 0x38; Hold 400
   [K]::Down(0x11, 0x1D); Hold-Key 0x12 0x38 "Ctrl+Alt"; Wait 400; Hold 1000; Let-Go 0x12 0x38; [K]::Up(0x11, 0x1D)
+  # SPEC-054: resting on the 명령창 chip (top right of the text) explains it; a press runs it.
+  Hold 400; Hold-Key 0x11 0x1D "Ctrl"; Wait 500; Move-To 606 43 200; Wait 2000; Hold 1200
+  Click-F 800; Let-Go 0x11 0x1D; Key "{ESC}" "Esc" 400
   End-Shot
 }
 Shot "2.7" "guide.buttonHelp" {
