@@ -646,7 +646,7 @@ Shot "2.7" "guide.keyHints" {
   Hold-Key 0x12 0x38 "Alt"; Wait 400; Hold 1000; Let-Go 0x12 0x38; Hold 400
   [K]::Down(0x11, 0x1D); Hold-Key 0x12 0x38 "Ctrl+Alt"; Wait 400; Hold 1000; Let-Go 0x12 0x38; [K]::Up(0x11, 0x1D)
   # SPEC-054: resting on the 명령창 chip (top right of the text) explains it; a press runs it.
-  Hold 400; Hold-Key 0x11 0x1D "Ctrl"; Wait 500; Move-To 606 43 200; Wait 2000; Hold 1200
+  Hold 400; Hold-Key 0x11 0x1D "Ctrl"; Wait 500; Move-To 606 43 200; Wait 600; Hold 1200
   Click-F 800; Let-Go 0x11 0x1D; Key "{ESC}" "Esc" 400
   End-Shot
 }

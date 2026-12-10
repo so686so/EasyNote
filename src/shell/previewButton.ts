@@ -5,9 +5,12 @@ export interface PreviewButton {
   set(open: boolean): void;
 }
 
-// An open book. (Also the preview slice of the radial bar, SPEC-044.)
+// The markdown box with an M and an eye (a ring and its pupil, drawn as a dot of the round
+// line cap). Also the preview slice of the radial bar, SPEC-044.
 export const PREVIEW_ICON_PATH =
-  "M8 4.2C6.7 3.2 4.6 2.9 2 3.2v8.9c2.6-.3 4.7 0 6 1 1.3-1 3.4-1.3 6-1V3.2c-2.6-.3-4.7 0-6 1zM8 4.2v8.9";
+  "M3.25 3.75h9.5a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2h-9.5a2 2 0 0 1-2-2v-4.5a2 2 0 0 1 2-2z" +
+  "M3.6 10.2V5.8l1.9 2.1 1.9-2.1v4.4" +
+  "M9.4 8a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M11.2 8h.01";
 const ICON =
   '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   `<path d="${PREVIEW_ICON_PATH}"/></svg>`;

@@ -63,16 +63,18 @@ export const continueListCommand: Command = (view) => {
 };
 
 /**
- * SPEC-056: Tab on a list line indents the whole line by one unit, wherever the cursor is.
- * Only when every cursor is on a list line and nothing is selected (a selection is indented
- * line by line already); otherwise null and Tab does what it did.
+ * SPEC-056: Tab on a list line that holds only its marker (`- `, `1. `, `- [ ] `, nothing
+ * after) indents the whole line by one unit, wherever the cursor is. Only when every cursor
+ * is on such a line and nothing is selected; otherwise null and Tab inserts its ordinary
+ * indentation (a line with text gets a tab where the cursor is).
  */
 export function indentListLines(state: EditorState): TransactionSpec | null {
   if (state.selection.ranges.some((range) => !range.empty)) return null;
   const starts = new Set<number>();
   for (const range of state.selection.ranges) {
     const line = state.doc.lineAt(range.head);
-    if (!parseListLine(line.text)) return null;
+    const item = parseListLine(line.text);
+    if (!item || line.text.slice(item.textAt).trim()) return null;
     starts.add(line.from);
   }
   const unit = state.facet(indentUnit);

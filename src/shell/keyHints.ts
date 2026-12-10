@@ -44,7 +44,7 @@ export interface KeyHintsOptions {
 }
 
 /** SPEC-054 3.1: the mouse rests this long on a chip before it is explained. */
-export const HINT_HELP_MS = 2000;
+export const HINT_HELP_MS = 500;
 
 // SPEC-054 3.3: over a chip that is shown the chip comes first: the radial bar neither comes
 // up there nor picks a slice.

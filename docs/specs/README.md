@@ -75,6 +75,7 @@
 | [SPEC-056](SPEC-056-list-tab-indent.md) | 목록 줄에서 Tab은 줄 전체 들여쓰기, Shift+Tab은 내어쓰기 | REQ-88 | Done | 1 | 016, 000, 008, 017 |
 | [SPEC-057](SPEC-057-table-row-count.md) | 표 명령(`table 4 3`)의 줄 수에 머리 줄 포함 | REQ-89 | Done | 0 | 005, 008 |
 | [SPEC-058](SPEC-058-repair-button-when-needed.md) | `문자 복구` 버튼은 탭에 복구할 깨진 문자가 있을 때만 하단 바에 | REQ-90 | Done | 0 | 003, 000, 043, 054, 045 |
+| [SPEC-059](SPEC-059-scenario-progress-board.md) | 확인 시나리오를 돌리는 동안 화면 오른쪽 위의 반투명 진행판 (개발 도구) | REQ-91 | Done | 3 | 없음 |
 
 ## 스펙 간 충돌 지점
 

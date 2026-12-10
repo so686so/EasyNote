@@ -1,4 +1,4 @@
-﻿# Scenario (SPEC-054): the mouse resting on a chip of the shortcut hints explains it after 2 s,
+﻿# Scenario (SPEC-054): the mouse resting on a chip of the shortcut hints explains it after 0.5 s,
 # and some chips are pressed to run their function. Chips are found by their grey in the
 # pixels; what ran is read from session.json, the saved tabs and the screen.
 # Start through run.ps1. Takes the mouse and the keyboard for about four minutes.
@@ -133,11 +133,11 @@ $Pal = $corner[0]; $O = $corner[1]; $Hc = $cursorRow[0]; $Mc = $cursorRow[1]
 
 "--- AC-1: two seconds on the 명령창 chip explain it ---"
 Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Pal.X $Pal.Y
-Start-Sleep -Milliseconds 1300; $early = Grab
-Start-Sleep -Milliseconds 1000; $lit = Grab; Full-Shot "h1-palette-chip-lit.png"
+$early = Grab
+Start-Sleep -Milliseconds 600; $lit = Grab; Full-Shot "h1-palette-chip-lit.png"
 $b1 = Blue-Count $early ($Pal.X - 12) ($Pal.Y - 5) 24 10; $b2 = Blue-Count $lit ($Pal.X - 12) ($Pal.Y - 5) 24 10
-Check "AC-1 at 1.5 s the chip is still grey ($b1 blue px)" ($b1 -lt 20)
-Check "AC-1 at 2.3 s the chip is the mode colour ($b2 blue px)" ($b2 -ge 40)
+Check "AC-1 at 0.3 s the chip is still grey ($b1 blue px)" ($b1 -lt 20)
+Check "AC-1 at 0.9 s the chip is the mode colour ($b2 blue px)" ($b2 -ge 40)
 Check "AC-1 the help box is in the middle of the text" (Is-Card $lit)
 Check "AC-1 the text area is tinted ($(Pixel-Diff $early $lit 100 150 200 100))" ((Pixel-Diff $early $lit 100 150 200 100) -gt 5000)
 
@@ -150,19 +150,19 @@ Send-Keys "abc" 300; Send-Keys "{ESC}" 400
 Expect "AC-2 what was typed went to the palette, not the text" (Saved 1) $text
 
 "--- AC-1: pressing before the two seconds does nothing ---"
-Park-Mouse; $base = Grab; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Pal.X $Pal.Y; Start-Sleep -Milliseconds 800
+Park-Mouse; $base = Grab; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Pal.X $Pal.Y
 Press; Start-Sleep -Milliseconds 300; $early = Grab; Ctrl-Up; Start-Sleep -Milliseconds 400
-Check "054 3.3 a press before 2 s opens no palette ($(Palette-Diff $base $early))" ((Palette-Diff $base $early) -lt 200)
+Check "054 3.3 a press before 0.5 s opens no palette ($(Palette-Diff $base $early))" ((Palette-Diff $base $early) -lt 200)
 
 "--- AC-3: the H and M chips mark and pin the line, the O chip opens a file ---"
 Send-Keys "^{HOME}" 200; Send-Keys "{END}" 200
-Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Hc.X $Hc.Y; Start-Sleep -Milliseconds 2300; Press; Ctrl-Up; Start-Sleep -Milliseconds 800; Full-Shot "h2b-h-chip-pressed.png"
+Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Hc.X $Hc.Y; Start-Sleep -Milliseconds 800; Press; Ctrl-Up; Start-Sleep -Milliseconds 800; Full-Shot "h2b-h-chip-pressed.png"
 Expect "AC-3 the H chip highlights line 1" (@((Tab-State 1).marks) -join ",") "1"
 Send-Keys "^{HOME}" 200; Send-Keys "{END}" 200
-Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Mc.X $Mc.Y; Start-Sleep -Milliseconds 2300; Press; Ctrl-Up; Start-Sleep -Milliseconds 400
+Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Mc.X $Mc.Y; Start-Sleep -Milliseconds 800; Press; Ctrl-Up; Start-Sleep -Milliseconds 400
 Expect "AC-3 the M chip pins line 1" (@((Tab-State 1).pins) -join ",") "1"
 Send-Keys "^{HOME}" 200; Send-Keys "{END}" 200
-Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $O.X $O.Y; Start-Sleep -Milliseconds 2300; Press; Ctrl-Up; Start-Sleep -Milliseconds 1500
+Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $O.X $O.Y; Start-Sleep -Milliseconds 800; Press; Ctrl-Up; Start-Sleep -Milliseconds 1500
 Full-Shot "h3-open-file.png"
 $front = [W]::GetForegroundWindow()
 Check "AC-3 the O chip opens the file choice (another window in front)" ($front -ne $script:p.MainWindowHandle)
@@ -174,20 +174,20 @@ Park-Mouse; Alt-Down; Start-Sleep -Milliseconds 700; $held = Grab; Alt-Up; Start
 $altCorner = @(Chips $held ($W - 200) 33 196 60)
 Check "found the 줄바꿈 and 문자 복구 chips" ($altCorner.Count -ge 2)
 $wrapBefore = (Session).settings.lineWrap
-Park-Mouse; Alt-Down; Start-Sleep -Milliseconds 600; Point-At $altCorner[0].X $altCorner[0].Y; Start-Sleep -Milliseconds 2300
+Park-Mouse; Alt-Down; Start-Sleep -Milliseconds 600; Point-At $altCorner[0].X $altCorner[0].Y; Start-Sleep -Milliseconds 800
 $lit = Grab; Full-Shot "h4-wrap-chip-lit.png"
 Check "AC-4 the 줄바꿈 chip is explained" (Is-Card $lit)
 Press; Alt-Up; Start-Sleep -Milliseconds 500
 Check "AC-4 the 줄바꿈 chip switches line wrap ($wrapBefore -> $((Session).settings.lineWrap))" ((Session).settings.lineWrap -ne $wrapBefore)
 Send-Keys "%z" 500
-Park-Mouse; $base = Grab; Alt-Down; Start-Sleep -Milliseconds 600; Point-At $altCorner[1].X $altCorner[1].Y; Start-Sleep -Milliseconds 2300
+Park-Mouse; $base = Grab; Alt-Down; Start-Sleep -Milliseconds 600; Point-At $altCorner[1].X $altCorner[1].Y; Start-Sleep -Milliseconds 800
 Press; Alt-Up; Start-Sleep -Milliseconds 600; $after = Grab; Full-Shot "h5-repair.png"
 Check "AC-4 the 문자 복구 chip runs the repair (a notice or the repair bar, $(Pixel-Diff $base $after 0 ($H - 120) 500 100))" ((Pixel-Diff $base $after 0 ($H - 120) 500 100) -gt 100)
 # (No Esc here: with nothing open it opens the settings window, SPEC-025 3.3.)
 
 "--- AC-5: the chip over the preview button is explained; a press is the button's ---"
 $pv = @{ X = $W - 61; Y = $H - 83 }
-Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $pv.X $pv.Y; Start-Sleep -Milliseconds 2300
+Park-Mouse; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $pv.X $pv.Y; Start-Sleep -Milliseconds 800
 $lit = Grab; Full-Shot "h6-preview-chip.png"
 Check "AC-5 the preview chip is explained" (Is-Card $lit)
 Ctrl-Up; Start-Sleep -Milliseconds 300; Press; Start-Sleep -Milliseconds 800
@@ -196,7 +196,7 @@ Send-Keys "^'" 800
 
 "--- AC-6: a dim chip on a locked tab is explained but does not run ---"
 Send-Keys "%l" 600
-Park-Mouse; $base = Grab; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Pal.X $Pal.Y; Start-Sleep -Milliseconds 2300
+Park-Mouse; $base = Grab; Ctrl-Down; Start-Sleep -Milliseconds 600; Point-At $Pal.X $Pal.Y; Start-Sleep -Milliseconds 800
 $lit = Grab; Full-Shot "h7-dim-palette-chip.png"
 Check "AC-6 the dim 명령창 chip is explained" (Is-Card $lit)
 Press; Start-Sleep -Milliseconds 300; $after = Grab; Ctrl-Up; Start-Sleep -Milliseconds 400

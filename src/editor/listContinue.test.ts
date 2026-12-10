@@ -106,42 +106,52 @@ describe("indentListLines (SPEC-056)", () => {
     return out;
   }
 
-  it("indents the whole list line, the cursor staying by its letter", () => {
-    expect(tab("- 우유|")).toBe("    - 우유|");
-    expect(tab("- 우|유")).toBe("    - 우|유");
-    expect(tab("|- 우유")).toBe("    |- 우유");
+  it("indents a line holding only its marker, wherever the cursor is", () => {
     expect(tab("- |")).toBe("    - |");
+    expect(tab("|- ")).toBe("    |- ");
+    expect(tab("-| ")).toBe("    -| ");
+    expect(tab("- |  ")).toBe("    - |  ");
   });
 
-  it("takes every kind of list line", () => {
-    expect(tab("* a|")).toBe("    * a|");
-    expect(tab("+ a|")).toBe("    + a|");
-    expect(tab("- [ ] a|")).toBe("    - [ ] a|");
-    expect(tab("3. a|")).toBe("    3. a|");
-    expect(tab("    - a|")).toBe("        - a|");
+  it("takes every kind of list marker", () => {
+    expect(tab("* |")).toBe("    * |");
+    expect(tab("+ |")).toBe("    + |");
+    expect(tab("- [ ] |")).toBe("    - [ ] |");
+    expect(tab("- [x] |")).toBe("    - [x] |");
+    expect(tab("3. |")).toBe("    3. |");
+    expect(tab("    - |")).toBe("        - |");
+  });
+
+  it("leaves a list line with text to the ordinary Tab", () => {
+    expect(tab("- 우유|")).toBeNull();
+    expect(tab("- 우|유")).toBeNull();
+    expect(tab("|- 우유")).toBeNull();
+    expect(tab("- [ ] a|")).toBeNull();
+    expect(tab("3. a|")).toBeNull();
   });
 
   it("leaves other lines and selections to the ordinary Tab", () => {
     expect(tab("plain|")).toBeNull();
     expect(tab("---|")).toBeNull();
-    expect(tab("- a|\nplain|")).toBeNull();
+    expect(tab("- |\nplain|")).toBeNull();
+    expect(tab("- |\n- a|")).toBeNull();
   });
 
   it("indents each line of the cursors once", () => {
-    expect(tab("- a|b|\n- c|")).toBe("    - a|b|\n    - c|");
+    expect(tab("|- |\n- |")).toBe("    |- |\n    - |");
   });
 
   it("is undone in one step (AC-7)", () => {
     let state = EditorState.create({
-      doc: "- 우유",
-      selection: EditorSelection.cursor(4),
+      doc: "- [ ] ",
+      selection: EditorSelection.cursor(6),
       extensions: [history(), indentUnit.of("    ")],
     });
     state = state.update(indentListLines(state)!).state;
-    expect(state.doc.toString()).toBe("    - 우유");
+    expect(state.doc.toString()).toBe("    - [ ] ");
     undo({ state, dispatch: (tr) => (state = tr.state) });
-    expect(state.doc.toString()).toBe("- 우유");
-    expect(state.selection.main.head).toBe(4);
+    expect(state.doc.toString()).toBe("- [ ] ");
+    expect(state.selection.main.head).toBe(6);
   });
 
   it("Shift+Tab takes one level off a list line", () => {

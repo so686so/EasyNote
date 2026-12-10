@@ -53,7 +53,7 @@
 | [docs/specs/_TEMPLATE.md](docs/specs/_TEMPLATE.md) | 스펙 템플릿 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 주요 결정 기록(ADR 요약) |
 | [handoff.md](handoff.md) | 작업 인계: 다른 PC에서 이어갈 때의 환경, 주의 사항, 현재 상태. 작업이 진행되면 갱신한다 |
-| [tools/verify/](tools/verify/) | 배포 빌드를 자동으로 조작해 확인하는 도우미. 반드시 `run.ps1`로 시작한다 (사용자 메모를 옮겨 두었다가 되돌린다). **실행 전에 사용자 허락을 받는다** (위의 "사용자와 일하는 규칙"). `perf-idle.ps1`은 시작 시간과 대기 메모리만 잰다 (키와 마우스를 쓰지 않고 창만 앞에 뜬다) |
+| [tools/verify/](tools/verify/) | 배포 빌드를 자동으로 조작해 확인하는 도우미. 반드시 `run.ps1`로 시작한다 (사용자 메모를 옮겨 두었다가 되돌린다. 여러 시나리오는 쉼표로 이어 한 번에 넘기고, 도는 동안 오른쪽 위에 진행판이 뜬다: SPEC-059, 설명은 `scenarios.json`). **실행 전에 사용자 허락을 받는다** (위의 "사용자와 일하는 규칙"). `perf-idle.ps1`은 시작 시간과 대기 메모리만 잰다 (키와 마우스를 쓰지 않고 창만 앞에 뜬다) |
 
 ## 기술 스택
 
