@@ -39,7 +39,24 @@ public static class Dpi { [DllImport("user32.dll")] public static extern IntPtr 
 $dir = Join-Path $env:APPDATA "com.easynote.app\session"
 $script:p = $null
 
-function Start-App {
+# SPEC-062: a session a scenario wrote by hand has no "last seen version", and the app would
+# open the "what is new" popup over the scenario. Such a session gets the version of the
+# build, as if its changes had been shown. -News keeps it as written (the popup's own checks).
+function Mark-News-Seen {
+  $file = Join-Path $dir "session.json"
+  if (-not (Test-Path $file)) { return }
+  $text = [IO.File]::ReadAllText($file)
+  if ($text -match '"lastSeen"') { return }
+  $conf = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "..\..\src-tauri\tauri.conf.json"))
+  if ($conf -notmatch '"version"\s*:\s*"([^"]+)"') { return }
+  $at = $text.IndexOf("{")
+  if ($at -lt 0) { return }
+  $text = $text.Insert($at + 1, "`"update`":{`"lastSeen`":`"$($Matches[1])`"},")
+  [IO.File]::WriteAllText($file, $text, (New-Object Text.UTF8Encoding($false)))
+}
+
+function Start-App([switch]$News) {
+  if (-not $News) { Mark-News-Seen }
   $sw = [Diagnostics.Stopwatch]::StartNew()
   $script:p = Start-Process $Exe -PassThru
   while ($sw.ElapsedMilliseconds -lt 15000) {

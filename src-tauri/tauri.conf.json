@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "EasyNote",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "com.easynote.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -28,6 +28,12 @@
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; connect-src ipc: http://ipc.localhost",
       "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRBM0UwMDU3RTY1RDBDNDIKUldSQ0RGM21Wd0ErU2hvUEo1clhRU1BCSUJ6YzBBYW5UTTVEREVyOGtqSHRodWxNK1VPZTZxNXkK",
+      "endpoints": ["https://github.com/so686so/EasyNote/releases/latest/download/latest.json"]
     }
   },
   "bundle": {

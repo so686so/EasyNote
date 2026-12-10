@@ -24,7 +24,7 @@ const ids = (query: string, a = actions().all) => resolve(query, NOW, a).entries
 describe("the commands behind > (SPEC-040)", () => {
   it("lists every command for > alone, in the order of the table, and none of the insert commands", () => {
     expect(ids(">")).toEqual(SYSTEM_COMMANDS.map((command) => command.id));
-    expect(ids(">")).toHaveLength(25); // SPEC-025 added "settings"
+    expect(ids(">")).toHaveLength(26); // SPEC-025 added "settings", SPEC-061 "checkUpdate"
     expect(ids("> ")).toEqual(ids(">"));
   });
 

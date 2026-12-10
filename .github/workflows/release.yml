@@ -1,0 +1,95 @@
+# SPEC-060: a pushed tag vMAJOR.MINOR.PATCH becomes a public release with the installer, its
+# update signature and latest.json (what the app reads to find a new version, SPEC-061).
+# Secrets (set once by the owner, see handoff.md): TAURI_SIGNING_PRIVATE_KEY and
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD, the update signing key of Tauri.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # The tag, the three version files and a dated section of CHANGELOG.md must agree.
+      - name: Check the version
+        run: node tools/release.mjs --check ${{ github.ref_name }}
+
+      # A release that is out is never written over: fix it with the next patch version.
+      - name: Refuse a tag that was released before
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "release ${{ github.ref_name }} exists already"
+            exit 1
+          fi
+
+      - name: Fail early without the update signing key
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "the secret TAURI_SIGNING_PRIVATE_KEY is not set (handoff.md, SPEC-060 3.4)"
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Unit tests (front)
+        run: npm test
+
+      - name: Unit tests (Rust)
+        working-directory: src-tauri
+        run: cargo test
+
+      # The notes of the release are the section of this version in CHANGELOG.md, as written.
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo "body<<EASYNOTE_NOTES_END"
+            node tools/release.mjs --notes "${{ github.ref_name }}"
+            echo "EASYNOTE_NOTES_END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build, sign and release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: EasyNote ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          # The update artifacts (the signature) are made only here: a build on a developer's
+          # PC has no signing key and stays as it was.
+          args: --config src-tauri/tauri.release.conf.json

@@ -40,6 +40,7 @@
   "settings-colors": { "title": "설정의 문법 색", "summary": "설정 창에서 키보드만으로 문법 색 바꾸기", "criteria": "글자 색과 저장 값이 기대와 같으면 통과", "keyboard": true, "mouse": false, "estimate": 120 },
   "smart-paste": { "title": "똑똑한 붙여넣기", "summary": "스프레드시트 표 붙여넣기, 선택한 글 위에 주소 붙여넣기", "criteria": "저장한 글이 기대와 같으면 통과", "keyboard": true, "mouse": false, "estimate": 60 },
   "table-align": { "title": "표 칸 이동과 정렬", "summary": "마크다운 표에서 Tab, Shift+Tab, Enter", "criteria": "저장한 글이 기대와 같으면 통과", "keyboard": true, "mouse": false, "estimate": 60 },
+  "update-notice": { "title": "업데이트 알림과 업데이트 안내", "summary": "시험용 파일로 새 버전 알림, 건너뛰기, 직접 확인, 업데이트 뒤 안내 창 (설치는 하지 않음)", "criteria": "session.json 값, 하단 바 버튼, 창이 뜬 여부가 기대와 같으면 통과", "keyboard": true, "mouse": true, "estimate": 260 },
   "word-suggestion": { "title": "단어 제안", "summary": "흐린 단어 제안, Tab으로 받기, Esc로 거절, 한글 입력", "criteria": "저장한 글이 기대와 같으면 통과", "keyboard": true, "mouse": false, "estimate": 90 },
   "word-suggestion-default": { "title": "단어 제안 기본값", "summary": "기본 설정에서 영어는 제안하고 한글은 제안하지 않는가", "criteria": "저장한 글이 기대와 같으면 통과", "keyboard": true, "mouse": false, "estimate": 40 }
 }

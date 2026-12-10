@@ -16,6 +16,10 @@ if (Test-Path $keep) { "$keep already exists - a previous run did not finish. Ch
 $list = @($Scenario -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 foreach ($one in $list) { if (-not (Test-Path $one)) { "scenario not found: $one"; exit 1 } }
 New-Item -ItemType Directory -Force $ShotDir | Out-Null
+# SPEC-061: the app looks for a new version some seconds after it starts. Scenarios must not
+# depend on the network or on what is released: the look reads this file instead, which is
+# not there, so nothing is found and nothing is said. A scenario about updates sets its own.
+if (-not $env:EASYNOTE_UPDATE_FILE) { $env:EASYNOTE_UPDATE_FILE = Join-Path $ShotDir "no-update.json" }
 
 # --- the progress board (SPEC-059) ---
 $metaFile = Join-Path $PSScriptRoot "scenarios.json"; $timingFile = Join-Path $PSScriptRoot ".timings.json"

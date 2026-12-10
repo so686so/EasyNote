@@ -1,7 +1,7 @@
 import "./theme.css";
 import type { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEditor } from "./editor/editor";
@@ -94,6 +94,9 @@ import { applyCustomColors, sameCustomSyntax } from "./editor/customSyntax/rules
 import { fontStack, glassAlpha, sameSettings, type SettingsDraft } from "./settings/settingsValues";
 import { createTabs, type Tabs } from "./tabs/tabs";
 import { createToaster } from "./toast/toast";
+import { createUpdateController, type UpdateController } from "./update/updateController";
+import type { UpdatePanel } from "./update/updatePanel";
+import { type FoundUpdate, planNews } from "./update/updateState";
 
 // Dev builds keep reload and devtools available.
 if (import.meta.env.PROD) blockWebviewDefaults();
@@ -132,6 +135,10 @@ async function start() {
   let fontFamily = restored.settings.fontFamily;
   let glass = restored.settings.glass;
   let tabLockOn = restored.settings.tabLock;
+  // SPEC-061, SPEC-062: what is known about updates (saved with the session), and the
+  // setting that lets the start look for a new version.
+  const updateState = restored.update;
+  let updateCheckOn = restored.settings.updateCheck;
   // SPEC-050: syntax colours, also before the window shows (AC-8).
   let colors = restored.settings.colors;
   applyColors(colors);
@@ -150,6 +157,7 @@ async function start() {
     glass,
     suggest: { ...editor.suggestLanguages() },
     tabLock: tabLockOn,
+    updateCheck: updateCheckOn,
     colors,
     customSyntax,
   });
@@ -197,6 +205,13 @@ async function start() {
   };
 
   const cursorItem = document.createElement("span");
+  // SPEC-061 3.2: "새 버전 0.3.1" on the right of the status bar while a new version is on offer.
+  const updateButton = document.createElement("button");
+  updateButton.type = "button";
+  updateButton.className = "update-toggle update-hidden";
+  updateButton.tabIndex = -1;
+  let updates: UpdateController | undefined;
+  updateButton.addEventListener("click", () => updates?.openOffer());
   const wrapButton = document.createElement("button");
   wrapButton.type = "button";
   wrapButton.setAttribute("aria-label", "자동 줄바꿈 켜기/끄기 (Alt+Z)");
@@ -754,6 +769,7 @@ async function start() {
       fontFamily: look.fontFamily,
       glass: look.glass,
       tabLock: look.tabLock,
+      updateCheck: look.updateCheck,
       colors: look.colors,
       customSyntax: look.customSyntax,
       preview: preview
@@ -766,6 +782,7 @@ async function start() {
         : { ...restored.settings.preview },
     },
     recentLinks,
+    update: updateState,
     };
   };
 
@@ -829,15 +846,17 @@ async function start() {
 
   // SPEC-041: the "정보" and "변경 기록" windows, loaded on first use.
   let about: AboutPanel | undefined;
-  const showAbout = async (kind: AboutKind) => {
+  const loadAbout = async () => {
     about ??= (await import("./about/aboutPanel")).createAboutPanel(
       editorHost,
       toaster,
       () => invoke<AppInfo>("app_info"),
       () => editor.view.focus(),
+      () => void updates?.checkNow(),
     );
-    about.show(kind);
+    return about;
   };
+  const showAbout = async (kind: AboutKind) => (await loadAbout()).show(kind);
 
   // SPEC-013: the help window, loaded on the first F1 or `> help`.
   let help: HelpPanel | undefined;
@@ -895,6 +914,7 @@ async function start() {
         settingsBase = null;
         showLook(look);
         const unlocked = look.tabLock !== tabLockOn ? setTabLock(look.tabLock) : 0;
+        updateCheckOn = look.updateCheck;
         if (sameSettings(before, look)) return;
         session?.markStateDirty();
         // One toast: the unlocked tabs say more than "saved" (3.5).
@@ -959,6 +979,8 @@ async function start() {
     repair: { off: lockedReason, run: () => repair.toggle() },
     about: { run: () => void showAbout("about") },
     patchLog: { run: () => void showAbout("log") },
+    // SPEC-061 3.1: looks now, whatever the last look was, and always answers.
+    checkUpdate: { off: () => (updates ? null : "앱에서만 쓸 수 있습니다"), run: () => void updates?.checkNow() },
     help: { run: () => void toggleHelp() },
     settings: { run: () => void openSettings() },
   };
@@ -1578,6 +1600,14 @@ async function start() {
               },
       },
       {
+        element: updateButton,
+        help: () => ({
+          title: "새 버전",
+          lines: ["새 버전의 바뀐 내용을 보여 줍니다.", "거기서 바로 업데이트하거나 이 버전을 건너뜁니다."],
+          how: ["클릭하면 엽니다."],
+        }),
+      },
+      {
         element: repair.button,
         help: () => ({
           title: "깨진 문자 복구",
@@ -1607,6 +1637,7 @@ async function start() {
     ],
   });
 
+  statusBar.addItem("right", updateButton);
   statusBar.addItem("right", repair.button);
   repair.refresh();
   statusBar.addItem("right", cursorItem);
@@ -1644,6 +1675,96 @@ async function start() {
     });
   }
 
+  // SPEC-061 3.4: the update box, loaded when it is first opened.
+  let updateBox: UpdatePanel | undefined;
+  const loadUpdateBox = async () =>
+    (updateBox ??= (await import("./update/updatePanel")).createUpdatePanel(editorHost, () => editor.view.focus()));
+
+  /** Downloads, saves the session and starts the installer; the app ends in `update_install`. */
+  const runUpdate = async (found: FoundUpdate) => {
+    const box = await loadUpdateBox();
+    const fail = (reason: string) => box.showFailure(reason, () => void runUpdate(found));
+    // 3.5: a linked tab keeps what was typed only in the window; ask before it is lost.
+    if (!(await activeLinks.confirmClose())) return;
+    let cancelled = false;
+    box.showProgress(found.version, () => {
+      cancelled = true;
+      void invoke("update_cancel");
+      box.close();
+    });
+    const onProgress = new Channel<{ received: number; total: number | null }>();
+    onProgress.onmessage = (progress) => {
+      if (!cancelled) box.setProgress(progress.received, progress.total);
+    };
+    try {
+      await invoke("update_download", { onProgress });
+    } catch (error) {
+      if (cancelled) return;
+      console.error("update download failed", error);
+      return fail("새 버전을 받지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.");
+    }
+    if (cancelled) return;
+    box.showInstalling(found.version);
+    // The session is saved the way a closing window saves it; without it nothing is installed.
+    activeSession?.markStateDirty();
+    const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 2000));
+    if (activeSession && !(await Promise.race([activeSession.flushAll(), timeout]))) {
+      return fail("메모를 저장하지 못해 업데이트를 멈췄습니다.");
+    }
+    try {
+      await preview?.shutdown();
+      await invoke("update_install");
+    } catch (error) {
+      console.error("update install failed", error);
+      fail("설치를 시작하지 못했습니다. 받은 파일의 서명이 맞지 않을 수 있습니다.");
+    }
+  };
+
+  /** After the window is up: what is new since the last version (SPEC-062), then the look for the next one (SPEC-061). */
+  const startUpdates = async () => {
+    let current: string;
+    try {
+      current = (await invoke<AppInfo>("app_info")).version;
+    } catch (error) {
+      console.error("app_info failed", error);
+      return;
+    }
+    const seen = () => {
+      if (updateState.lastSeen === current) return;
+      updateState.lastSeen = current;
+      activeSession?.markStateDirty();
+    };
+    const news = planNews(updateState.lastSeen, current, !!loaded?.state);
+    if (news.show) (await loadAbout()).showNews(news.after, seen);
+    else seen();
+
+    updates = createUpdateController({
+      state: updateState,
+      current,
+      // 3.5: a development run does not look by itself.
+      enabled: () => updateCheckOn && !import.meta.env.DEV,
+      check: () => invoke<FoundUpdate | null>("update_check"),
+      now: () => Date.now(),
+      render: (offer) => {
+        updateButton.textContent = offer ? `새 버전 ${offer.version}` : "";
+        updateButton.classList.toggle("update-hidden", !offer);
+        updateButton.setAttribute("aria-hidden", String(!offer));
+      },
+      notify: (text, warn) => toaster.show(text, { warn, key: "update", ms: warn ? 3000 : 2400 }),
+      open: (found) => {
+        about?.close();
+        void loadUpdateBox().then((box) =>
+          box.showOffer(found, current, {
+            update: () => void runUpdate(found),
+            skip: () => updates?.skip(found.version),
+          }),
+        );
+      },
+      changed: () => activeSession?.markStateDirty(),
+    });
+    updates.start();
+  };
+
   // Applied before the window is shown, so it never appears in the wrong state.
   if (restored.settings.alwaysOnTop) await applyAlwaysOnTop(true);
 
@@ -1656,6 +1777,7 @@ async function start() {
       // SPEC-001 3.1: open again when it was open the last time. After the main window, so
       // the start is not held up.
       if (restored.settings.preview.open) preview?.toggle();
+      void startUpdates();
     });
   });
 }

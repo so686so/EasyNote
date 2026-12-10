@@ -45,6 +45,8 @@ export const SYSTEM_COMMANDS = [
   // SPEC-041
   { id: "about", name: "정보", key: "about" },
   { id: "patchLog", name: "변경 기록", key: "show patch log" },
+  // SPEC-061
+  { id: "checkUpdate", name: "업데이트 확인", key: "check update" },
   // SPEC-013
   { id: "help", name: "도움말", key: "help", shortcut: "F1" },
   // SPEC-025

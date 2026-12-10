@@ -1,12 +1,15 @@
 // SPEC-041: the "정보" and "변경 기록" windows, in the middle of the app window. Loaded on
 // the first `> about` or `> show patch log`; the text of CHANGELOG.md comes with this chunk.
+// SPEC-062: the same chunk shows what is new, once, at the first start after an update.
 import "./about.css";
 import changelog from "../../CHANGELOG.md?raw";
 import iconUrl from "../../src-tauri/icons/icon.png";
 import type { Toaster } from "../toast/toast";
-import { parseChangelog } from "./changelog";
+import { toVersion } from "../update/updateState";
+import { parseChangelog, type Release, releasesSince } from "./changelog";
 
 export type AboutKind = "about" | "log";
+type WindowKind = AboutKind | "news";
 
 /** What the Rust side tells about the build and the place of the notes. */
 export interface AppInfo {
@@ -16,6 +19,11 @@ export interface AppInfo {
 
 export interface AboutPanel {
   show(kind: AboutKind): void;
+  /**
+   * SPEC-062: what changed after the version `after` (null: in this version alone). `seen` is
+   * called once, when the popup closes or there is nothing to show.
+   */
+  showNews(after: string | null, seen: () => void): void;
   close(): void;
   isOpen(): boolean;
 }
@@ -46,15 +54,25 @@ export function createAboutPanel(
   toaster: Toaster,
   info: () => Promise<AppInfo>,
   focusBack: () => void,
+  /** SPEC-061 3.1: the "업데이트 확인" button of the 정보 window. */
+  checkUpdate?: () => void,
 ): AboutPanel {
   let backdrop: HTMLElement | undefined;
   let known: AppInfo | undefined;
   /** Counts the windows asked for: an answer that comes late does not open an old one. */
   let asked = 0;
+  /** SPEC-062: the popup that is up was not counted as seen yet. */
+  let news: { after: string | null; seen: () => void } | undefined;
+  const newsSeen = () => {
+    const seen = news?.seen;
+    news = undefined;
+    seen?.();
+  };
 
   const close = (refocus = true) => {
     asked++;
     if (!backdrop) return;
+    if (backdrop.firstElementChild?.classList.contains("about-news")) newsSeen();
     backdrop.remove();
     backdrop = undefined;
     document.removeEventListener("mousedown", onOutside, true);
@@ -101,6 +119,14 @@ export function createAboutPanel(
     };
     const toLog = button("about-button about-main", "변경 기록 보기", () => show("log"));
     const foot = el("div", "about-foot");
+    if (checkUpdate) {
+      foot.append(
+        button("about-button", "업데이트 확인", () => {
+          close();
+          checkUpdate();
+        }),
+      );
+    }
     foot.append(toLog);
     panel.append(
       head("EasyNote", true),
@@ -113,30 +139,51 @@ export function createAboutPanel(
     return toLog;
   };
 
-  const logBody = (app: AppInfo, panel: HTMLElement) => {
+  const releaseList = (releases: Release[], current: string, titles: boolean) => {
     const list = el("div", "about-log");
     // Takes the focus, so that the arrow and page keys scroll it.
     list.tabIndex = 0;
-    for (const release of parseChangelog(changelog)) {
-      if (release.version) {
+    for (const release of releases) {
+      if (release.version && titles) {
         const title = el("div", "about-release", [release.version, release.date].filter(Boolean).join(" · "));
-        if (release.version === app.version) title.append(el("span", "about-current", "지금 버전"));
+        if (release.version === current) title.append(el("span", "about-current", "지금 버전"));
         list.append(title);
       }
       for (const line of release.lines) list.append(el("div", `about-line about-line-${line.kind}`, line.text));
     }
+    return list;
+  };
+
+  const logBody = (app: AppInfo, panel: HTMLElement) => {
+    const list = releaseList(parseChangelog(changelog), app.version, true);
     panel.append(head("변경 기록"), list);
     return list;
   };
 
-  const open = (kind: AboutKind, app: AppInfo) => {
+  // SPEC-062 3.2: one version shows its lines alone, several show their titles as well.
+  const newsBody = (app: AppInfo, panel: HTMLElement, releases: Release[]) => {
+    const ok = button("about-button about-main", "확인", () => close());
+    const foot = el("div", "about-foot");
+    foot.append(button("about-button", "전체 변경 기록", () => show("log")), ok);
+    panel.append(head(`${toVersion(app.version)} 업데이트했습니다`), releaseList(releases, "", releases.length > 1), foot);
+    return ok;
+  };
+
+  const open = (kind: WindowKind, app: AppInfo) => {
     close(false);
+    let releases: Release[] = [];
+    if (kind === "news") {
+      releases = releasesSince(parseChangelog(changelog), news?.after ?? null, app.version);
+      // SPEC-062 3.3: nothing written about these versions: nothing to show.
+      if (!releases.length) return newsSeen();
+    }
     const root = el("div", "about-backdrop");
     const panel = el("div", `about-panel about-${kind}`);
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
-    panel.setAttribute("aria-label", kind === "about" ? "정보" : "변경 기록");
-    const first = kind === "about" ? aboutBody(app, panel) : logBody(app, panel);
+    panel.setAttribute("aria-label", kind === "about" ? "정보" : kind === "log" ? "변경 기록" : "새로워진 점");
+    const first =
+      kind === "about" ? aboutBody(app, panel) : kind === "log" ? logBody(app, panel) : newsBody(app, panel, releases);
     root.append(panel);
 
     root.addEventListener("keydown", (event) => {
@@ -161,7 +208,7 @@ export function createAboutPanel(
     first.focus();
   };
 
-  function show(kind: AboutKind) {
+  function show(kind: WindowKind) {
     const mine = ++asked;
     if (known) {
       open(kind, known);
@@ -177,10 +224,21 @@ export function createAboutPanel(
       },
       (error) => {
         console.error("app_info failed", error);
-        toaster.show("정보를 읽지 못했습니다", { warn: true, key: "about" });
+        // The popup after an update gives up quietly; it comes again at the next start.
+        if (kind === "news") news = undefined;
+        else toaster.show("정보를 읽지 못했습니다", { warn: true, key: "about" });
       },
     );
   }
 
-  return { show, close: () => close(), isOpen: () => !!backdrop };
+  return {
+    show,
+    showNews: (after, seen) => {
+      close(false);
+      news = { after, seen };
+      show("news");
+    },
+    close: () => close(),
+    isOpen: () => !!backdrop,
+  };
 }

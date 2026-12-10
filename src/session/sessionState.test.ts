@@ -101,7 +101,9 @@ describe("parseSessionState", () => {
 
   it("reads the font, the see-through background and tab lock on/off (SPEC-025)", () => {
     const read = (settings: unknown) => parseSessionState({ settings }).settings;
-    expect(read({})).toMatchObject({ fontFamily: null, glass: true, tabLock: true });
+    expect(read({})).toMatchObject({ fontFamily: null, glass: true, tabLock: true, updateCheck: true });
+    expect(read({ updateCheck: false })).toMatchObject({ updateCheck: false });
+    expect(read({ updateCheck: "no" })).toMatchObject({ updateCheck: true });
     expect(read({ fontFamily: " 나눔고딕코딩 ", glass: false, tabLock: false })).toMatchObject({
       fontFamily: "나눔고딕코딩",
       glass: false,

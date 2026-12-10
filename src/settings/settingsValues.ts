@@ -53,6 +53,8 @@ export interface SettingsDraft {
   glass: boolean;
   suggest: { english: boolean; hangul: boolean };
   tabLock: boolean;
+  /** Look for a new version at the start (SPEC-061 3.5). */
+  updateCheck: boolean;
   /** Syntax colours that differ from the defaults (SPEC-050). */
   colors: ColorOverrides;
   /** Custom Syntax rules that differ from the defaults (SPEC-037). */
@@ -68,6 +70,7 @@ export function sameSettings(a: SettingsDraft, b: SettingsDraft): boolean {
     a.suggest.english === b.suggest.english &&
     a.suggest.hangul === b.suggest.hangul &&
     a.tabLock === b.tabLock &&
+    a.updateCheck === b.updateCheck &&
     sameColors(a.colors, b.colors) &&
     sameCustomSyntax(a.customSyntax, b.customSyntax)
   );

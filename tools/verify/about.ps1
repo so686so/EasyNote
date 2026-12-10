@@ -41,15 +41,16 @@ Away; Run-Command "about"
 Full-Shot "a1-about.png"
 # AC-7: letters typed while it is up do not reach the text. Ctrl+P (always on top) is not heard.
 Send-Keys "zz" 300; Send-Keys "^p" 600
-# AC-2: the focus starts on the last button; Shift+Tab goes back through the copy buttons.
-Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 400
+# AC-2: the focus starts on the last button; Shift+Tab goes back over 업데이트 확인 (SPEC-061)
+# and through the copy buttons.
+Send-Keys "+{TAB}" 300; Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 400
 Expect "AC-2 the folder of the notes is copied" (Copied) $dir
 Full-Shot "a2-copied.png"
 Send-Keys "+{TAB}" 300; Send-Keys "{ENTER}" 400
 Expect "AC-2 the address of the repository is copied" (Copied) "https://github.com/so686so/EasyNote"
-# 3.6: Tab stays inside the window: two more Tabs are back on the last button.
+# 3.6: Tab stays inside the window: three more Tabs are back on the last button.
 # AC-4: its Enter changes the window to the change log.
-Send-Keys "{TAB}" 300; Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 700
+Send-Keys "{TAB}" 300; Send-Keys "{TAB}" 300; Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 700
 Full-Shot "a3-log-from-about.png"
 # AC-5: Esc closes it and the text has the focus again; nothing was typed meanwhile.
 Send-Keys "{ESC}" 500; Send-Keys "a" 300

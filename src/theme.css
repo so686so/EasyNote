@@ -802,6 +802,30 @@ button.statusbar-item:focus-visible {
   }
 }
 
+/* SPEC-061 3.2: "새 버전 0.3.1" in the status bar while a new version is on offer. It opens its
+   place like the repair button does. */
+#statusbar .update-toggle {
+  max-width: 140px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 700;
+  transition:
+    max-width var(--motion-slide) ease,
+    padding var(--motion-slide) ease,
+    opacity var(--motion-slide) ease;
+}
+#statusbar .update-toggle.update-hidden {
+  max-width: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #statusbar .update-toggle {
+    transition: none;
+  }
+}
+
 /* SPEC-017 3.3, SPEC-008 3.7, SPEC-005 3.5: the note above the cursor (suggested word,
    table cell, link).
    Translucent: the line under it shows through. */

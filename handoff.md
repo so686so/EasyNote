@@ -58,6 +58,18 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - 프로젝트 폴더 이름을 바꿀 때 "다른 프로그램에서 사용 중"이 뜨면, 예전에 띄워 둔 개발 서버(`npx vite --port 5173`)가 남아 있는지 먼저 본다 (회사 PC, 2026-12-07: 12월 2일부터 남은 프로세스가 폴더를 잡고 있었다). 폴더 이름을 바꾸면 Claude Code의 기억 폴더(`%USERPROFILE%\.claude\projects\c--<경로>\memory`)도 새 경로 이름으로 복사해야 한다.
 - 재택 PC에는 NVIDIA 오버레이가 있어 `Alt+Z`(자동 줄바꿈)를 스크립트로 보내면 오버레이가 열린다. 확인 스크립트에서는 하단 바의 줄바꿈 표시를 클릭해서 바꾼다. 사용자가 직접 누를 때도 겹칠 수 있다 (사용자에게 알렸다).
 
+### 릴리스와 업데이트 (SPEC-060, 061, 062. 2026-12-10)
+
+- **버전**: `Major.Minor.Patch`. 0.x는 정식 전, 1.0.0이 정식이다. `CHANGELOG.md`의 맨 위는 다음에 낼 `## X.Y.Z (예정)` 구역이고, 빌드의 버전은 릴리스 스크립트가 올릴 때까지 그 앞 버전이다 (2026-12-10에 0.3.0을 첫 릴리스로 냈다. 다음 변경을 적을 때 `## 0.3.1 (예정)` 구역을 새로 만든다).
+- **서명 키 (사용자가 한 번만 한다. 비밀 키와 암호는 대화창과 저장소에 넣지 않는다)**
+  1. 프로젝트 폴더에서 `New-Item -ItemType Directory -Force "$env:USERPROFILE\.tauri"` 뒤 `npx tauri signer generate -w "$env:USERPROFILE\.tauri\easynote.key"` (암호를 묻는다. `npm run tauri ... -- -w`는 PowerShell이 `--`를 삼킬 수 있어 `npx`로 한다). 비밀 키 파일과 `.key.pub`이 생긴다.
+  2. GitHub 저장소 Settings → Secrets and variables → Actions에 `TAURI_SIGNING_PRIVATE_KEY`(비밀 키 파일의 내용)와 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`(암호)를 넣는다.
+  3. `.key.pub`의 내용(공개 키)을 `src-tauri/tauri.conf.json`의 `plugins.updater.pubkey`에 넣는다. 공개 키는 저장소에 있어도 된다. 비어 있으면 앱의 업데이트 확인이 언제나 실패한다.
+  4. 비밀 키 파일과 암호를 따로 보관한다. 잃으면 이미 설치된 앱은 다음 업데이트를 받지 못한다 (새로 설치해야 한다).
+- **릴리스 순서**: `npm run release -- 0.3.0` (세 파일과 잠금 파일의 버전, 변경 기록의 날짜) → 커밋 → `git tag v0.3.0` → `git push origin main v0.3.0` → `.github/workflows/release.yml`이 테스트, 빌드, 서명을 하고 GitHub Release에 설치 파일, `.sig`, `latest.json`을 올린다 (바로 공개). 그 뒤 `CHANGELOG.md` 맨 위에 다음 `(예정)` 구역을 새로 만든다. 워크플로는 아직 한 번도 돌지 않았다.
+- **시험**: 환경 변수 `EASYNOTE_UPDATE_FILE`이 있으면 앱이 네트워크 대신 그 파일을 읽는다 (알림까지만. 설치는 못 한다). `run.ps1`이 없는 파일로 정해 두어 시나리오는 네트워크를 쓰지 않는다. `lib.ps1`의 `Start-App`은 손으로 쓴 `session.json`에 `update.lastSeen`을 넣어 안내 팝업이 시나리오를 막지 않게 한다 (`-News`를 주면 넣지 않는다).
+- **로컬 빌드**: `npm run tauri build`는 서명 파일을 만들지 않아 비밀 키가 필요 없다 (워크플로만 `tauri.release.conf.json`을 더한다).
+
 ### 자동 확인 스크립트 (PowerShell 5.1)
 
 - 키 입력은 `SendKeys`로 보낸다. 창이 맨 앞이 아니면 그 입력을 건너뛰고 `SKIPPED`를 출력한다. 마우스 클릭도 드물게 빗나간다. 결과가 이상하면 코드를 의심하기 전에 한 번 더 돌린다.
@@ -76,6 +88,8 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - 시험 글의 길이에 맞춘 값(키 입력 횟수, 표의 열 너비, 커서 위치)이 시나리오에 박혀 있다. 시험 글을 바꾸면 이런 값도 함께 본다 (이름 변경 때 `smart-paste.ps1`의 선택 글자 수 13 → 12).
 
 ### PowerShell로 파일을 고칠 때
+
+- `npm test`는 `c:\TEMP_PERSONAL\EasyNote`(소문자 드라이브 글자)에서 돌린다. Git Bash에서 `cd /c/...`로 들어가면 드라이브 글자가 대문자가 되어 vitest가 모든 파일에서 `Cannot read properties of undefined (reading 'config')`로 실패한다 (코드 문제가 아니다. 2026-12-10에 겪었다).
 
 - PowerShell 5.1의 `Get-Content` / `Set-Content`는 한글 파일을 깨뜨릴 수 있다. `[IO.File]::ReadAllText` / `WriteAllText`에 BOM 없는 UTF-8을 지정해서 쓴다.
 - 단, **PowerShell 5.1이 실행하는 `.ps1`** 은 BOM이 있는 UTF-8로 저장한다. BOM이 없으면 ANSI로 읽어 스크립트 안의 한글이 깨진다 (`tools/verify`의 스크립트는 한글이 없는 `find-emphasis.ps1`을 빼고 모두 BOM이 있다. 문서와 소스는 BOM 없이).
@@ -138,6 +152,7 @@ Fable 주간 사용량이 초기화되기 전까지 Opus로 아래 표를 차례
 | 11 | SPEC-051~056 (줄 번호 칸 고정 너비, 원형 행동바 조각 클릭, 이름 통일 `줄 하이라이트`·`줄 고정`, 꼬리표 2초 설명과 클릭 실행, 하단 바 줄 수와 무거운 메모 경고, 목록 줄 `Tab` 들여쓰기) | **2026-12-09 `Done`** (051은 커밋·푸시함, 052~056은 커밋 안 함. 남은 확인 053 1건, 056 1건). 052~056 확인: 단위 660개, 배포 빌드, `hint-help`(새로) 23건, `line-count`(새로) 18건, `radial-bar` 54건, `mode-hints` 45건, `palette` 31건, `line-marks` 65건 모두 통과. 첫 실행의 실패는 모두 시나리오 탓이었고 앱은 고치지 않았다 (아래 "자동 확인 스크립트"의 `Esc`, `$P`, 1만 줄 메모 항목). 그림 `md.listContinue`, `mark.pin`, `mark.clear`, `guide.keyHints`, 새 `view.lineCount`를 다시 찍음 (네 장이 목표 용량을 넘음: 14.6~57.4 KB, 목표 10~35 KB). 다른 스펙(000, 016, 022, 040, 042, 043, 044, 046)을 지금 동작으로 고쳤다 |
 | 12 | SPEC-052 버그(조각 클릭으로 맨 위·맨 아래), SPEC-057 표 줄 수에 머리 줄 포함, SPEC-058 깨진 문자가 있을 때만 `문자 복구` 버튼 | **2026-12-10 `Done`** (커밋 안 함). 버그: 조각을 눌러 실행하면 `Ctrl`이 눌린 채 되풀이 입력되어 스크롤 애니메이션이 멈췄다 → `scrollGlide.ts`가 보조 키만의 입력을 무시. 058은 입력이 0.3초 멈춘 뒤 보고 있는 탭만 확인하고, 단서 글자가 없으면 찾기 코드를 불러오지 않는다 (1 MB 찾기 약 40 ms). 미결 질문 1은 사용자 결정으로 "원래 글자를 알 수 없는 것만 있어도 보인다". 확인: 단위 664개, `radial-bar` 55건(`Ctrl` 되풀이 검사 추가), `repair-button`(새로) 13건, `mojibake-repair` 9건, `palette` 31건, `mode-hints` 45건 통과. 그림 `text.repair` 22.8 KB, `palette.table` 26.6 KB (둘 다 목표 초과, 전과 비슷). 첫 실행의 실패 3건은 시나리오 탓(알림이 비교 영역을 가림, 스크롤 여백 차이, 옛 `table 2 1` 기대값) |
 | 13 | 꼬리표 도움말 0.5초(SPEC-054 수정), 기호만 있는 목록 줄만 `Tab` 줄 들여쓰기(SPEC-056 수정), 미리보기 아이콘(SPEC-001, 시안 C: 마크다운 상자와 눈), SPEC-059 시나리오 진행판 | **2026-12-10 `Done`** (커밋 안 함. 059 남은 확인 3). 아이콘은 HTML 시안 5개 중 사용자가 C를 고름. 059는 개발 도구: `run.ps1`이 쉼표로 여러 시나리오를 받고 오른쪽 위에 진행판(`board.ps1`, 캡처 제외·클릭 통과·포커스 없음)을 띄움. 시나리오 설명은 `tools/verify/scenarios.json`, 걸린 시간은 `.timings.json`(git 제외). 확인: 단위 665개, 배포 빌드, `hint-help` 23건 + `radial-bar` 55건(진행판을 띄운 채 이어서), 캡처 제외 확인. 그림 `guide.keyHints`(첫 촬영은 0.5초 기다림을 빼먹어 장면이 어긋남, 고쳐 다시), `view.preview`, `view.previewMove`, `view.syntaxMode`, `guide.buttonHelp`, `radial.ctrl` 다시 찍음. `md.listContinue`는 장면이 그대로 맞아 다시 찍지 않음 |
+| 14 | SPEC-060 버저닝과 릴리스 자동화, SPEC-061 앱 안 업데이트, SPEC-062 업데이트 안내 팝업 | **2026-12-10**: 060·061 `In Progress`, 062 `Done`(남은 확인 2). 커밋 안 함. 확인: 단위 692개, Rust 49개, 배포 빌드(설치 파일 3.51 MiB), `update-notice` 34건(새 시나리오, 시험용 파일), `settings` 49건, `settings-colors` 20건, `about` 8건, `perf-idle`(시작 690~731 ms, 대기 108~121 MB), 그림 `palette.update`(새로)·`palette.about`·`settings.open`. 첫 실행은 시나리오 쪽 문제로 22건 실패(범주와 버튼이 하나씩 늘어 키 횟수가 어긋남)했고 시나리오를 고쳐 111건 통과. **남은 것**: 사용자가 서명 키를 만들어 GitHub Secrets에 넣고 공개 키를 `tauri.conf.json`에 넣기 → 첫 릴리스 0.3.0 → 0.3.1을 내어 진짜 업데이트 확인(060 AC-3·4·8, 061 AC-4·10·11·12, 062 AC-1). 순서는 2절 "릴리스와 업데이트" |
 | 수시 | README 다듬기, 문서 갱신, 시나리오 좌표 수정 | — |
 
 | 구현 예정 (Fable 사용) | 이유 |
@@ -390,6 +405,8 @@ SPEC-003에서 남겨 둘 것:
 
 - SPEC-004 AC-14: 즉석 도움말 화면 (SPEC-045가 사용자 확인 대기)
 - (해결) SPEC-010 3.2의 `Esc`: 2026-12-07 사용자 결정으로 문서를 코드(주 선택을 남김)에 맞췄다
+
+- **SPEC-062 2건** (2026-12-10): 실제 업데이트 뒤의 팝업(AC-1), 빌드 0.3.0에서 "본 버전이 없는 세션"의 팝업 화면(AC-7). 첫 릴리스 뒤에 본다. SPEC-060과 061의 릴리스가 있어야 하는 확인은 그 스펙이 `In Progress`라 여기 세지 않았다.
 
 ### 남은 일 (2026-12-07)
 

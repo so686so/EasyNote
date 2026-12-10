@@ -1,0 +1,29 @@
+/* SPEC-061: the progress of the download in the update box (the rest is about.css). */
+.update-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 10%);
+  overflow: hidden;
+}
+.update-bar {
+  width: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--mode-edge);
+  transition: width var(--motion-slide) ease;
+}
+/* The size is not known: the whole bar, breathing. */
+.update-bar.update-unknown {
+  opacity: 0.6;
+}
+.update-amount {
+  font-variant-numeric: tabular-nums;
+}
+.update-reason {
+  user-select: text;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-bar {
+    transition: none;
+  }
+}

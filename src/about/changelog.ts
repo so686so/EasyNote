@@ -18,6 +18,32 @@ const VERSION = /^##\s+v?(\d+(?:\.\d+)*[\w.-]*)\s*(?:\(([^)]*)\))?\s*$/;
 const GROUP = /^###\s+(.+)$/;
 const ITEM = /^[-*]\s+(.+)$/;
 
+const numbers = (version: string) => version.split(".").map(Number);
+const compare = (a: string, b: string) => {
+  const [x, y] = [numbers(a), numbers(b)];
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+};
+
+/**
+ * SPEC-062 3.2: the releases to show after an update to `current`: those after `after` up to
+ * `current`, the newest first as written. `after` null gives the release of `current` alone.
+ * 3.4: an update from 0.x into 1.x shows the 1.x releases only (1.0.0 sums 0.x up).
+ */
+export function releasesSince(releases: Release[], after: string | null, current: string): Release[] {
+  const plain = /^\d+\.\d+\.\d+$/;
+  if (!plain.test(current)) return [];
+  if (after === null || !plain.test(after)) return releases.filter((release) => release.version === current);
+  const crossedOne = numbers(after)[0] === 0 && numbers(current)[0] >= 1;
+  return releases.filter(
+    (release) =>
+      plain.test(release.version) &&
+      compare(release.version, after) > 0 &&
+      compare(release.version, current) <= 0 &&
+      !(crossedOne && numbers(release.version)[0] === 0),
+  );
+}
+
 export function parseChangelog(text: string): Release[] {
   const releases: Release[] = [];
   let current: Release | undefined;

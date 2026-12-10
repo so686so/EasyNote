@@ -8,6 +8,7 @@ mod link;
 mod path_open;
 mod preview;
 mod session;
+mod update;
 mod window_state;
 
 use std::path::PathBuf;
@@ -186,6 +187,9 @@ fn main() {
         }))
         .manage(window_state::Tracker::default())
         .plugin(tauri_plugin_dialog::init())
+        // SPEC-061: the update commands are in update.rs; the plugin does the work behind them.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Pending::default())
         .manage(preview::Preview::default())
         .manage(link::Links::default())
         .manage(hotkey::Registered::default())
@@ -255,7 +259,11 @@ fn main() {
             path_open::inspect_path,
             path_open::reveal_path,
             path_open::open_address,
-            hotkey::hotkey_registered
+            hotkey::hotkey_registered,
+            update::update_check,
+            update::update_download,
+            update::update_cancel,
+            update::update_install
         ])
         .run(tauri::generate_context!())
         .expect("error while running EasyNote");

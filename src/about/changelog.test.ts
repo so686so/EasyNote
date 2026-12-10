@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import changelog from "../../CHANGELOG.md?raw";
 import packageJson from "../../package.json?raw";
-import { parseChangelog } from "./changelog";
+import { parseChangelog, releasesSince } from "./changelog";
 
 const NL = String.fromCharCode(10);
 const lines = (...all: string[]) => all.join(NL);
@@ -40,10 +40,31 @@ describe("the change log (SPEC-041)", () => {
     expect(parseChangelog("")).toEqual([]);
   });
 
+  it("picks the releases after an update (SPEC-062 AC-1, AC-3, AC-7, AC-8)", () => {
+    const releases = parseChangelog(
+      lines("## 1.1.0 (예정)", "- 다음", "## 1.0.0 (2027-03-01)", "- 정식", "## 0.3.2 (2027-01-20)", "- 셋", "## 0.3.1 (2027-01-10)", "- 둘", "## 0.3.0 (2027-01-05)", "- 하나"),
+    );
+    const versions = (after: string | null, current: string) => releasesSince(releases, after, current).map((release) => release.version);
+    expect(versions("0.3.0", "0.3.1")).toEqual(["0.3.1"]);
+    expect(versions("0.3.0", "0.3.2")).toEqual(["0.3.2", "0.3.1"]);
+    // A session from before the feature: the version at hand alone.
+    expect(versions(null, "0.3.0")).toEqual(["0.3.0"]);
+    // From 0.x into 1.0.0: 1.0.0 alone; the planned 1.1.0 is not out.
+    expect(versions("0.3.1", "1.0.0")).toEqual(["1.0.0"]);
+    expect(versions("0.3.2", "0.3.2")).toEqual([]);
+    expect(versions("0.2.0", "0.2.5")).toEqual([]);
+  });
+
   it("reads the file of the app: the version of the build is in it, every line is known", () => {
     const releases = parseChangelog(changelog);
     const { version } = JSON.parse(packageJson) as { version: string };
-    expect(releases[0].version).toBe(version);
+    // SPEC-060 3.2: while the next version is planned, its section is on top and the build
+    // still has the version before it; a dated top section is the version of the build.
+    const numbers = (text: string) => text.split(".").map(Number);
+    const [top, built] = [numbers(releases[0].version), numbers(version)];
+    const higher = top.findIndex((n, i) => n !== built[i]);
+    if (releases[0].date === "예정") expect(higher >= 0 && top[higher] > built[higher]).toBe(true);
+    else expect(releases[0].version).toBe(version);
     expect(releases.every((release) => release.version && release.date)).toBe(true);
     expect(releases.flatMap((release) => release.lines).filter((line) => line.kind === "text")).toEqual([]);
   });

@@ -76,6 +76,9 @@
 | [SPEC-057](SPEC-057-table-row-count.md) | 표 명령(`table 4 3`)의 줄 수에 머리 줄 포함 | REQ-89 | Done | 0 | 005, 008 |
 | [SPEC-058](SPEC-058-repair-button-when-needed.md) | `문자 복구` 버튼은 탭에 복구할 깨진 문자가 있을 때만 하단 바에 | REQ-90 | Done | 0 | 003, 000, 043, 054, 045 |
 | [SPEC-059](SPEC-059-scenario-progress-board.md) | 확인 시나리오를 돌리는 동안 화면 오른쪽 위의 반투명 진행판 (개발 도구) | REQ-91 | Done | 3 | 없음 |
+| [SPEC-060](SPEC-060-versioning-release.md) | 버저닝(Major.Minor.Patch)과 릴리스 자동화: 태그 푸시 → 빌드 → GitHub Release와 `latest.json` | REQ-81, REQ-92 | In Progress | | 041 |
+| [SPEC-061](SPEC-061-in-app-update.md) | 앱 안 업데이트: 하루 한 번 확인, 알림, 버전 건너뛰기, 버튼 한 번으로 설치 | REQ-80 | In Progress | | 060, 041, 040, 014, 025 |
+| [SPEC-062](SPEC-062-whats-new.md) | 업데이트 뒤 첫 실행의 안내 팝업, 1.0.0 변경 기록 규칙 | REQ-93 | Done | 2 | 041, 061, 014 |
 
 ## 스펙 간 충돌 지점
 

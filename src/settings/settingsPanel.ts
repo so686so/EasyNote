@@ -55,12 +55,13 @@ export interface SettingsPanel {
   isOpen(): boolean;
 }
 
-type Category = "view" | "input" | "tab" | "code" | "markdown" | "custom";
+type Category = "view" | "input" | "tab" | "update" | "code" | "markdown" | "custom";
 /** SPEC-037 3.4 1: the colour categories sit under a 색상 title that cannot be chosen. */
 const CATEGORIES: { id: Category; name: string; sub?: boolean }[] = [
   { id: "view", name: "보기" },
   { id: "input", name: "입력" },
   { id: "tab", name: "탭" },
+  { id: "update", name: "업데이트" },
   { id: "code", name: "공용(코드)", sub: true },
   { id: "markdown", name: "Markdown Syntax", sub: true },
   { id: "custom", name: "Custom Syntax", sub: true },
@@ -256,6 +257,17 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
   const tabPane = (pane: HTMLElement) => {
     pane.append(
       row("탭 잠금 기능", "끄면 잠긴 탭이 모두 풀리고 Alt+L이 듣지 않음", toggle("탭 잠금 기능", () => draft!.tabLock, (on) => change({ tabLock: on }, false))),
+    );
+  };
+
+  // SPEC-061 3.5: the one place where the app uses the network by itself can be switched off.
+  const updatePane = (pane: HTMLElement) => {
+    pane.append(
+      row(
+        "시작할 때 새 버전 확인",
+        "하루에 한 번까지. 끄면 > check update로만 확인",
+        toggle("시작할 때 새 버전 확인", () => draft!.updateCheck, (on) => change({ updateCheck: on }, false)),
+      ),
     );
   };
 
@@ -573,6 +585,7 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
       if (id === "view") viewPane(pane);
       else if (id === "input") inputPane(pane);
       else if (id === "tab") tabPane(pane);
+      else if (id === "update") updatePane(pane);
       else if (id === "custom") customPane(pane);
       else colorsPane(pane, id);
       // Only the chosen category is a Tab stop in the list; ↑/↓ move within it (3.3).

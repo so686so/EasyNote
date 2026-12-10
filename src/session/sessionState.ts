@@ -21,6 +21,7 @@ import { type CustomSyntaxSettings, parseCustomSyntax } from "../editor/customSy
 import { parseFontFamily } from "../settings/settingsValues";
 import { MAX_NAME_LENGTH, TAB_COUNT } from "../tabs/tabNames";
 import { isValidOrder } from "../tabs/tabOrder";
+import { defaultUpdateState, parseUpdateState, type UpdateState } from "../update/updateState";
 
 export const SESSION_VERSION = 1;
 
@@ -66,6 +67,8 @@ export interface Settings {
   colors: ColorOverrides;
   /** Custom Syntax rules that differ from the defaults (SPEC-037). */
   customSyntax: CustomSyntaxSettings;
+  /** Look for a new version at the start (SPEC-061 3.5). */
+  updateCheck: boolean;
 }
 
 export interface SessionState {
@@ -78,6 +81,8 @@ export interface SessionState {
   settings: Settings;
   /** Files linked lately, newest first, at most 10 (SPEC-049). */
   recentLinks: string[];
+  /** What is known about updates (SPEC-061, SPEC-062). */
+  update: UpdateState;
 }
 
 export function defaultSessionState(): SessionState {
@@ -105,8 +110,10 @@ export function defaultSessionState(): SessionState {
       tabLock: true,
       colors: {},
       customSyntax: {},
+      updateCheck: true,
     },
     recentLinks: [],
+    update: defaultUpdateState(),
   };
 }
 
@@ -161,9 +168,11 @@ export function parseSessionState(raw: unknown): SessionState {
     state.settings.tabLock = raw.settings.tabLock !== false;
     state.settings.colors = parseColors(raw.settings.colors);
     state.settings.customSyntax = parseCustomSyntax(raw.settings.customSyntax);
+    state.settings.updateCheck = raw.settings.updateCheck !== false;
   }
   // SPEC-025 3.5: with tab lock switched off no tab is locked.
   if (!state.settings.tabLock) for (const tab of state.tabs) tab.protected = false;
   state.recentLinks = parseRecentLinks(raw.recentLinks);
+  state.update = parseUpdateState(raw.update);
   return state;
 }

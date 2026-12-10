@@ -604,6 +604,25 @@ Shot "2.7" "palette.about" {
   Key "^+p" "Ctrl+Shift+P" 400; Typ "show patch log"; Key "{ENTER}" "Enter" 900
   End-Shot
 }
+Shot "2.7" "palette.update" {
+  # A stand-in for latest.json (SPEC-061 section 7): the version after the build's.
+  $conf = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "..\..\src-tauri\tauri.conf.json"))
+  [void]($conf -match '"version"\s*:\s*"(\d+)\.(\d+)\.(\d+)"')
+  $stand = Join-Path $ShotDir "update-shot.json"; $before = $env:EASYNOTE_UPDATE_FILE
+  [IO.File]::WriteAllText($stand, "{`"version`":`"$($Matches[1]).$($Matches[2]).$([int]$Matches[3] + 1)`",`"notes`":`"### 쓰기\n- 표 안에서 Tab이 더 빨라졌습니다\n- 긴 문서를 더 빨리 엽니다`"}", $plain)
+  $env:EASYNOTE_UPDATE_FILE = $stand
+  Fresh @{ 1 = "메모" }
+  $env:EASYNOTE_UPDATE_FILE = $before
+  # The app looks five seconds after its window is up (Fresh took a good second of that):
+  # the picture starts while the toast is still there.
+  Wait 4000
+  Begin "palette.update" 0 0 640 440 70 -Mouse
+  Hold 1200; $c = Client; Move-To ($c.W - 170) ($c.H - 11) 300; Click-F 1500
+  Key "+{TAB}" "Shift+Tab" 500; Key "{ENTER}" "Enter" 1200
+  Move-To 320 200 100
+  Key "^+p" "Ctrl+Shift+P" 400; Typ "check update"; Key "{ENTER}" "Enter" 1200; Key "{ESC}" "Esc" 600
+  End-Shot
+}
 Shot "2.7" "help.open" {
   Fresh @{ 1 = "메모" }
   Begin "help.open" 0 0 640 440 35

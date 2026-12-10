@@ -42,6 +42,12 @@
   width: 520px;
   height: 440px;
 }
+/* SPEC-062, SPEC-061: as high as their lines, up to the height of the change log. */
+.about-panel.about-news,
+.about-panel.about-update {
+  width: 480px;
+  max-height: min(440px, 100%);
+}
 .about-head {
   display: flex;
   align-items: center;
@@ -103,6 +109,7 @@
 .about-foot {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 4px;
 }
 .about-button {
@@ -132,7 +139,9 @@
 .about-main:hover {
   background: color-mix(in srgb, var(--mode) 45%, transparent);
 }
-.about-log .about-log {
+.about-log .about-log,
+.about-news .about-log,
+.about-update .about-log {
   flex: 1 1 auto;
   min-height: 0;
   padding-right: 6px;
