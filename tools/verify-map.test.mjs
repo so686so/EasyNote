@@ -8,7 +8,7 @@ import { build, markdown, labelOk, labelRefs, owedBySpec, scenarioLabels, NEEDS 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const data = build();
 // Helpers that are not scenarios: they are loaded or started by the others.
-const TOOLS = ["lib", "run", "board", "gif", "help-shots-list", "drag-source"];
+const TOOLS = ["lib", "run", "board", "gif", "help-shots-list", "readme-shots-list", "drag-source"];
 
 describe("check labels (064 AC-1)", () => {
   it("knows a label by its start", () => {

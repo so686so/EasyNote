@@ -68,6 +68,13 @@ README 제목 바로 아래 한 줄에 둔다.
 
 배지는 저장소가 공개여야 보인다 (지금 공개다).
 
+README의 "개발 방식"에는 확인의 수를 보이는 배지 둘을 더 둔다 (2026-12-10 사용자 요청: README에 시나리오 달성 수와 비율을 보이기). 커버리지 배지와 같은 방식으로, `tools/site.mjs`가 Pages에 올리는 `scenarios.json`과 `criteria.json`을 shields.io가 읽는다. 둘 다 누르면 확인 결과 화면으로 간다.
+
+| 배지 | 값 |
+| --- | --- |
+| 시나리오 | `tools/verify/results`에 남은 지난 실행의 확인 가운데 통과한 수와 비율. 남은 실행이 없으면 시나리오 수와 확인 수, `실행 기록 없음` |
+| AC 자동 확인 | 끝난 스펙의 수용 기준 가운데 단위 테스트나 시나리오 확인이 맡은 것(자동, 자동(기록))의 수와 비율 |
+
 ### 3.5 라이선스
 
 - 저장소 루트에 `LICENSE`를 둔다. 종류는 사용자가 고른다 (8절 질문 1).
@@ -130,9 +137,10 @@ README 제목 바로 아래 한 줄에 둔다.
 | AC-1 | 푸시 `ca7b53c`: 워크플로가 돌았고, 새 단위 테스트 1건이 실패해(Windows 실행기가 줄 끝을 CRLF로 내려받아 대조표 비교가 어긋남) 워크플로가 실패로 끝났다. 같은 조건(CRLF 복제본)에서 재현해 테스트를 고쳤다. 푸시 `27cb2bf`: `test` 작업의 모든 단계 성공 (타입 검사와 빌드, 프런트·Rust 단위 테스트와 커버리지, 화면 만들기) | 통과 | 2026-12-10 |
 | AC-2 | 같음 | 미실행 | |
 | AC-3 | `npm run test:coverage` → 프런트 2,865 / 3,770줄 (도구의 수. 소스 전체로는 2,865 / 9,933줄 = 28.8%). `npm test` 712개 통과, 시간 그대로 (4초대). 단위 테스트 `tools/site.test.mjs` "a file that came out with no lines counts with its code, none covered" | 통과 | 2026-12-10 |
-| AC-4 | 단위 테스트 "reads the totals of cargo llvm-cov". CI의 `cargo llvm-cov` 단계와 화면 만들기 단계 성공 (`27cb2bf`). 합친 수는 Pages가 켜진 뒤 화면에서 본다 | 단계 성공 (수는 미확인) | 2026-12-10 |
-| AC-5 | README에 배지 5개를 넣었다. `pages` 작업은 실패했다: 저장소의 Pages가 꺼져 있다 (Settings → Pages → Source를 "GitHub Actions"로. 사용자가 한다). 커버리지 배지는 그 뒤에 값이 나온다 | 미실행 | |
+| AC-4 | 단위 테스트 "reads the totals of cargo llvm-cov". CI의 `cargo llvm-cov` 단계와 화면 만들기 단계 성공 (`27cb2bf`). 올라간 화면(실행 `48482023850`, 푸시 `3a437ea`)의 수: 합쳐서 32.4% (프런트 2,865 / 9,933줄 = 28.8%, Rust 834 / 1,491줄 = 55.9%). (2,865 + 834) / (9,933 + 1,491) = 32.4%로 맞다 | 통과 | 2026-12-10 |
+| AC-5 | README에 배지 5개를 넣었다. `pages` 작업은 실패했다: 저장소의 Pages가 꺼져 있다 (Settings → Pages → Source를 "GitHub Actions"로. 사용자가 한다). 커버리지 배지는 그 뒤에 값이 나온다. 사용자가 Pages를 켜고 실행 `48482023850`을 다시 돌린 뒤: `test`와 `pages` 작업의 모든 단계 성공. 배지 그림 5개를 받아 읽었다: `ci - passing`, `coverage: 32.4%`, 릴리스 `v0.3.1`, 마지막 커밋 `today`. 라이선스 배지만 `license: not specified`로 나왔다: GitHub API는 저장소 라이선스를 MIT로 읽고 있어서 shields.io가 예전 값을 들고 있었다. 주소에 값을 하나 붙여 새로 받으니 `license: MIT`다 (README의 주소는 캐시가 풀리면 따라온다) | 통과 | 2026-12-10 |
 | AC-6 | `LICENSE`(MIT), `package.json`과 `Cargo.toml`의 `license = MIT` | 통과 | 2026-12-10 |
-| AC-7 | 단위 테스트 "shows the same counts as the table". `node tools/site.mjs`로 만든 화면을 헤드리스 브라우저로 캡처해 봤다 (요약 702 / 467 / 945 / 28.8% / 34) | 통과 (Pages에 올라간 화면은 미실행) | 2026-12-10 |
+| AC-7 | 단위 테스트 "shows the same counts as the table". `node tools/site.mjs`로 만든 화면을 헤드리스 브라우저로 캡처해 봤다 (요약 702 / 467 / 945 / 28.8% / 34) 올라간 화면 `https://so686so.github.io/EasyNote/`이 열리고(200) 요약이 702 / 467 / 945 / 32.4% / 34로 대조표와 같다 (글자로 받아 읽었다. 브라우저 화면으로는 보지 않았다) | 통과 | 2026-12-10 |
 | AC-8 | 단위 테스트 "has one block for every Done spec, with a row for every AC" | 통과 | 2026-12-10 |
 | AC-9 | 릴리스 워크플로는 건드리지 않았다. 다음 릴리스 때 본다 | 미실행 | |
+| 3.4 추가 | 시나리오 배지와 AC 자동 확인 배지: 단위 테스트 "says how many scenario checks passed in the runs that were kept", "says how many there are while no run is kept", "counts the criteria of Done specs a test or a scenario stands for". `node tools/site.mjs`가 `scenarios.json`(`55개 · 확인 945건 · 실행 기록 없음`)과 `criteria.json`(`467 / 702 (66.5%)`)을 만든다. Pages에 올라간 뒤의 배지 그림은 미실행 | 단위 테스트 통과 (배지 그림은 미실행) | 2026-12-10 |

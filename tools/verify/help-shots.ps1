@@ -6,7 +6,8 @@
 # Every picture starts from a fresh app with its own text (the notes folder is the test one).
 # The GIFs and sizes.json land in the output folder; they are copied to src/help/gifs by hand
 # after a look (HELP-SHOTS.md 3).
-param([string]$Exe, [string]$ShotDir)
+# -List: the file with the Shot blocks (readme-shots.ps1 gives its own).
+param([string]$Exe, [string]$ShotDir, [string]$List = "help-shots-list.ps1")
 . (Join-Path $PSScriptRoot "lib.ps1")
 . (Join-Path $PSScriptRoot "gif.ps1")
 Add-Type @'
@@ -142,7 +143,7 @@ function Begin($id, $x, $y, $w, $h, $kb, [switch]$Mouse, [switch]$Screen, $corne
   if ($Screen) { $u = Scale; $script:shot.css = @([int]($w / $u), [int]($h / $u)) }
   if ($half) { $script:shot.css = @([int]($script:shot.css[0] / 2), [int]($script:shot.css[1] / 2)) }
   $script:mouse = [bool]$Mouse; $script:corner = $corner
-  $script:cap = $null; $script:capLeft = 0; $script:hold = $null; $script:clickMark = $null; $script:masks = @()
+  $script:cap = $null; $script:capLeft = 0; $script:hold = $null; $script:clickMark = $null; $script:masks = @(); $script:laser = $false; $script:trail = New-Object Collections.ArrayList
   Get-ChildItem $frameDir -Filter "$id-*.png" -ErrorAction SilentlyContinue | Remove-Item
 }
 # The key label in boxes: modifiers in the mode colour (HELP-SHOTS.md 1.4).
@@ -191,6 +192,21 @@ function Frame($ms) {
       $g.DrawString("R", $f, (New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(55, 148, 255))), [single]($px - $rad - 10 * $u), [single]($py - $rad - 6 * $u))
     }
     $script:clickMark = $null
+  }
+  # $script:laser (README pictures): the pointer as a laser dot, with the way it came fading behind it.
+  if ($script:laser) {
+    [void]$script:trail.Add(@($px, $py)); while ($script:trail.Count -gt 7) { $script:trail.RemoveAt(0) }
+    $n = $script:trail.Count
+    for ($i = 1; $i -lt $n; $i++) {
+      $a = $script:trail[$i - 1]; $b = $script:trail[$i]
+      $pen = New-Object Drawing.Pen ([Drawing.Color]::FromArgb([int](200 * $i / $n), 255, 60, 60)), ([single]((1.5 + 3.5 * $i / $n) * $u))
+      $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
+      $g.DrawLine($pen, [single]$a[0], [single]$a[1], [single]$b[0], [single]$b[1])
+    }
+    foreach ($ring in @(@(13, 50), @(9, 95), @(5, 255))) {
+      $rad = $ring[0] * $u
+      $g.FillEllipse((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb($ring[1], 255, 50, 50))), [single]($px - $rad), [single]($py - $rad), [single](2 * $rad), [single](2 * $rad))
+    }
   }
   if ($script:mouse) {
     $shape = @(@(0, 0), @(0, 16), @(4, 12), @(7, 18), @(9, 17), @(6, 11), @(11, 11)) | ForEach-Object { New-Object Drawing.PointF ([single]($px + $_[0] * $u)), ([single]($py + $_[1] * $u)) }
@@ -291,7 +307,7 @@ $script:backdrop.FormBorderStyle = 'None'; $script:backdrop.BackColor = 'Black';
 $v = [Windows.Forms.SystemInformation]::VirtualScreen
 $script:backdrop.StartPosition = 'Manual'; $script:backdrop.SetBounds($v.X, $v.Y, $v.Width, $v.Height)
 $script:backdrop.Show(); [Windows.Forms.Application]::DoEvents()
-. (Join-Path $PSScriptRoot "help-shots-list.ps1")
+. (Join-Path $PSScriptRoot $List)
 
 if ($script:p -and -not $script:p.HasExited) { Stop-Process -Id $script:p.Id -Force }
 Hide-Backdrop

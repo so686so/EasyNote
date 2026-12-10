@@ -57,6 +57,25 @@ export function badge(pct) {
   return { schemaVersion: 1, label: "coverage", message: `${pct}%`, color };
 }
 
+/** The scenario badge: the checks of the last runs kept in tools/verify/results (none yet: how many there are). */
+export function scenarioBadge(data) {
+  const withChecks = data.scenarios.filter((s) => s.labels.length);
+  const checks = withChecks.reduce((n, s) => n + s.labels.length, 0);
+  const ran = withChecks.filter((s) => s.result);
+  if (!ran.length) return { schemaVersion: 1, label: "시나리오", message: `${withChecks.length}개 · 확인 ${checks}건 · 실행 기록 없음`, color: "lightgrey" };
+  const pass = ran.reduce((n, s) => n + s.result.pass, 0), all = pass + ran.reduce((n, s) => n + s.result.fail, 0);
+  const pct = all ? Math.round((pass / all) * 1000) / 10 : 0;
+  return { schemaVersion: 1, label: "시나리오 확인", message: `통과 ${pass} / ${all} (${pct}%)`, color: pass === all ? "brightgreen" : pct >= 95 ? "yellow" : "orange" };
+}
+
+/** The badge of acceptance criteria that a unit test or a scenario check stands for. */
+export function criteriaBadge(data) {
+  const acs = data.specs.filter((s) => s.state === "Done").flatMap((s) => s.acs);
+  const auto = acs.filter((a) => a.state === "자동" || a.state === "자동(기록)").length;
+  const pct = acs.length ? Math.round((auto / acs.length) * 1000) / 10 : 0;
+  return { schemaVersion: 1, label: "AC 자동 확인", message: `${auto} / ${acs.length} (${pct}%)`, color: pct >= 80 ? "brightgreen" : pct >= 60 ? "green" : "yellow" };
+}
+
 const esc = (text) => String(text ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const code = (text) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>");
 const STATES = ["자동", "자동(기록)", "사용자", "기록", "남은 확인", "없음"];
@@ -193,7 +212,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const parts = [front, rust].filter(Boolean);
   const all = parts.length ? { covered: parts.reduce((n, p) => n + p.covered, 0), total: parts.reduce((n, p) => n + p.total, 0) } : null;
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, "index.html"), page(build(), { front, rust, all }, new Date().toISOString().slice(0, 10)));
+  const data = build();
+  writeFileSync(join(out, "index.html"), page(data, { front, rust, all }, new Date().toISOString().slice(0, 10)));
+  writeFileSync(join(out, "scenarios.json"), JSON.stringify(scenarioBadge(data)) + "\n");
+  writeFileSync(join(out, "criteria.json"), JSON.stringify(criteriaBadge(data)) + "\n");
   writeFileSync(join(out, "coverage.json"), JSON.stringify(badge(percent(all))) + "\n");
   console.log(`site: ${out}  coverage ${percent(all) ?? "?"}% (front ${percent(front) ?? "?"}%, rust ${percent(rust) ?? "?"}%)`);
 }
