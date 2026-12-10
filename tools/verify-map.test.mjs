@@ -64,13 +64,14 @@ describe("the table (064 AC-7, AC-8)", () => {
   });
 
   it("docs/VERIFICATION.md is the one the generator makes now (run npm run verify:map)", () => {
-    expect(readFileSync(join(ROOT, "docs", "VERIFICATION.md"), "utf8")).toBe(text);
+    // A checkout on Windows may have CRLF line ends.
+    expect(readFileSync(join(ROOT, "docs", "VERIFICATION.md"), "utf8").replace(/\r\n/g, "\n")).toBe(text);
   });
 
   it("owed checks have a known need, and the spec list shows the same counts", () => {
     for (const r of data.remaining) expect(NEEDS, r.what).toContain(r.need);
     const owed = owedBySpec(data.remaining);
-    const list = readFileSync(join(ROOT, "docs", "specs", "README.md"), "utf8");
+    const list = readFileSync(join(ROOT, "docs", "specs", "README.md"), "utf8").replace(/\r\n/g, "\n");
     const shown = {};
     for (const m of list.matchAll(/^\| \[?SPEC-(\d{3})[^|]*\|[^|]*\|[^|]*\|\s*Done\s*\|\s*([^|]*?)\s*\|/gm)) shown[m[1]] = /^\d+$/.test(m[2]) ? Number(m[2]) : 0;
     const differ = Object.keys({ ...owed, ...shown }).filter((id) => (owed[id] ?? 0) !== (shown[id] ?? 0)).sort();
