@@ -5,7 +5,7 @@
 | 상태 | Done (2026-12-11) |
 | 요구 사항 | REQ-95 ([REQUIREMENTS.md](../REQUIREMENTS.md)) |
 | 작성일 | 2026-12-10 |
-| 최종 수정일 | 2026-12-10 |
+| 최종 수정일 | 2026-12-11 |
 | 의존 스펙 | 060, 064 |
 
 ## 1. 목적
@@ -143,4 +143,5 @@ README의 "개발 방식"에는 확인의 수를 보이는 배지 둘을 더 둔
 | AC-7 | 단위 테스트 "shows the same counts as the table". `node tools/site.mjs`로 만든 화면을 헤드리스 브라우저로 캡처해 봤다 (요약 702 / 467 / 945 / 28.8% / 34) 올라간 화면 `https://so686so.github.io/EasyNote/`이 열리고(200) 요약이 702 / 467 / 945 / 32.4% / 34로 대조표와 같다 (글자로 받아 읽었다. 브라우저 화면으로는 보지 않았다) | 통과 | 2026-12-10 |
 | AC-8 | 단위 테스트 "has one block for every Done spec, with a row for every AC" | 통과 | 2026-12-10 |
 | AC-9 | 릴리스 워크플로가 `v0.4.0`(2026-12-10, `5a21cad`)과 `v1.0.0`(2026-12-11, `cc38116`)에서 끝까지 돌아 설치 파일, 서명, `latest.json`을 올렸다. 같은 푸시의 `ci`도 성공 | 통과 | 2026-12-11 |
+| AC-9 (메모, 2026-12-11) | `v0.4.0` 릴리스와 태그는 지웠다 (SPEC-060의 검증 기록, `DECISIONS.md`). `v1.0.0`은 남아 있다 | 기록 | 2026-12-11 |
 | 3.4 추가 | 시나리오 배지와 AC 자동 확인 배지: 단위 테스트 "says how many scenario checks passed in the runs that were kept", "says how many there are while no run is kept", "counts the criteria of Done specs a test or a scenario stands for". `node tools/site.mjs`가 `scenarios.json`(`55개 · 확인 945건 · 실행 기록 없음`)과 `criteria.json`(`467 / 702 (66.5%)`)을 만든다. Pages에 올라간 뒤의 배지 그림은 미실행 | 단위 테스트 통과 (배지 그림은 미실행) | 2026-12-10 |
