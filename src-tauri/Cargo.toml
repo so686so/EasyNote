@@ -1,6 +1,6 @@
 [package]
 name = "easynote"
-version = "0.4.0"
+version = "1.0.0"
 description = "Lightweight markdown notepad"
 license = "MIT"
 edition = "2021"

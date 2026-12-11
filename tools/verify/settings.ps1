@@ -227,9 +227,24 @@ Send-Keys "%l" 600
 
 # AC-9: 도움말 열기 closes the window and opens the help.
 # 보기 → 입력 → 탭 → 색상 → 도움말 열기 (SPEC-037 3.4: the list has one 색상).
+# SPEC-066 3.1: closing that help brings the settings window back, where it was left (색상).
+# z goes to the help and the first o to the settings window that came back; neither arrives.
+$win = @{ X = $pl; Y = $pt; W = $pw; H = $ph }
 Send-Keys "{ESC}" 900; for ($i = 0; $i -lt 4; $i++) { Send-Keys "{DOWN}" 400 }; Send-Keys "{ENTER}" 900; Full-Shot "s8-help.png"
-Send-Keys "z" 300; Send-Keys "{F1}" 600; Send-Keys "o" 300
-Expect "025 AC-9 the help came up instead (z did not arrive)" (Saved 3) "EasyNote`nabc`nEadefghi`nEaklmo"
+Send-Keys "z" 300; Send-Keys "{F1}" 900; Away
+$back = Grab $win "s8-back.png"
+Send-Keys "o" 300; Send-Keys "{ESC}" 600; Send-Keys "{ESC}" 900; Away
+Check "066 AC-1 the help closed: the settings window is back, the same as opened at 색상" (Same $back (Grab $win "s8-opened.png"))
+Send-Keys "{ESC}" 600; Send-Keys "o" 300
+Expect "025 AC-9 the help came up instead (z and the o in the window that came back did not arrive)" (Saved 3) "EasyNote`nabc`nEadefghi`nEaklmo"
+# SPEC-066 AC-2: a help opened by F1 closes to the text.
+Send-Keys "{F1}" 900; Send-Keys "{F1}" 700; Send-Keys "p" 300
+Expect "066 AC-2 a help opened by F1 closes to the text" (Saved 3) "EasyNote`nabc`nEadefghi`nEaklmop"
+# From the help of the settings window (색상 → ↓ 도움말 열기), F4 goes on to 정보; closing that
+# does not bring the settings window.
+Send-Keys "{ESC}" 900; Send-Keys "{DOWN}" 400; Send-Keys "{ENTER}" 900; Send-Keys "{F4}" 900; Full-Shot "s8-about.png"
+Send-Keys "{ESC}" 700; Send-Keys "q" 300
+Expect "066 AC-2 F4 from that help: 정보, and no settings window after it" (Saved 3) "EasyNote`nabc`nEadefghi`nEaklmopq"
 
 # AC-4, AC-10: closed and opened again, the values stay (Segoe UI chosen once more first).
 # AC-9 left the window at 색상 (↓ goes through the categories; 도움말 열기 is no category): ↑ ×3 back to 보기 first.

@@ -1,0 +1,20 @@
+{
+  "scenario": "eye-checks",
+  "version": "1.0.0",
+  "date": "2026-12-11",
+  "scale": 125,
+  "seconds": 42,
+  "pass": 9,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "pre two lines are highlighted (2)" },
+    { "ok": true, "label": "053 AC-3 > clear highlights took the highlights away (0 left)" },
+    { "ok": true, "label": "053 AC-3 a toast came up at the bottom left (650 px; its words are read in e1-clear-toast)" },
+    { "ok": true, "label": "063 AC-4 an explorer window shows the folder of the notes (1 new)" },
+    { "ok": true, "label": "063 AC-3 another program came to the front for the page (chrome)" },
+    { "ok": true, "label": "pre the lock function is off in the session (False)" },
+    { "ok": true, "label": "025 AC-8 the lock button and its chip look different with the function off (97 px)" },
+    { "ok": true, "label": "025 AC-8 the lock half of the Alt ring looks different with the function off (2138 px)" },
+    { "ok": true, "label": "025 AC-8 the other half of the ring stays as it was (1709 px)" }
+  ]
+}

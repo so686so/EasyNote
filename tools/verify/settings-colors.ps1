@@ -30,6 +30,32 @@ function Red-Count($n, $name) {
   $count
 }
 function Is-Red($n, $name) { (Red-Count $n $name) -ge 8 }
+# SPEC-066 3.2: the piece of text in the upper half of a box of 색상 (0: 공용 코드 문법, 1: Markdown
+# Syntax, 2: Custom Syntax). The window is at most 760 x 500 in the middle of the text area; the
+# boxes fill the page right of the list (170 px), 10 px apart. Counts the coloured pixels
+# (clearly not grey: thin letters seldom reach their full colour, so 40 apart counts) and the
+# red ones among them.
+function Box-Colors($col, $name) {
+  $o = Origin; $s = Scale
+  $r = New-Object W+RECT; [void][W]::GetClientRect((Main), [ref]$r); $cw = $r.R / $s; $ch = $r.B / $s
+  $hostH = $ch - 31 - 22
+  $pw = [Math]::Min(760, 0.9 * ($cw - 24)); $ph = [Math]::Min(500, 0.9 * ($hostH - 24))
+  $pl = ($cw - $pw) / 2; $pt = 31 + ($hostH - $ph) / 2
+  $bw = ($pw - 170 - 36 - 20) / 3
+  $x = $pl + 188 + $col * ($bw + 10) + 4; $y = $pt + 100; $w = $bw - 8; $h = ($ph - 150) / 2 - 20
+  $bmp = New-Object Drawing.Bitmap ([int]($w * $s)), ([int]($h * $s))
+  $g = [Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen([int]($o.X + $x * $s), [int]($o.Y + $y * $s), 0, 0, $bmp.Size); $g.Dispose()
+  if ($name) { $bmp.Save((Join-Path $ShotDir $name)) }
+  $colored = 0; $red = 0
+  for ($i = 0; $i -lt $bmp.Width; $i++) { for ($j = 0; $j -lt $bmp.Height; $j++) {
+    $c = $bmp.GetPixel($i, $j)
+    $max = [Math]::Max($c.R, [Math]::Max($c.G, $c.B)); $min = [Math]::Min($c.R, [Math]::Min($c.G, $c.B))
+    if ($max - $min -gt 40) { $colored++ }
+    if ($c.R -gt 150 -and $c.G -lt 90 -and $c.B -lt 90) { $red++ } } }
+  $bmp.Dispose()
+  @{ Colored = $colored; Red = $red }
+}
 $heading = 1; $comment = 3
 $text = "# 제목 글자$LF``````python${LF}x = 1  # 주석 글자$LF``````$LF"
 
@@ -51,6 +77,15 @@ $ms = Start-App; "start: $ms ms"; Park 1000 720
 if (-not (In-Front)) { "window could not be brought to the front - aborting"; Close-App; Hide-Backdrop; exit 1 }
 Away
 Check "pre defaults: heading and comment are not red" (-not (Is-Red $heading) -and -not (Is-Red $comment))
+
+"--- SPEC-066 AC-3: the boxes of 색상 show a piece of their syntax in its colours ---"
+Send-Keys "{ESC}" 900; for ($i = 0; $i -lt 3; $i++) { Send-Keys "{DOWN}" 300 }; Away
+Full-Shot "c0-boxes.png"
+$b0 = Box-Colors 0 "c0-box-code.png"; $b1 = Box-Colors 1 "c0-box-markdown.png"; $b2 = Box-Colors 2 "c0-box-custom.png"
+Check "066 AC-3 each box shows coloured text above its name: $($b0.Colored), $($b1.Colored), $($b2.Colored)" ($b0.Colored -ge 40 -and $b1.Colored -ge 40 -and $b2.Colored -ge 40)
+Check "066 AC-4 pre the text in the Markdown box is not red: $($b1.Red)" ($b1.Red -lt 8)
+# Back to 보기 before closing: the window opens where it was left, and Open-Colors counts from 보기.
+for ($i = 0; $i -lt 3; $i++) { Send-Keys "{UP}" 300 }; Send-Keys "{ESC}" 600
 
 "--- AC-1, AC-2: the list, a typed colour shows at once ---"
 Open-Colors -Fresh
@@ -84,7 +119,14 @@ Send-Keys "^a" 200; Send-Keys "^c" 300
 Check "050 AC-6 the field went back to the last good colour: '$([Windows.Forms.Clipboard]::GetText())'" ([Windows.Forms.Clipboard]::GetText() -eq "#ff0000")
 
 "--- AC-2 code colour, AC-5 기본값 ---"
-Send-Keys "{TAB}" 300; Send-Keys "{ENTER}" 500           # 기본값 of 제목
+Send-Keys "{TAB}" 300                                    # 기본값 of 제목, not pressed yet
+# SPEC-066 AC-4: back on the boxes (Backspace from a button) the heading of the Markdown piece is red.
+Send-Keys "{BS}" 600; Away
+$b1 = Box-Colors 1 "c3-box-markdown-red.png"
+Check "066 AC-4 the heading in the Markdown box is red after the colour was changed: $($b1.Red)" ($b1.Red -ge 8)
+# Into Markdown Syntax again (the keyboard is on its box): 모두 기본값, colour button, field, 기본값 of 제목.
+Send-Keys "{ENTER}" 600; for ($i = 0; $i -lt 4; $i++) { Send-Keys "{TAB}" 250 }
+Send-Keys "{ENTER}" 500                                  # 기본값 of 제목
 Check "050 AC-5 기본값: heading not red" (-not (Is-Red $heading))
 # Back to the boxes of 색상 (Backspace, the keyboard is on a button), ← to 공용 코드 문법, Enter into it (SPEC-037 3.4).
 Send-Keys "{BS}" 500; Send-Keys "{LEFT}" 400; Send-Keys "{ENTER}" 600

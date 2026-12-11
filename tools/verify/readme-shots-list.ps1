@@ -33,14 +33,104 @@ function Typ-Keys($text) { foreach ($ch in $text.ToCharArray()) { Type-Char $ch;
 function Cover { [W]::Front($script:backdrop.Handle); [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 300 }
 function Put-Mouse($x, $y) { $s = Screen-Of $x $y; [void][W]::SetCursorPos($s.X, $s.Y); Start-Sleep -Milliseconds 300 }
 
-# The main screenshot: the text says what the app is; the ring of Ctrl in the empty part.
+# --- The main picture: a strip over the window with the name of the app and the keys in use ---
+# "EasyNote" in Pretendard Black as a picture. GDI+ cannot draw that font (an .otf with
+# PostScript outlines), WPF can: drawn once there, pasted on every frame.
+function Brand-Text($px) {
+  Add-Type -AssemblyName PresentationCore, WindowsBase
+  $fam = New-Object Windows.Media.FontFamily "Pretendard"
+  $face = New-Object Windows.Media.Typeface $fam, ([Windows.FontStyles]::Normal), ([Windows.FontWeights]::Black), ([Windows.FontStretches]::Normal)
+  $glyphs = $null; [void]$face.TryGetGlyphTypeface([ref]$glyphs)
+  if (-not $glyphs -or "$($glyphs.FontUri)" -notmatch "(?i)pretendard") { throw "Pretendard Black is not installed" }
+  $ft = New-Object Windows.Media.FormattedText "EasyNote", ([Globalization.CultureInfo]::InvariantCulture), ([Windows.FlowDirection]::LeftToRight), $face, $px, ([Windows.Media.Brushes]::White)
+  $w = [int][math]::Ceiling($ft.WidthIncludingTrailingWhitespace) + 2; $h = [int][math]::Ceiling($ft.Height) + 2
+  $v = New-Object Windows.Media.DrawingVisual; $dc = $v.RenderOpen(); $dc.DrawText($ft, (New-Object Windows.Point 1, 1)); $dc.Close()
+  $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+  $bmp.Render($v)
+  $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder; $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+  $ms = New-Object IO.MemoryStream; $enc.Save($ms); $ms.Position = 0
+  New-Object Drawing.Bitmap $ms
+}
+# The strip (called by Frame while $script:band is set): the icon and the name on the left,
+# the keys held or just pressed on the right, in large boxes.
+function Draw-Band($g, $r, $u, $bandPx, $label) {
+  if (-not $script:brandText) {
+    $script:brandText = Brand-Text (36 * $u)
+    $script:brandIcon = [Drawing.Image]::FromFile((Join-Path $PSScriptRoot "..\..\src-tauri\icons\icon.png"))
+  }
+  # Over the window it lets a little of it through.
+  $over = $null -ne $script:bandTop
+  $top = if ($over) { [int]$script:bandTop } else { $r.H }
+  $g.FillRectangle((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb($(if ($over) { 205 } else { 255 }), 16, 16, 16))), 0, $top, $r.W, $bandPx)
+  $edge = New-Object Drawing.Pen ([Drawing.Color]::FromArgb(70, 70, 70))
+  $g.DrawLine($edge, 0, $top, $r.W, $top); if ($over) { $g.DrawLine($edge, 0, $top + $bandPx, $r.W, $top + $bandPx) }
+  $g.InterpolationMode = 'HighQualityBicubic'
+  $is = [int](44 * $u); $ix = [int](16 * $u)
+  $g.DrawImage($script:brandIcon, $ix, $top + [int](($bandPx - $is) / 2), $is, $is)
+  $t = $script:brandText
+  $g.DrawImage($t, $ix + $is + [int](12 * $u), $top + [int](($bandPx - $t.Height) / 2), $t.Width, $t.Height)
+  if (-not $label) { return }
+  $parts = [regex]::Split($label, '\+(?!$)')
+  $font = New-Object Drawing.Font "Malgun Gothic", ([single](24 * $u)), ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
+  $pad = 22 * $u; $gap = 8 * $u; $bh = 44 * $u
+  $widths = @($parts | ForEach-Object { $g.MeasureString($_, $font).Width + $pad })
+  $total = ($widths | Measure-Object -Sum).Sum + $gap * ($parts.Count - 1)
+  $cx = $r.W - 16 * $u - $total; $y = $top + ($bandPx - $bh) / 2
+  for ($i = 0; $i -lt $parts.Count; $i++) {
+    $mod = $parts[$i] -match '^(Ctrl|Shift|Alt|Win)'
+    $color = if ($mod) { [Drawing.Color]::FromArgb(55, 148, 255) } else { [Drawing.Color]::White }
+    $g.FillRectangle((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(51, 51, 51))), [single]$cx, [single]$y, [single]$widths[$i], [single]$bh)
+    $g.DrawRectangle((New-Object Drawing.Pen ([Drawing.Color]::FromArgb(130, 130, 130)), ([single](1.5 * $u))), [single]$cx, [single]$y, [single]$widths[$i], [single]$bh)
+    $sz = $g.MeasureString($parts[$i], $font)
+    $g.DrawString($parts[$i], $font, (New-Object Drawing.SolidBrush $color), [single]($cx + ($widths[$i] - $sz.Width) / 2), [single]($y + ($bh - $sz.Height) / 2))
+    $cx += $widths[$i] + $gap
+  }
+}
+# A slow move: many small steps, a frame each.
+function Drift($x, $y, $steps = 18) { Glide $x $y $steps }
+# A click shown large: the mark grows and fades over three frames, then the picture rests.
+function Click-Big($ms = 900) {
+  Down; Start-Sleep -Milliseconds 60; Up; Start-Sleep -Milliseconds 200
+  foreach ($p in @(@(12, 1.0), @(19, 0.75), @(26, 0.4))) { $script:pulse = $p; Frame 110 }
+  Frame $ms
+}
+
+# The main picture, a moving one (2026-12-11, the user's plot): tab 1 alone; tab 2 dragged from
+# the tab bar onto the right half; the mode button pressed through the modes, resting on Custom
+# Syntax; a click on the empty part of the left half, and the ring of Ctrl there takes the split
+# away (the half with the keyboard stays, SPEC-012 3.4).
 Shot "readme" "main" {
-  Cover; Fresh @{ 1 = (Lines "# 필요한 기능만 집중해서. 사용은 간편하게." "" "- [x] 항상 맨 위로 고정 기능" "- [x] VS Code의 편집 기능을 그대로" "- [x] 모든 기능을 예시와 함께 설명하는 도움말 페이지" "" "| 가벼운   | 용량과 | 실행 시작 시간 |" "| -------- | ------ | -------------- |" "| 프로그램 | 2.8 MB | 1초 미만       |" "") } 760 560
-  Send-Keys "^{END}" 300
-  Put-Mouse 330 400
-  [K]::Down(0x11, 0x1D); Start-Sleep -Milliseconds 1000
-  Still "screenshot-main.png" -Pointer
-  [K]::Up(0x11, 0x1D); Start-Sleep -Milliseconds 300
+  $one = Lines "# 필요한 기능만 집중해서. 사용은 간편하게" "" "- [x] 항상 맨 위로 고정 기능" "- [x] VS Code의 편집 기능을 그대로" "- [x] 모든 기능을 예시와 함께 설명하는 도움말 페이지" ""
+  $two = Lines "| 가벼운   | 용량과 | 실행 시작 시간 |" "| -------- | ------ | -------------- |" "| EasyNote | 2.8Mb  | 1초 미만       |" "" "> Text [ Syntax ]" "@ Text < Syntax >" "! Text < Syntax >" ""
+  # 920 wide: half of it holds the longest line of tab 1 without a wrap.
+  Cover; Fresh @{ 1 = $one; 2 = $two } 920 560
+  # Tab 2: the cursor off the table (its hint would lie over the table once the tab is shown).
+  Send-Keys "^2" 400; Send-Keys "^{END}" 300; Send-Keys "^1" 400
+  # The highlighted line (Ctrl+H), then the cursor to the empty last line.
+  Cursor 4 1; Send-Keys "^h" 250; Send-Keys "^{END}" 300
+  $c = Client; $tab2 = ($c.W - 62) / 5 * 1.5
+  Put-Mouse 500 330
+  $m = [P]::Frame((Main))
+  Begin "screenshot-main" $m.L $m.T ($m.R - $m.L) ($m.B - $m.T) 4000 -Mouse -Screen
+  # The strip: 64 px high, its bottom 112 px above the bottom of the window, so that it lies above
+  # the toast (bottom left) and the buttons (bottom right). The ring of Ctrl is used above it.
+  $script:band = 64; $script:bandTop = (Origin).Y - $m.T + ($c.H - 112 - 64) * (Scale)
+  Hold 1600
+  # Tab 2 onto the right half.
+  Drift $tab2 16 16; Hold 500
+  Down; Start-Sleep -Milliseconds 200; $script:pressed = $true; Hold 500
+  Drift 690 300 22; Hold 1300
+  Up; $script:pressed = $false; Wait 450; Hold 1800
+  # The modes: Markdown at first, then Custom, None, Markdown, and Custom again.
+  Drift ($c.W - 29) ($c.H - 83) 16; Hold 600
+  Click-Big 1700; Click-Big 1700; Click-Big 1700; Click-Big 2200
+  # The left half takes the keyboard; the ring of Ctrl, its slice on the right: the split goes.
+  Drift 190 255 18; Hold 400; Click-Big 900
+  # Ctrl without its key tag: the strip stays plain (2026-12-11, the user's choice).
+  [K]::Down(0x11, 0x1D); Wait 500; Hold 1500
+  Glide 236 255 10; Wait 500; Hold 1500
+  [K]::Up(0x11, 0x1D); Wait 650; Hold 2500
+  End-Shot 1200
 }
 
 # The pin at the right end of the tab bar: on, and off again.

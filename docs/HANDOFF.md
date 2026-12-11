@@ -1,6 +1,6 @@
 # 작업 인계 (handoff)
 
-다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다. 날짜순의 옛 기록은 [docs/HISTORY.md](docs/HISTORY.md)에 있다.
+다른 PC에서 이 프로젝트를 이어서 작업하기 위한 문서다. 작업을 이어받으면 이 문서를 먼저 읽고, 작업이 진행되면 "3. 현재 상태"를 갱신한다. 날짜순의 옛 기록은 [docs/HISTORY.md](HISTORY.md)에 있다.
 
 ## 1. 받은 뒤 준비할 환경
 
@@ -26,15 +26,15 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 ```
 
 - 새 터미널에서 `cargo`를 못 찾으면 `%USERPROFILE%\.cargo\bin`을 PATH에 넣는다. 한 번만 쓰려면 `$env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"`.
-- 개발 실행은 `npm run tauri dev`, 나머지 명령은 [CLAUDE.md](CLAUDE.md)의 표에 있다.
+- 개발 실행은 `npm run tauri dev`, 나머지 명령은 [CLAUDE.md](../CLAUDE.md)의 표에 있다.
 - **받은 뒤에는 꼭 다시 빌드한다.** `tools/verify`의 시나리오는 `src-tauri/target/release/easynote.exe`를 쓰는데, 이 파일은 저장소에 없어서 그 PC에 남아 있는 것은 옛 버전이다 (옛 빌드로 돌리면 새 기능 검사가 전부 실패한다).
-- Claude에게 이어서 시킬 때는 "handoff.md를 읽고 이어서 진행해"라고 하면 된다. 일하는 규칙(제어권은 먼저 묻기, 선택지 상자로 묻기, 전체 테스트는 허락받기)은 [CLAUDE.md](CLAUDE.md)에 있어 따로 말하지 않아도 된다.
+- Claude에게 이어서 시킬 때는 "docs/HANDOFF.md를 읽고 이어서 진행해"라고 하면 된다. 일하는 규칙(제어권은 먼저 묻기, 선택지 상자로 묻기, 전체 테스트는 허락받기)은 [CLAUDE.md](../CLAUDE.md)에 있어 따로 말하지 않아도 된다.
 
 ### PC마다 따로인 것 (저장소로 넘어오지 않는다)
 
 - **메모 내용**: `%APPDATA%\com.easynote.app\session`에 있고 PC마다 따로다. 회사 PC의 메모는 재택 PC에 없다. 옮기려면 그 폴더를 직접 복사한다. 2026-12-07 이름 변경(LucidNote → EasyNote) 전에 쓴 메모는 `%APPDATA%\com.lucidnote.app\session`에 있다. 옛 앱을 닫은 채 그 폴더를 `%APPDATA%\com.easynote.app\session`으로 복사하면 새 앱에서 보인다. 회사 PC에서는 2026-12-07에 사용자가 복사했다 (옛 폴더는 그대로 남겨 두었다). 재택 PC에서는 아직이다. 옛 LucidNote 설치본이 있으면 따로 지운다 (새 설치 파일은 다른 프로그램으로 설치된다. 회사 PC에는 설치본이 없었다).
 - **Windows 스마트 앱 컨트롤**: 켜져 있으면 서명 없는 빌드 도구와 산출물이 막힌다. 회사 PC에서는 사용자가 직접 껐다. 재택 PC에서도 막히면 사용자가 판단해서 끈다 (Claude가 보안 설정을 우회하지 않는다).
-- **Claude Code의 기억과 대화 기록**: PC의 사용자 폴더에 있어 넘어오지 않는다. 그래서 작업 규칙은 이 문서와 [CLAUDE.md](CLAUDE.md)에 적어 두었다.
+- **Claude Code의 기억과 대화 기록**: PC의 사용자 폴더에 있어 넘어오지 않는다. 그래서 작업 규칙은 이 문서와 [CLAUDE.md](../CLAUDE.md)에 적어 두었다.
 - **자동 확인용 임시 파일과 캡처**: 임시 폴더에 있었다. 다시 쓸 도우미만 `tools/verify/`로 옮겼다.
 
 ## 2. 작업 중 나온 문제와 주의 사항
@@ -100,56 +100,62 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 
 ### 코드에서 알아 둘 것
 
-- 마크다운 분석은 `@lezer/markdown`을 직접 감싸 쓴다 ([src/editor/markdownLanguage.ts](src/editor/markdownLanguage.ts)). `@codemirror/lang-markdown`은 HTML·CSS·JS 문법과 자동 완성 패키지를 끌어와 번들이 커지므로 쓰지 않는다.
+- 마크다운 분석은 `@lezer/markdown`을 직접 감싸 쓴다 ([src/editor/markdownLanguage.ts](../src/editor/markdownLanguage.ts)). `@codemirror/lang-markdown`은 HTML·CSS·JS 문법과 자동 완성 패키지를 끌어와 번들이 커지므로 쓰지 않는다.
 - 글자 줄 바로 아래의 `---`, `===`가 윗줄을 제목으로 만드는 규칙(Setext 제목)은 본문의 강조에서 일부러 뺐다. 미리보기(SPEC-001)만은 표준대로 윗줄을 제목으로 그린다 (사용자 결정, 2026-12-04).
 - REQ-61(에디터 안 서식 표시)은 2026-12-08 사용자 결정으로 없앴고, 남아 있던 `src/editor/inlineFormat.ts`도 지웠다 (SPEC-037).
 - 코드의 "locked"는 저장 파일을 읽지 못해 저장하지 않는 탭(SPEC-014)이고, 탭 잠금(SPEC-031)은 `protected`다. 서로 다른 개념이다.
 - 탭 잠금은 에디터의 읽기 전용 상태다. 문서를 바꾸는 기능을 새로 만들면 잠긴 탭에서 동작하지 않는지 확인한다. 에디터 엔진을 거치지 않고 문서를 바꾸는 코드는 직접 확인해야 한다 (찾기 창의 바꾸기가 그랬다).
-- 창 단위 단축키는 [src/editor/keymap.ts](src/editor/keymap.ts)의 `matchGlobalShortcut` 한곳에서만 선언한다. 단축키를 더하거나 바꾸면 같은 파일의 `SHORTCUT_HINTS`와 `main.ts`의 `hintsFor`(누르고 있을 때의 안내)도 본다.
+- 창 단위 단축키는 [src/editor/keymap.ts](../src/editor/keymap.ts)의 `matchGlobalShortcut` 한곳에서만 선언한다. 단축키를 더하거나 바꾸면 같은 파일의 `SHORTCUT_HINTS`와 `main.ts`의 `hintsFor`(누르고 있을 때의 안내)도 본다.
 - 웹뷰 창이 둘이다 (EasyNote 창 `main`, 미리보기 창 `preview`). **창을 만드는 Tauri 명령은 `async`로 쓴다.** 동기 명령 안에서 창을 만들면 Windows에서 멈춘다. 새 명령을 만들면 미리보기 창이 불러도 되는지 본다 (세션 명령은 `main_only`로 막았다).
 - **웹뷰의 접근성 정보**: 창을 한 번 누르면 Windows가 접근성 정보를 묻기 시작하고, 그 뒤로는 웹뷰가 그리는 요소마다 정보를 만든다. 요소가 수십만 개인 페이지를 통째로 다시 그리면 앱 전체의 입력이 십수 초 멈춘다 (미리보기 1 MB에서 겪었다. `--disable-renderer-accessibility`로는 막히지 않았고 `aria-hidden`으로 막았다, SPEC-001 3.7). 큰 내용을 한꺼번에 그리는 화면을 만들면 "창을 누른 뒤"의 상태로 확인한다.
 - 웹뷰 안을 들여다볼 때는 환경 변수 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`을 주고 앱을 띄우면 배포 빌드에도 개발자 도구 프로토콜로 붙을 수 있다 (멈춤의 원인을 이 방법으로 찾았다).
 
-## 3. 현재 상태 (2026-12-10)
+## 3. 현재 상태 (2026-12-11)
 
 ### 지금
 
+- **버전 1.0.0 준비** (2026-12-11, 커밋·태그 전): 0.4.0을 써 본 사용자의 피드백을 [SPEC-066](specs/SPEC-066-pre-release-feedback-1.md)으로 반영했다 (설정 창에서 연 도움말은 설정 창으로 복귀, 색상 상자의 예시 글, 도움말 상세 설명 16개, 패치 노트는 1.0.0부터이고 0.x 기록은 [CHANGELOG-0.x.md](CHANGELOG-0.x.md), 이 문서를 `docs/`로). `npm run release -- 1.0.0`까지 했고 커밋, 태그 `v1.0.0`, 푸시는 사용자가 요청할 때 한다. README의 첫 그림은 움직이는 `docs/images/screenshot-main.gif`다 (`readme-shots-list.ps1`의 `main`: 창 안의 이름표 띠, 클릭 강조).
+- **1.0.0 배포 빌드의 시나리오** (2026-12-11, 걸리는 것만): `settings`, `settings-colors`, `help`, `about`, `about-close`, `update-notice`와 새 시나리오 `button-help`, `eye-checks`, `typing-speed`, `window-place`, `split-view-more` 모두 통과. 남은 확인은 30건에서 8건이 됐다 (릴리스 뒤에 볼 060-5·8, 061-10·11·12와 062-7, 063-12, 056-6).
 - **버전 0.4.0** (2026-12-10): 화면 좌우 2분할(SPEC-012)을 넣고 태그 `v0.4.0`으로 낸다. 0.3.1은 태그 `v0.3.1`, 커밋 `0f605ef`.
 - **전체 시나리오** (2026-12-10, 0.4.0 배포 빌드): 56개, 처음 실행 974 PASS·28 FAIL. 실패는 모두 시나리오가 새 화면을 못 따라간 것이었다 (탭 바의 분할 버튼 31px, 설정의 `색상` 상자, 분할 조각이 이제 동작함, 경로가 아닌 줄에서 뜨는 원형 행동바). 시나리오를 고쳐 다시 돌린 8개와 `path-click`이 모두 통과했다. 결과는 `tools/verify/results/`에 있다. `perf-idle`: 시작 1.04~1.17초, 대기 메모리 119~123 MB.
 - **진행판의 일시 정지 버튼** (SPEC-059 3.5, 2026-12-10 사용자 요청): 실제 마우스로 누르면 도는 시나리오를 끝내고 메모를 되돌린 뒤 기다린다. 다시 누르면 끊긴 시나리오의 처음부터(도움말 그림은 찍은 그림 다음부터) 이어 간다. `<상태 파일>.pause`를 지워도 이어 간다.
-- 끝난 스펙과 상태는 [docs/specs/README.md](docs/specs/README.md)에 있다. 폐기: 026 형광펜, 035 에디터 안 서식 표시, 023 탭 비교(2026-12-10, 정식 릴리스 뒤 재검토).
+- 끝난 스펙과 상태는 [docs/specs/README.md](specs/README.md)에 있다. 폐기: 026 형광펜, 035 에디터 안 서식 표시, 023 탭 비교(2026-12-10, 정식 릴리스 뒤 재검토).
 - **릴리스 전 정리 중** (2026-12-10 사용자 요청: 지난 테스트와 문서 정리). 커밋 전이다.
-  - [SPEC-064](docs/specs/SPEC-064-verification-map.md) 확인 정리 (In Progress): 확인 문구 규칙(`NNN AC-M …`)을 모든 시나리오에 적용, `remaining-*` 4개를 스펙별 파일 19개로 나눔, `run.ps1`의 결과 파일과 `-Group`/`-Spec`, 진행판의 지난 결과 줄, 대조표 [docs/VERIFICATION.md](docs/VERIFICATION.md)(`npm run verify:map`), 남은 확인 목록 `tools/verify/remaining.json`, 재검토 목록 [docs/VERIFICATION-REVIEW.md](docs/VERIFICATION-REVIEW.md)까지 했다. **고친 시나리오와 나눈 시나리오는 아직 한 번도 돌리지 않았다.** 전체 실행(약 90분)은 사용자가 자리를 비울 때 직접 말하면 돌린다 (2026-12-10 사용자 결정). 돌리면 AC-4, 5, 6, 10을 닫는다.
-  - [SPEC-065](docs/specs/SPEC-065-ci-coverage-badges.md) CI·커버리지·배지·공개 (Approved, 구현 중): `ci.yml`, `npm run test:coverage`, `tools/site.mjs`, `LICENSE`(MIT), README 배지까지 썼다. 푸시해서 CI와 Pages가 도는 것은 **아직 보지 않았다**. 저장소 설정의 Pages 출처를 "GitHub Actions"로 바꾸는 일은 사용자가 한다.
-  - 문서 정리: 이 문서의 옛 기록을 [docs/HISTORY.md](docs/HISTORY.md)로 옮겼다.
-  - [SPEC-012](docs/specs/SPEC-012-split-view.md) 화면 좌우 2분할 (Done, 남은 확인 9건): 시나리오 `split-view` 35건 통과, 도움말 그림 80장을 모두 다시 찍었다 (탭 바에 분할 버튼이 생겨서).
+  - [SPEC-064](specs/SPEC-064-verification-map.md) 확인 정리 (In Progress): 확인 문구 규칙(`NNN AC-M …`)을 모든 시나리오에 적용, `remaining-*` 4개를 스펙별 파일 19개로 나눔, `run.ps1`의 결과 파일과 `-Group`/`-Spec`, 진행판의 지난 결과 줄, 대조표 [docs/VERIFICATION.md](VERIFICATION.md)(`npm run verify:map`), 남은 확인 목록 `tools/verify/remaining.json`, 재검토 목록 [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)까지 했다. **고친 시나리오와 나눈 시나리오는 아직 한 번도 돌리지 않았다.** 전체 실행(약 90분)은 사용자가 자리를 비울 때 직접 말하면 돌린다 (2026-12-10 사용자 결정). 돌리면 AC-4, 5, 6, 10을 닫는다.
+  - [SPEC-065](specs/SPEC-065-ci-coverage-badges.md) CI·커버리지·배지·공개 (Approved, 구현 중): `ci.yml`, `npm run test:coverage`, `tools/site.mjs`, `LICENSE`(MIT), README 배지까지 썼다. 푸시해서 CI와 Pages가 도는 것은 **아직 보지 않았다**. 저장소 설정의 Pages 출처를 "GitHub Actions"로 바꾸는 일은 사용자가 한다.
+  - 문서 정리: 이 문서의 옛 기록을 [docs/HISTORY.md](HISTORY.md)로 옮겼다.
+  - [SPEC-012](specs/SPEC-012-split-view.md) 화면 좌우 2분할 (Done, 남은 확인 9건): 시나리오 `split-view` 35건 통과, 도움말 그림 80장을 모두 다시 찍었다 (탭 바에 분할 버튼이 생겨서).
 
 ### 다음 순서
 
 1. SPEC-064, 065를 마친다 (전체 시나리오 한 번, 푸시 뒤 CI와 Pages 확인).
-2. [docs/VERIFICATION-REVIEW.md](docs/VERIFICATION-REVIEW.md)의 항목을 사용자와 정한다 (약해진 확인, 캡처로만 본 것, 겹침).
+2. [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)의 항목을 사용자와 정한다 (약해진 확인, 캡처로만 본 것, 겹침).
 3. SPEC-012의 남은 확인 9건 (`tools/verify/remaining.json`)을 시나리오로 옮긴다.
+3은 2026-12-11에 `split-view-more`와 `typing-speed`로 마쳤다.
 4. 코드 서명 여부(REQ-82)를 정하고 1.0.0을 낸다 (변경 기록 규칙은 SPEC-062). 2026-12-10 사용자: 1.0.0은 내용 변경 없이, 사용자의 최종 확인과 피드백 뒤에 낸다. 패치 노트와 별개로 README에 있는 핵심 사항만 적은 패치 로그를 함께 낼 예정이다.
 
 ### 남은 확인
 
-`Done`이지만 확인이 남은 것은 [docs/VERIFICATION.md](docs/VERIFICATION.md)의 "남은 확인"에 필요한 것(사용자의 눈, 시나리오 실행, 다음 릴리스, 다른 장비, 그림 다시 찍기)으로 묶여 있다. 출처는 `tools/verify/remaining.json` 하나이고, 스펙 목록의 "남은 확인" 칸과 수가 다르면 단위 테스트가 실패한다. 항목을 확인했으면 그 파일에서 지우고 `npm run verify:map`을 돌린다.
+`Done`이지만 확인이 남은 것은 [docs/VERIFICATION.md](VERIFICATION.md)의 "남은 확인"에 필요한 것(사용자의 눈, 시나리오 실행, 다음 릴리스, 다른 장비, 그림 다시 찍기)으로 묶여 있다. 출처는 `tools/verify/remaining.json` 하나이고, 스펙 목록의 "남은 확인" 칸과 수가 다르면 단위 테스트가 실패한다. 항목을 확인했으면 그 파일에서 지우고 `npm run verify:map`을 돌린다.
 
 ### 남은 일
 
 - **작업 중 메모리 기준** (2026-12-07 사용자 결정: 지금은 기록만): 빈 탭 대기(150 MB) 말고 "1 MB 문서를 열고 찾기·미리보기를 쓴 뒤" 같은 기준을 정하고, SPEC-001·032·043에서 본 증가의 원인을 가려 본다. SPEC-012 화면 분할 전에 한다. 재려면 화면 제어권이 필요하다.
 - **업데이트 설치 직전의 창 크기** (2026-12-10 코드 읽기로 찾음, 재현은 안 해 봄): 창 상태는 포커스를 잃거나 닫을 때만 저장되는데(`src-tauri/src/window_state.rs`), 업데이트 설치는 닫기 요청 없이 끝난다. 크기를 바꾼 직후 포커스를 잃지 않고 `지금 업데이트`를 누르면 그 크기를 잃을 수 있다. 설치 전에 창 상태를 쓰는 것을 제안했고 사용자 답을 기다린다 (SPEC-061 3.4).
+- **빈 줄 없는 큰 문단** (2026-12-11 `typing-speed`를 쓰다 찾음, 고치지 않았다): 빈 줄이 하나도 없는 1 MB 글(문단 하나)에서는 글자마다 마크다운 해석기가 그 문단을 통째로 다시 읽어 글자당 약 70 ms씩 밀리고, 분할해 양쪽에 띄우면 두 배다 (Node 실측 133 ms, 빈 줄이 있으면 0.01 ms). 보통 문서에서는 생기지 않는다. 다루려면 새 스펙이 필요하다.
+- **시나리오를 쓸 때**: 함수 이름을 `Diff`처럼 PowerShell 기본 별칭과 같게 짓지 않는다 (별칭이 먼저 실행돼 값이 빈다. 2026-12-11에 확인 5건이 그렇게 실패했고 3건은 빈 값으로 통과했다).
 - **도움말 그림 약 24장**에 미리보기 버튼의 옛 아이콘이 남아 있다. 다음 일괄 촬영 때 다시 찍는다 (남은 확인 목록에 있다).
 
 ### 실측
 
+- **2026-12-11, 1.0.0**: 단위 테스트 747개 (프런트), 설치 파일 3.61 MiB. 빈 탭에 100자 3,212 ms, 약 1.1 MB 탭 3,231 ms, 양쪽 화면 3,232 ms (`typing-speed`). 분할을 쓰고 끈 뒤 대기 메모리 146 MB.
 - **2026-12-10, 0.4.0**: 단위 테스트 740개 (프런트), 설치 파일 3.62 MiB, 도움말 그림 80장 2.02 MB.
 - **2026-12-10, 0.3.1**: 단위 테스트 712개 (프런트). 단위 테스트의 줄 커버리지는 소스 전체 기준 28.8% (프런트 2,865 / 9,933줄. 화면 코드는 시나리오가 확인한다).
-- 그 전의 실측(설치 파일 2.99 MiB, 창 표시 0.74~0.80초, 대기 메모리 106~119 MB 등)과 날짜별 기록은 [docs/HISTORY.md](docs/HISTORY.md)의 "실측"에 있다. 예산은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있다.
+- 그 전의 실측(설치 파일 2.99 MiB, 창 표시 0.74~0.80초, 대기 메모리 106~119 MB 등)과 날짜별 기록은 [docs/HISTORY.md](HISTORY.md)의 "실측"에 있다. 예산은 [docs/ARCHITECTURE.md](ARCHITECTURE.md)에 있다.
 
 ## 4. 사용자와 일하는 방식
 
-[CLAUDE.md](CLAUDE.md)의 SDD 절차에 더해, 지금까지 이렇게 진행했다.
+[CLAUDE.md](../CLAUDE.md)의 SDD 절차에 더해, 지금까지 이렇게 진행했다.
 
 - 대화, 문서, 화면 문자열은 한국어. 코드 식별자와 커밋 메시지는 영어.
 - 스펙 초안의 미결 질문마다 **권고안**을 붙인다. 사용자가 "승인"만 하면 모두 권고안으로 간다.
@@ -168,13 +174,13 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 
 | 순서 | 문서 | 왜 |
 | --- | --- | --- |
-| 1 | [CLAUDE.md](CLAUDE.md) | 최우선 원칙, SDD 절차, 명령, UI/UX와 코드 규칙 |
+| 1 | [CLAUDE.md](../CLAUDE.md) | 최우선 원칙, SDD 절차, 명령, UI/UX와 코드 규칙 |
 | 2 | 이 문서 | 현재 상태와 주의 사항 |
-| 3 | [docs/specs/README.md](docs/specs/README.md) | 스펙 목록과 상태, 남은 확인 수, 스펙 간 충돌 지점, 선후 관계 (작업 순서는 이 문서의 작업 표) |
-| 4 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | 수용 기준마다 무엇이 확인하는가, 남은 확인. 재검토할 확인은 [docs/VERIFICATION-REVIEW.md](docs/VERIFICATION-REVIEW.md) |
-| 5 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 요구 사항 원문과 메모, 하지 않는 것 |
-| 6 | [docs/DECISIONS.md](docs/DECISIONS.md) | 왜 그렇게 정했는지 |
-| 7 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 기술 스택, 성능 예산과 실측 |
-| 필요할 때 | [tools/verify/](tools/verify/) | 배포 빌드 자동 확인 도우미. `run.ps1`로 시작한다 (시나리오 이름, `-Group <묶음>`, `-Spec <번호>`). 시나리오 목록과 묶음은 `scenarios.json`, 지난 결과는 `results/`. 실행 전에 사용자 허락을 받는다 |
-| 필요할 때 | [docs/HISTORY.md](docs/HISTORY.md) | 2026-12-10까지의 날짜순 작업 기록, 전체 회귀 결과, 실측 |
-| 필요할 때 | [docs/HELP-SHOTS.md](docs/HELP-SHOTS.md) | 도움말 그림 촬영 기준 |
+| 3 | [docs/specs/README.md](specs/README.md) | 스펙 목록과 상태, 남은 확인 수, 스펙 간 충돌 지점, 선후 관계 (작업 순서는 이 문서의 작업 표) |
+| 4 | [docs/VERIFICATION.md](VERIFICATION.md) | 수용 기준마다 무엇이 확인하는가, 남은 확인. 재검토할 확인은 [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md) |
+| 5 | [docs/REQUIREMENTS.md](REQUIREMENTS.md) | 요구 사항 원문과 메모, 하지 않는 것 |
+| 6 | [docs/DECISIONS.md](DECISIONS.md) | 왜 그렇게 정했는지 |
+| 7 | [docs/ARCHITECTURE.md](ARCHITECTURE.md) | 기술 스택, 성능 예산과 실측 |
+| 필요할 때 | [tools/verify/](../tools/verify/) | 배포 빌드 자동 확인 도우미. `run.ps1`로 시작한다 (시나리오 이름, `-Group <묶음>`, `-Spec <번호>`). 시나리오 목록과 묶음은 `scenarios.json`, 지난 결과는 `results/`. 실행 전에 사용자 허락을 받는다 |
+| 필요할 때 | [docs/HISTORY.md](HISTORY.md) | 2026-12-10까지의 날짜순 작업 기록, 전체 회귀 결과, 실측 |
+| 필요할 때 | [docs/HELP-SHOTS.md](HELP-SHOTS.md) | 도움말 그림 촬영 기준 |

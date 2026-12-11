@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import changelog from "../../CHANGELOG.md?raw";
 import packageJson from "../../package.json?raw";
-import { itemCount, parseChangelog, releasesSince, splitStrong } from "./changelog";
+import { itemCount, parseChangelog, releasesSince, shownReleases, splitStrong } from "./changelog";
 
 const NL = String.fromCharCode(10);
 const lines = (...all: string[]) => all.join(NL);
@@ -66,7 +66,8 @@ describe("the change log (SPEC-041)", () => {
     if (releases[0].date === "예정") expect(higher >= 0 && top[higher] > built[higher]).toBe(true);
     else expect(releases[0].version).toBe(version);
     expect(releases.every((release) => release.version && release.date)).toBe(true);
-    expect(releases.flatMap((release) => release.lines).filter((line) => line.kind === "text")).toEqual([]);
+    // SPEC-066 3.4: the file starts at 1.0.0; the steps before it are in docs/CHANGELOG-0.x.md.
+    expect(shownReleases(releases)).toEqual(releases);
   });
 });
 
@@ -98,5 +99,23 @@ describe("key features in a line (SPEC-063 3.4)", () => {
   it("counts the items of a release", () => {
     const [release] = parseChangelog("## 0.3.1 (예정)\n### 쓰기\n- 하나\n- 둘\n글");
     expect(itemCount(release)).toBe(2);
+  });
+});
+
+describe("versions before 1.0.0 (SPEC-066 3.4)", () => {
+  it("are not shown: in the patch notes and after an update", () => {
+    const all = parseChangelog("## 1.0.1 (2027-03-10)\n- 고침\n## 1.0.0 (2027-03-01)\n글\n- 정식\n## 0.4.0 (2026-12-10)\n- 분할\n## 0.3.1 (2026-12-10)\n- 둘");
+    expect(shownReleases(all).map((release) => release.version)).toEqual(["1.0.1", "1.0.0"]);
+    // A build before 1.0.0 has nothing to tell after its update.
+    expect(releasesSince(shownReleases(all), "0.3.1", "0.4.0")).toEqual([]);
+    expect(releasesSince(shownReleases(all), "0.4.0", "1.0.0").map((release) => release.version)).toEqual(["1.0.0"]);
+  });
+
+  it("keeps a plain line of a version as text", () => {
+    const [release] = parseChangelog("## 1.0.0 (예정)\n**정식** 버전입니다.\n- 하나");
+    expect(release.lines).toEqual([
+      { kind: "text", text: "**정식** 버전입니다." },
+      { kind: "item", text: "하나" },
+    ]);
   });
 });

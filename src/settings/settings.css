@@ -156,12 +156,11 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  align-items: stretch;
   box-sizing: border-box;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 5px;
   outline: none;
@@ -184,6 +183,45 @@
 .st-box:focus {
   border-color: var(--mode-edge);
   background: color-mix(in srgb, var(--mode) 22%, transparent);
+}
+/* SPEC-066 3.2: two rows in a box. Above: a piece of the syntax in its colours. Below: the name. */
+.st-box-sample {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background: rgb(0 0 0 / 18%);
+  font-family: var(--font-mono);
+  text-align: left;
+  white-space: pre;
+  /* The letters are sized from this cell (below). */
+  container-type: size;
+}
+/* 11 px, smaller in a small window: the longest line (24 letters) and the six lines of the
+   tallest piece stay inside the cell (SPEC-066 3.2). */
+.st-box-text {
+  display: block;
+  min-width: 0;
+  font-size: min(11px, 6.5cqw, 10cqh);
+  line-height: 1.55;
+}
+.st-box-line {
+  display: block;
+  min-height: 1.55em;
+}
+.st-box-label {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 0 10px;
 }
 .st-box-name {
   font-weight: 600;

@@ -7,6 +7,7 @@ import {
   type Branch,
   CATEGORIES,
   countOf,
+  detailParts,
   type Feature,
   FEATURES,
   isMouse,
@@ -137,7 +138,12 @@ export function createHelpPanel(host: HTMLElement, focusBack: () => void): HelpP
 
   const detailNode = (feature: Feature): HTMLElement => {
     const box = el("div", "hw-detail");
-    if (feature.detail) box.append(el("p", "hw-text", feature.detail));
+    if (feature.detail) {
+      // SPEC-066 3.3: `**words**` are drawn bold; the line breaks stay (white-space: pre-line).
+      const text = el("p", "hw-text");
+      for (const [words, bold] of detailParts(feature.detail)) text.append(bold ? el("strong", "", words) : words);
+      box.append(text);
+    }
     // SPEC-013 3.2 (6): the room of the picture is taken before it arrives.
     const frame = el("div", "hw-picture");
     const size = SIZES[feature.id];

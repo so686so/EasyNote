@@ -3,20 +3,48 @@ import featureMap from "../../docs/FEATURES.md?raw";
 import shotPlan from "../../docs/HELP-SHOTS.md?raw";
 import { SHORTCUT_HINTS } from "../editor/keymap";
 import { SYSTEM_COMMANDS } from "../palette/system";
-import { CATEGORIES, countOf, FEATURES, keyGroupOf, keyGroupsOf, SHOTS, treeOf } from "./features";
+import { CATEGORIES, countOf, detailParts, FEATURES, keyGroupOf, keyGroupsOf, SHOTS, treeOf } from "./features";
 import sizes from "./gifs/sizes.json";
 
 const allKeys = new Set(FEATURES.flatMap((f) => f.keys));
 const gifFiles = Object.keys(import.meta.glob("./gifs/*.gif")).map((path) => path.replace(/^\.\/gifs\/|\.gif$/g, ""));
 
+describe("bold in a detail (SPEC-066 3.3)", () => {
+  it("cuts a detail at its **bold** stretches and keeps the line breaks", () => {
+    expect(detailParts("**표 생성 방법**\n1. 첫 줄\n\n**이동**\n끝.")).toEqual([
+      ["표 생성 방법", true],
+      ["\n1. 첫 줄\n\n", false],
+      ["이동", true],
+      ["\n끝.", false],
+    ]);
+    expect(detailParts("경로는 **표 칸 안에 있을 때만** 판단.")).toEqual([
+      ["경로는 ", false],
+      ["표 칸 안에 있을 때만", true],
+      [" 판단.", false],
+    ]);
+    expect(detailParts("굵은 글 없음.")).toEqual([["굵은 글 없음.", false]]);
+    // One `**` alone is the two letters (the detail of 굵게).
+    expect(detailParts("커서 자리에 ** 한 쌍 입력.")).toEqual([["커서 자리에 ** 한 쌍 입력.", false]]);
+  });
+});
+
 describe("the list of features (SPEC-013 3.7)", () => {
-  it("gives every feature its own id, a place and a summary; a detail is one sentence a line", () => {
+  it("gives every feature its own id, a place and a summary; a detail is tidy lines", () => {
     const ids = FEATURES.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const f of FEATURES) {
       expect(CATEGORIES[f.cat]?.groups[f.group], f.id).toBeDefined();
       expect(f.summary.length, f.id).toBeGreaterThan(0);
-      if (f.detail) for (const line of f.detail.split("\n")) expect(line, f.id).toMatch(/^\S.*\.$/);
+      // A way of doing it and the one-line summary are short and on one line (no sentence of the detail in them).
+      for (const text of [...f.keys, f.summary]) expect(text, f.id).toMatch(/^[^\n]{1,60}$/);
+      // SPEC-066 3.3: lines without spaces around them, one empty line at most between two
+      // groups of lines.
+      if (f.detail) {
+        expect(f.detail, f.id).not.toMatch(/^\n|\n$|\n\n\n/);
+        for (const line of f.detail.split("\n")) {
+          expect(line, f.id).toMatch(/^(\S(.*\S)?)?$/);
+        }
+      }
     }
     for (const id of Object.keys(SHOTS)) expect(ids, id).toContain(id);
   });

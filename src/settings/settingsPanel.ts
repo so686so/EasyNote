@@ -19,11 +19,13 @@ import {
   ITEMS,
   minRuleOf,
   RULES,
+  rulesOf,
   withDefaults,
   withItem,
   withMinRule,
 } from "../editor/customSyntax/rules";
 import { type ColorEntry, type ColorGroup, colorOf, COLORS, normalizeColor, withColor } from "./colors";
+import { type SamplePage, sampleLines } from "./colorSamples";
 import {
   classifyFont,
   checkedText,
@@ -688,7 +690,26 @@ export function createSettingsPanel(host: HTMLElement, settings: SettingsHost): 
         for (const sub of CATEGORIES.filter((c) => c.sub)) {
           const box = button("st-box", "", () => choose(sub.id, true));
           box.dataset.page = sub.id;
-          box.append(el("span", "st-box-name", sub.name), el("span", "st-box-about", sub.about));
+          // SPEC-066 3.2: above, a piece of that syntax in the colours now chosen; below, the name.
+          const sample = el("span", "st-box-sample");
+          sample.setAttribute("aria-hidden", "true");
+          const text = el("span", "st-box-text");
+          sample.append(text);
+          for (const line of sampleLines(sub.id as SamplePage, rulesOf(draft!.customSyntax))) {
+            const row = el("span", "st-box-line");
+            for (const part of line) {
+              const piece = el("span", "", part.text);
+              if (part.color) piece.style.color = part.color;
+              if (part.bold) piece.style.fontWeight = "bold";
+              if (part.italic) piece.style.fontStyle = "italic";
+              if (part.strike) piece.style.textDecoration = "line-through";
+              row.append(piece);
+            }
+            text.append(row);
+          }
+          const label = el("span", "st-box-label");
+          label.append(el("span", "st-box-name", sub.name), el("span", "st-box-about", sub.about));
+          box.append(sample, label);
           boxes.append(box);
         }
         pane.append(boxes);

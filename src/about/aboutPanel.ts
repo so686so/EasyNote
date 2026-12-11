@@ -7,7 +7,7 @@ import changelog from "../../CHANGELOG.md?raw";
 import iconUrl from "../../src-tauri/icons/icon.png";
 import type { Toaster } from "../toast/toast";
 import { toVersion } from "../update/updateState";
-import { parseChangelog, type Release, releasesSince } from "./changelog";
+import { parseChangelog, type Release, releasesSince, shownReleases } from "./changelog";
 import { foldingRelease, linesOf, releaseBox } from "./releaseView";
 
 export type AboutKind = "about" | "log";
@@ -214,7 +214,7 @@ export function createAboutPanel(
   // SPEC-063 3.4: a box for each version; the newest one is open, the others are folded.
   const logBody = (app: AppInfo, panel: HTMLElement) => {
     let first = true;
-    const boxes = parseChangelog(changelog).map((release) => {
+    const boxes = shownReleases(parseChangelog(changelog)).map((release) => {
       if (!release.version) {
         const box = el("div", "about-box");
         box.append(...linesOf(release));
@@ -250,7 +250,7 @@ export function createAboutPanel(
     close(false);
     let releases: Release[] = [];
     if (kind === "news") {
-      releases = releasesSince(parseChangelog(changelog), news?.after ?? null, app.version);
+      releases = releasesSince(shownReleases(parseChangelog(changelog)), news?.after ?? null, app.version);
       // SPEC-062 3.3: nothing written about these versions: nothing to show.
       if (!releases.length) return newsSeen();
     }

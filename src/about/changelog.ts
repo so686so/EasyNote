@@ -44,6 +44,14 @@ export function releasesSince(releases: Release[], after: string | null, current
   );
 }
 
+/**
+ * SPEC-066 3.4: the versions before 1.0.0 were steps of the development and are not shown.
+ * Lines before the first version stay.
+ */
+export function shownReleases(releases: Release[]): Release[] {
+  return releases.filter((release) => !release.version || numbers(release.version)[0] >= 1);
+}
+
 export function parseChangelog(text: string): Release[] {
   const releases: Release[] = [];
   let current: Release | undefined;

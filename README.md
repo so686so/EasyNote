@@ -1,12 +1,12 @@
-# <img src="src-tauri/icons/icon.png" width="40" align="top" alt="EasyNote 아이콘"> EasyNote
+![EasyNote 화면](docs/images/screenshot-main.gif)
 
 [![빌드](https://github.com/so686so/EasyNote/actions/workflows/ci.yml/badge.svg)](https://github.com/so686so/EasyNote/actions/workflows/ci.yml)
 [![커버리지](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/coverage.json)](https://so686so.github.io/EasyNote/)
 [![릴리스](https://img.shields.io/github/v/release/so686so/EasyNote)](https://github.com/so686so/EasyNote/releases/latest)
 [![마지막 커밋](https://img.shields.io/github/last-commit/so686so/EasyNote)](https://github.com/so686so/EasyNote/commits/main)
-[![라이선스](https://img.shields.io/github/license/so686so/EasyNote)](LICENSE)
-
-![EasyNote 화면](docs/images/screenshot-main.png)
+[![라이선스](https://img.shields.io/github/license/so686so/EasyNote)](LICENSE)  
+[![시나리오](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/scenarios.json)](https://so686so.github.io/EasyNote/)
+[![AC 자동 확인](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/criteria.json)](https://so686so.github.io/EasyNote/)
 
 ## 핵심 기능
 
@@ -69,21 +69,14 @@
 
 ### 기타 기능 및 편의성도 한가득
 
-이지만 여백이 부족하여 이만 줄인다.
+이지만 여백이 부족하여 이만 줄입니다.
 
-굳이 처음부터 다 알아야 할 필요는 없잖아요?
-
-나중에 심심할 때 ctrl shift p 눌러보세용.
+나중에 심심할 때 `Ctrl Shift P` 눌러보세용.
 
 ## 설치와 업데이트
 
 - 페이지 상단 [Releases](https://github.com/so686so/EasyNote/releases/latest) 페이지에서 `EasyNote_<버전>_x64-setup.exe` 다운로드 후 설치하면 됩니다.
 - 최초 설치 이후에는 프로그램 내부에서 업데이트 가능합니다.
-
-## TODO
-
-- [ ] 화면 좌우 2분할
-- [ ] 뭐 많이 넣으면 무거워지니 적당히만 넣을 예정
 
 ## 소스에서 빌드
 
@@ -126,14 +119,14 @@ npm run tauri build
 
 ## 개발 방식
 
+[![시나리오](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/scenarios.json)](https://so686so.github.io/EasyNote/)
+[![AC 자동 확인](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/criteria.json)](https://so686so.github.io/EasyNote/)
+
 Claude Code를 사용해서 스펙 주도 개발(SDD) 방법으로 만든 프로그램입니다.
 
 - **단위 테스트**: 푸시할 때마다 [GitHub Actions](https://github.com/so686so/EasyNote/actions/workflows/ci.yml)에서 빌드와 단위 테스트(프런트 vitest, Rust `cargo test`)를 돌리고 코드 커버리지를 잽니다.
 - **시나리오 테스트**: 화면을 직접 조작해야 확인되는 것은, 배포 빌드를 실제로 띄워 키보드와 마우스를 자동으로 움직이는 시나리오로 확인합니다.
 - 스펙의 수용 기준(AC)마다 무엇으로 확인했는지는 [확인 결과 페이지](https://so686so.github.io/EasyNote/)에 모아 둡니다.
-
-[![시나리오](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/scenarios.json)](https://so686so.github.io/EasyNote/)
-[![AC 자동 확인](https://img.shields.io/endpoint?url=https://so686so.github.io/EasyNote/criteria.json)](https://so686so.github.io/EasyNote/)
 
 ## LICENSE
 

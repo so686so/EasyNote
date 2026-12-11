@@ -15,7 +15,7 @@
 1. **스펙 작성** — [docs/specs/_TEMPLATE.md](docs/specs/_TEMPLATE.md)를 복사해 `docs/specs/SPEC-NNN-<slug>.md`로 만들고, [docs/specs/README.md](docs/specs/README.md) 목록에 등록한다.
 2. **스펙 승인** — 사용자가 상태를 `Approved`로 바꾸기 전에는 구현하지 않는다. `Draft` 상태의 미결 질문은 사용자에게 묻는다.
 3. **구현** — 승인된 스펙의 수용 기준(AC)만 구현한다. 범위 밖 개선은 하지 않고 새 스펙으로 제안한다.
-4. **검증** — AC마다 테스트 또는 수동 확인 결과를 스펙의 검증 표에 기록한다. 모든 AC가 통과해야 `Done`이다. 화면을 차지하는 확인을 아직 못 돌렸거나 "코드 확인", "사용자 확인 필요"로만 남은 AC가 있으면 `Done`으로 두되 스펙 목록의 "남은 확인" 칸에 그 수를 적고, `tools/verify/remaining.json`에 항목을 더한 뒤 `npm run verify:map`으로 [docs/VERIFICATION.md](docs/VERIFICATION.md)를 다시 만든다 (2026-12-07 사용자 결정. 2026-12-10 SPEC-064로 목록의 자리를 handoff에서 옮겼다). 남은 확인은 나중에 허락을 받아 한 번에 돌린다. `Done`으로 바꿀 때 사용자에게 보이는 변화가 있으면 [CHANGELOG.md](CHANGELOG.md)의 맨 위 버전(다음에 낼 `## X.Y.Z (예정)` 구역, SPEC-060)에 한 줄을 더한다 (사용자의 말로. 앱의 `> show patch log`에 그대로 보인다, SPEC-041).
+4. **검증** — AC마다 테스트 또는 수동 확인 결과를 스펙의 검증 표에 기록한다. 모든 AC가 통과해야 `Done`이다. 화면을 차지하는 확인을 아직 못 돌렸거나 "코드 확인", "사용자 확인 필요"로만 남은 AC가 있으면 `Done`으로 두되 스펙 목록의 "남은 확인" 칸에 그 수를 적고, `tools/verify/remaining.json`에 항목을 더한 뒤 `npm run verify:map`으로 [docs/VERIFICATION.md](docs/VERIFICATION.md)를 다시 만든다 (2026-12-07 사용자 결정. 2026-12-10 SPEC-064로 목록의 자리를 handoff에서 옮겼다). 남은 확인은 나중에 허락을 받아 한 번에 돌린다. `Done`으로 바꿀 때 사용자에게 보이는 변화가 있으면 [CHANGELOG.md](CHANGELOG.md)의 맨 위 버전(다음에 낼 `## X.Y.Z (예정)` 구역, SPEC-060. 1.0.0 전의 기록은 [docs/CHANGELOG-0.x.md](docs/CHANGELOG-0.x.md)에 있고 앱에는 보이지 않는다, SPEC-066)에 한 줄을 더한다 (사용자의 말로. 앱의 `> show patch log`에 그대로 보인다, SPEC-041).
 5. **스펙이 진실** — 구현 중 스펙과 다르게 가야 하면 코드보다 스펙을 먼저 고치고 사용자 확인을 받는다. **스펙은 현재형으로 둔다** (2026-12-07 사용자 결정): 한 스펙이 다른 스펙의 키나 동작을 바꾸면, 바뀐 쪽 스펙의 본문과 AC 문구를 지금 동작으로 고치고 옛 내용은 그 스펙 맨 끝의 "변경 이력"으로 옮긴다. 검증 기록은 고치지 않고 "옛 키로 검증" 같은 메모만 단다. 최종 수정일도 고친다. 미결 질문의 답이 권고안과 다르게 끝나면 그 질문에 "**최종:**" 한 줄을 붙인다.
 6. **도움말 갱신 (필수)** — 아래 "도움말 갱신"을 따른다. 기능이 생기거나 바뀌는 스펙은 이것을 마쳐야 `Done`이다.
 
@@ -55,7 +55,7 @@
 | [docs/VERIFICATION-REVIEW.md](docs/VERIFICATION-REVIEW.md) | 다시 볼 확인의 목록: 약해진 확인, 캡처로만 본 것, 겹침 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 주요 결정 기록(ADR 요약) |
 | [docs/HISTORY.md](docs/HISTORY.md) | 2026-12-10까지의 날짜순 작업 기록 (handoff에서 옮겼다). 지금 상태가 아니다 |
-| [handoff.md](handoff.md) | 작업 인계: 다른 PC에서 이어갈 때의 환경, 주의 사항, 현재 상태. 작업이 진행되면 갱신한다 |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | 작업 인계: 다른 PC에서 이어갈 때의 환경, 주의 사항, 현재 상태. 작업이 진행되면 갱신한다 |
 | [tools/verify/](tools/verify/) | 배포 빌드를 자동으로 조작해 확인하는 도우미. 반드시 `run.ps1`로 시작한다 (사용자 메모를 옮겨 두었다가 되돌린다. 여러 시나리오는 쉼표로 이어 한 번에 넘기거나 `-Group <묶음>`, `-Spec <번호>`로 고르고, 도는 동안 오른쪽 위에 진행판이 뜬다. 사용자가 진행판의 `일시 정지`를 누르면 멈추고, 다시 누르면 끊긴 시나리오의 처음부터 이어 간다: SPEC-059, 설명은 `scenarios.json`). 확인 문구는 `NNN AC-M 무엇을`이나 `pre 무엇을`로 시작하고, 결과는 `results/`에 남는다 (SPEC-064). **실행 전에 사용자 허락을 받는다** (위의 "사용자와 일하는 규칙"). `perf-idle.ps1`은 시작 시간과 대기 메모리만 잰다 (키와 마우스를 쓰지 않고 창만 앞에 뜬다) |
 
 ## 기술 스택

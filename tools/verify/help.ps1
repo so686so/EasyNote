@@ -140,5 +140,17 @@ Check "013 AC-6 opens again by keys, at the same group and scroll" (Same $p0 (Gr
 Send-Keys "{ESC}" 500; Send-Keys "e" 300
 Expect "013 AC-1 the text after the last close" (Saved 1) "abcde"
 
+# SPEC-066 AC-5: a picture of a card whose detail has bold headings and an empty line between
+# the groups (마크다운 작성, the sixth card: 테이블 칸 이동과 정렬). Looked at, not judged here.
+# A fresh start: the help opens at its first category.
+Close-App; Start-Sleep -Milliseconds 800
+$ms = Start-App; "restart: $ms ms"; Park 1000 720
+# The tree: four groups of the first category, then 마크다운 작성; Enter chooses it.
+Send-Keys "{F1}" 900; for ($i = 0; $i -lt 5; $i++) { Send-Keys "{DOWN}" 200 }; Send-Keys "{ENTER}" 600; Send-Keys "{TAB}" 400
+for ($i = 0; $i -lt 5; $i++) { Send-Keys "{DOWN}" 200 }
+Send-Keys "{ENTER}" 1200; Away
+Full-Shot "h9-bold-detail.png"
+Send-Keys "{ESC}" 500
+
 Close-App; Hide-Backdrop
 if ($clip) { [Windows.Forms.Clipboard]::SetText($clip) } else { [Windows.Forms.Clipboard]::Clear() }

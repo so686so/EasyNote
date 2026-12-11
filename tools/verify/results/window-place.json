@@ -1,0 +1,13 @@
+{
+  "scenario": "window-place",
+  "version": "1.0.0",
+  "date": "2026-12-11",
+  "scale": 125,
+  "seconds": 8,
+  "pass": 2,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "pre a saved place on the screen is used (300, 200)" },
+    { "ok": true, "label": "014 AC-14 a saved place on no screen: the window comes up on a screen (326, 53)" }
+  ]
+}

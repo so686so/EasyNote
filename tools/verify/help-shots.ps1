@@ -146,6 +146,7 @@ function Begin($id, $x, $y, $w, $h, $kb, [switch]$Mouse, [switch]$Screen, $corne
   if ($half) { $script:shot.css = @([int]($script:shot.css[0] / 2), [int]($script:shot.css[1] / 2)) }
   $script:mouse = [bool]$Mouse; $script:corner = $corner
   $script:cap = $null; $script:capLeft = 0; $script:hold = $null; $script:clickMark = $null; $script:masks = @(); $script:laser = $false; $script:trail = New-Object Collections.ArrayList
+  $script:band = 0; $script:bandTop = $null; $script:pulse = $null; $script:pressed = $false
   Get-ChildItem $frameDir -Filter "$id-*.png" -ErrorAction SilentlyContinue | Remove-Item
 }
 # The key label in boxes: modifiers in the mode colour (HELP-SHOTS.md 1.4).
@@ -174,8 +175,12 @@ function Draw-Keys($g, $label, $u) {
 }
 function Frame($ms) {
   $r = $script:reg; $u = Scale
-  $bmp = New-Object Drawing.Bitmap $r.W, $r.H
-  $g = [Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.X, $r.Y, 0, 0, $bmp.Size)
+  # $script:band (README main picture): a strip of that many CSS px drawn by Draw-Band. Under the
+  # picture, or over it when $script:bandTop (px from the top of the picture) is set.
+  $bandPx = [int]($script:band * $u)
+  $under = if ($null -eq $script:bandTop) { $bandPx } else { 0 }
+  $bmp = New-Object Drawing.Bitmap $r.W, ($r.H + $under)
+  $g = [Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.X, $r.Y, 0, 0, (New-Object Drawing.Size $r.W, $r.H))
   $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
   # Covered places (Mask): filled with the colour just left of them, so that the user's own
   # paths or names never reach a picture (HELP-SHOTS.md 1.5).
@@ -194,6 +199,19 @@ function Frame($ms) {
       $g.DrawString("R", $f, (New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(55, 148, 255))), [single]($px - $rad - 10 * $u), [single]($py - $rad - 6 * $u))
     }
     $script:clickMark = $null
+  }
+  # $script:pulse (a radius in CSS px, an opacity): a click shown large, a filled disc with a ring, for one frame.
+  # $script:pressed: a ring that stays while the button is held (a drag).
+  if ($script:pulse) {
+    $rad = $script:pulse[0] * $u; $a = $script:pulse[1]
+    $g.FillEllipse((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb([int](90 * $a), 255, 214, 10))), [single]($px - $rad), [single]($py - $rad), [single](2 * $rad), [single](2 * $rad))
+    $g.DrawEllipse((New-Object Drawing.Pen ([Drawing.Color]::FromArgb([int](255 * $a), 255, 214, 10)), ([single](3 * $u))), [single]($px - $rad), [single]($py - $rad), [single](2 * $rad), [single](2 * $rad))
+    $script:pulse = $null
+  }
+  if ($script:pressed) {
+    $rad = 13 * $u
+    $g.FillEllipse((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(70, 255, 214, 10))), [single]($px - $rad), [single]($py - $rad), [single](2 * $rad), [single](2 * $rad))
+    $g.DrawEllipse((New-Object Drawing.Pen ([Drawing.Color]::FromArgb(255, 255, 214, 10)), ([single](2.5 * $u))), [single]($px - $rad), [single]($py - $rad), [single](2 * $rad), [single](2 * $rad))
   }
   # $script:laser (README pictures): the pointer as a laser dot, with the way it came fading behind it.
   if ($script:laser) {
@@ -216,12 +234,12 @@ function Frame($ms) {
     $g.DrawPolygon((New-Object Drawing.Pen ([Drawing.Color]::Black), ([single](1.2 * $u))), [Drawing.PointF[]]$shape)
   }
   $label = if ($script:hold) { $script:hold } elseif ($script:capLeft -gt 0) { $script:cap } else { $null }
-  if ($label) { Draw-Keys $g $label $u }
+  if ($bandPx) { Draw-Band $g $r $u $bandPx $label } elseif ($label) { Draw-Keys $g $label $u }
   if (-not $script:hold -and $script:capLeft -gt 0) { $script:capLeft -= $ms }
   $g.Dispose()
   $s = $script:shot
   $f = Join-Path $frameDir ("{0}-{1:000}.png" -f $s.id, $s.files.Count)
-  if ($s.half) { $small = New-Object Drawing.Bitmap $bmp, ([int]($r.W / 2)), ([int]($r.H / 2)); $small.Save($f); $small.Dispose() } else { $bmp.Save($f) }
+  if ($s.half) { $small = New-Object Drawing.Bitmap $bmp, ([int]($bmp.Width / 2)), ([int]($bmp.Height / 2)); $small.Save($f); $small.Dispose() } else { $bmp.Save($f) }
   $bmp.Dispose()
   [void]$s.files.Add($f); [void]$s.delays.Add([int][math]::Max(2, [math]::Round($ms / 10)))
 }

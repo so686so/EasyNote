@@ -1,0 +1,14 @@
+{
+  "scenario": "typing-speed",
+  "version": "1.0.0",
+  "date": "2026-12-11",
+  "scale": 125,
+  "seconds": 37,
+  "pass": 3,
+  "fail": 0,
+  "checks": [
+    { "ok": true, "label": "pre the tab is in both panes of a split" },
+    { "ok": true, "label": "017 AC-13 100 letters in a 1 MB tab: 3231 ms, in an empty tab 3212 ms (no more than 30 ms a letter slower)" },
+    { "ok": true, "label": "012 AC-22 100 letters with the tab in both panes: 3232 ms, in one pane 3231 ms (within 1.5 times)" }
+  ]
+}

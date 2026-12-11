@@ -978,6 +978,7 @@ async function start() {
   };
   const showAbout = async (kind: AboutKind) => {
     const panel = await loadAbout();
+    helpFromSettings = false;
     if (help?.isOpen()) help.close();
     settings?.close(false);
     panel.show(kind);
@@ -985,8 +986,14 @@ async function start() {
 
   // SPEC-013: the help window, loaded on the first F1 or `> help`.
   let help: HelpPanel | undefined;
+  /** SPEC-066 3.1: the help was opened from the settings window; closing it goes back there. */
+  let helpFromSettings = false;
   const toggleHelp = async () => {
-    help ??= (await import("./help/helpPanel")).createHelpPanel(editorHost, () => editor.view.focus());
+    help ??= (await import("./help/helpPanel")).createHelpPanel(editorHost, () => {
+      if (!helpFromSettings) return editor.view.focus();
+      helpFromSettings = false;
+      void openSettings();
+    });
     about?.close();
     help.toggle();
   };
@@ -1045,7 +1052,10 @@ async function start() {
         // One toast: the unlocked tabs say more than "saved" (3.5).
         toaster.show(unlocked ? `잠긴 탭 ${unlocked}개를 풀었습니다` : "설정을 저장했습니다", { key: "settings" });
       },
-      openHelp: () => void toggleHelp(),
+      openHelp: () => {
+        helpFromSettings = true;
+        void toggleHelp();
+      },
       focusBack: () => editor.view.focus(),
       // SPEC-063 3.5: what the 업데이트 category shows and starts.
       update: () => {
@@ -1065,6 +1075,7 @@ async function start() {
       },
     });
     about?.close();
+    helpFromSettings = false;
     if (help?.isOpen()) help.close();
     settings.open();
   };
@@ -1203,7 +1214,11 @@ async function start() {
       // SPEC-013 3.3: the same goes for the help; F1 closes it again.
       if (help?.isOpen()) {
         if (!overWindows) return;
-        if (shortcut.type !== "help") help.close();
+        // Another window's key: the help does not go back to the settings window (SPEC-066 3.1).
+        if (shortcut.type !== "help") {
+          helpFromSettings = false;
+          help.close();
+        }
       }
       // SPEC-005 3.4: any other window shortcut closes the palette and then does its work.
       if (shortcut.type !== "palette") palette?.close();

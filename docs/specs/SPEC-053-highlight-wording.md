@@ -88,3 +88,4 @@
 | AC-2 | `mode-hints.ps1` 45건 통과. 캡처 `hints-ctrl-marked`에서 `H 이 줄 하이라이트 해제`, `M 줄 고정 해제`, `hint-help`의 `h0-ctrl-chips`에서 `H 이 줄 하이라이트`, `M 줄 고정` | 통과 | 2026-12-09 |
 | AC-3 | 단위 테스트 `palette/system.test.ts` (`> highlight li`, `> 줄하이라이트`는 찾고 `> mark li`는 못 찾음). `palette.ps1` 31건 통과. 도움말 그림 `mark.clear`에서 `> clear highlights`로 지워짐. 토스트 문구 `하이라이트 N줄을 지웠습니다`는 코드로만 확인 | 통과 (토스트 문구는 코드 확인) | 2026-12-09 |
 | AC-4 | 단위 테스트 `help/wording.test.ts` | 통과 | 2026-12-09 |
+| AC-3 (2026-12-11 시나리오) | 시나리오 `eye-checks` (1.0.0 배포 빌드): `> clear highlights` 뒤 하이라이트 0개, 왼쪽 아래에 토스트 (캡처 `e1-clear-toast`) | 통과 | 2026-12-11 |
