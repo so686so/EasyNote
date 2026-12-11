@@ -122,17 +122,16 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - 끝난 스펙과 상태는 [docs/specs/README.md](specs/README.md)에 있다. 폐기: 026 형광펜, 035 에디터 안 서식 표시, 023 탭 비교(2026-12-10, 정식 릴리스 뒤 재검토).
 - **릴리스 전 정리** (2026-12-10 사용자 요청: 지난 테스트와 문서 정리. 0.4.0과 함께 커밋됐다).
   - - [SPEC-064](specs/SPEC-064-verification-map.md) 확인 정리 (Done 2026-12-11, 남은 확인 2): 확인 문구 규칙(`NNN AC-M …`)을 모든 시나리오에 적용, `remaining-*` 4개를 스펙별 파일 19개로 나눔, `run.ps1`의 결과 파일과 `-Group`/`-Spec`, 진행판의 지난 결과 줄, 대조표 [docs/VERIFICATION.md](VERIFICATION.md)(`npm run verify:map`), 남은 확인 목록 `tools/verify/remaining.json`, 재검토 목록 [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)까지 했다. **고친 시나리오와 나눈 시나리오는 아직 한 번도 돌리지 않았다.** 전체 실행(약 90분)은 사용자가 자리를 비울 때 직접 말하면 돌린다 (2026-12-10 사용자 결정). 돌리면 AC-4, 5, 6, 10을 닫는다.
-  - [SPEC-065](specs/SPEC-065-ci-coverage-badges.md) CI·커버리지·배지·공개 (In Progress: AC-2 하나 남음. CI, Pages, 배지, 릴리스 워크플로는 돌고 있다): `ci.yml`, `npm run test:coverage`, `tools/site.mjs`, `LICENSE`(MIT), README 배지까지 썼다. 푸시해서 CI와 Pages가 도는 것은 **아직 보지 않았다**. 저장소 설정의 Pages 출처를 "GitHub Actions"로 바꾸는 일은 사용자가 한다.
+  - [SPEC-065](specs/SPEC-065-ci-coverage-badges.md) CI·커버리지·배지·공개 (Done 2026-12-11. CI, Pages, 배지, 릴리스 워크플로가 돌고 있다): `ci.yml`, `npm run test:coverage`, `tools/site.mjs`, `LICENSE`(MIT), README 배지까지 썼다. 푸시해서 CI와 Pages가 도는 것은 **아직 보지 않았다**. 저장소 설정의 Pages 출처를 "GitHub Actions"로 바꾸는 일은 사용자가 한다.
   - 문서 정리: 이 문서의 옛 기록을 [docs/HISTORY.md](HISTORY.md)로 옮겼다.
   - [SPEC-012](specs/SPEC-012-split-view.md) 화면 좌우 2분할 (Done. 남은 확인 9건은 2026-12-11에 마쳤다): 시나리오 `split-view` 35건 통과, 도움말 그림 80장을 모두 다시 찍었다 (탭 바에 분할 버튼이 생겨서).
 
 ### 다음 순서
 
 1. 릴리스 뒤 사용자 확인 3건: 061 AC-10(받는 중 `취소`), 061 AC-12(링크된 탭의 저장 안 된 글과 설치 전 저장), 060 AC-8(다른 PC에서 설치 파일로 처음 설치). 사용자가 1.0.0으로 이미 올려서 다음 릴리스 때 본다.
-2. SPEC-065 AC-2: 스펙과 대조표가 아닌 문서(`.md`)만 바뀐 푸시에서 `ci`가 돌지 않는지 본 뒤 `Done`으로 닫는다.
-3. SPEC-064의 남은 확인 2건 (`run.ps1 -Group`/`-Spec`으로 실제로 골라 돌리기, 진행판의 지난 결과 줄).
-4. [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)의 항목을 사용자와 정한다 (약해진 확인, 캡처로만 본 것, 겹침).
-5. 코드 서명 여부(REQ-82)를 사용자에게 묻는다. 1.0.0은 이것을 묻지 않은 채 서명 없이 나갔다.
+2. SPEC-064의 남은 확인 2건 (`run.ps1 -Group`/`-Spec`으로 실제로 골라 돌리기, 진행판의 지난 결과 줄).
+3. [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)의 항목을 사용자와 정한다 (약해진 확인, 캡처로만 본 것, 겹침).
+4. 코드 서명 여부(REQ-82)를 사용자에게 묻는다. 1.0.0은 이것을 묻지 않은 채 서명 없이 나갔다.
 
 ### 남은 확인
 

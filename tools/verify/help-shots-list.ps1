@@ -678,7 +678,7 @@ Shot "2.7" "help.open" {
 # SPEC-025: the settings window. The first open reads the list of fonts; the 1 s hold covers it.
 Shot "2.7" "settings.open" {
   Fresh @{ 1 = "메모" }
-  Begin "settings.open" 0 0 640 440 35
+  Begin "settings.open" 0 0 640 440 100
   Hold 400; Key "{ESC}" "Esc" 1000; Key "{DOWN}" "↓" 600; Key "{TAB}" "Tab" 300; Key "{TAB}" "Tab" 300
   Key " " "Space" 800; Key "+{TAB}" "Shift+Tab" 300; Key "+{TAB}" "Shift+Tab" 300; Key "{DOWN}" "↓" 800
   # SPEC-037 3.4: 색상 shows a box for each of its pages; a box opens it, Backspace comes back.

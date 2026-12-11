@@ -232,14 +232,14 @@ export function markdown(data) {
 
   L.push("## 스펙별", "");
   for (const s of done) {
-    L.push(`<a id="spec-${s.id}"></a>`, "", `### SPEC-${s.id} ${s.title}`, "", `[스펙 문서](../${s.file.replace(/^docs\//, "")})`, "");
+    L.push(`<a id="spec-${s.id}"></a>`, "", `### SPEC-${s.id} ${s.title}`, "", `[스펙 문서](${s.file.replace(/^docs\//, "")})`, "");
     L.push("| AC | 내용 | 단위 테스트 | 시나리오 확인 | 지난 실행 | 상태 |", "| --- | --- | --- | --- | --- | --- |");
     for (const a of s.acs) {
       const units = [...new Set(a.units.map((u) => `\`${u.file.replace(/^src\//, "")}\``))].join(", ");
       const by = {}; for (const c of a.checks) by[c.scenario] = (by[c.scenario] ?? 0) + 1;
       const checks = Object.entries(by).map(([id, n]) => `\`${id}\` ${n}건`).join(", ");
       const ran = !a.ran ? "" : a.ran.fail ? `실패 ${a.ran.fail} · 통과 ${a.ran.pass}` : `통과 ${a.ran.pass}`;
-      L.push(`| AC-${a.n} | ${cell(short(a.text, 90))} | ${units} | ${checks} | ${ran} | ${a.state} |`);
+      L.push(`| AC-${a.n} | ${cell(short(a.text, 90)).replace(/\]\(\.\.\/(\.\.\/)?/g, (m, up) => (up ? "](../" : "]("))} | ${units} | ${checks} | ${ran} | ${a.state} |`);
     }
     L.push("");
   }

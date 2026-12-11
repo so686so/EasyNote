@@ -1,16 +1,13 @@
 {
   "_": "SPEC-064: checks still owed by Done specs. docs/VERIFICATION.md and the spec list count from this file. need is one of: 사용자의 눈, 시나리오 실행, 다음 릴리스, 다른 장비, 그림 다시 찍기. counted false: listed, not in the count of the spec list.",
   "items": [
-    {"spec": "025", "ac": null, "need": "시나리오 실행", "what": "`Esc`와 탭 잠금에 걸린 기존 시나리오 17개 다시 돌리기", "note": "스펙 9절 목록. SPEC-064의 전체 실행이 이것을 겸한다"},
-    {"spec": "056", "ac": 6, "need": "시나리오 실행", "what": "테이블 칸과 단어 제안의 `Tab`이 그대로인가", "note": "`table-align`, `word-suggestion`"},
     {"spec": "060", "ac": 5, "need": "다음 릴리스", "what": "태그와 파일의 버전이 다르거나 테스트가 실패하면 워크플로가 멈추는가", "note": "판단 코드는 단위 테스트가 있다"},
     {"spec": "060", "ac": 8, "need": "다른 장비", "what": "새 PC에 릴리스의 설치 파일로 처음 설치"},
     {"spec": "061", "ac": 10, "need": "다음 릴리스", "what": "받는 중 `취소`"},
     {"spec": "061", "ac": 11, "need": "다음 릴리스", "what": "서명이 맞지 않는 파일을 거절하는가"},
     {"spec": "061", "ac": 12, "need": "다음 릴리스", "what": "링크된 탭에 저장 안 된 변경이 있을 때 설치 전 질문"},
     {"spec": "062", "ac": 7, "need": "사용자의 눈", "what": "\"본 버전이 없는 세션\"의 안내 팝업 화면", "note": "단위 테스트까지 했다"},
-    {"spec": "063", "ac": 12, "need": "시나리오 실행", "what": "시작 시간과 대기 메모리", "note": "`perf-idle`"},
-    {"spec": "063", "ac": null, "need": "시나리오 실행", "what": "`settings`, `settings-colors`를 되돌린 키 횟수로 한 번 돌리기", "note": "세지 않는다", "counted": false},
-    {"spec": null, "ac": null, "need": "그림 다시 찍기", "what": "미리보기 버튼이 옛 책 아이콘으로 남은 도움말 그림 약 24장", "note": "`text.repair`, `table.align`, `find.*`, `move.*`, `mark.pin`, `mark.pinJump`, `view.lineCount`, `tab.lock`, `link.*`, `view.wrap`, `palette.*`, `help.open`, `settings.open` 등. 다음 일괄 촬영 때", "counted": false}
+    {"spec": "064", "ac": 5, "need": "시나리오 실행", "what": "`run.ps1 -Group <묶음>`과 `-Spec <번호>`로 실제로 골라 돌리기", "note": "없는 이름을 주면 돌리지 않고 고를 수 있는 이름을 알리는 것은 2026-12-11에 봤다"},
+    {"spec": "064", "ac": 6, "need": "사용자의 눈", "what": "진행판의 블록 아래에 확인 건수와 지난 결과가 보이는가", "note": "진행판은 캡처에 잡히지 않는다"}
   ]
 }

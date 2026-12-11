@@ -82,13 +82,13 @@ Tauri 업데이터가 읽는 형식이다: 버전, 설명(`notes`: 릴리스 설
 
 ## 4. 수용 기준 (AC)
 
-- [ ] **AC-1** Given 버전 0.2.0 When `npm run release -- 0.3.0` Then 세 파일과 `Cargo.lock`, `package-lock.json`의 버전이 0.3.0이 되고 `CHANGELOG.md`의 `## 0.3.0 (예정)`이 오늘 날짜가 된다. 커밋과 태그는 생기지 않는다.
-- [ ] **AC-2** Given `0.2.0`이나 `0.1.9`를 줌 Then 아무것도 바꾸지 않고 이유를 알린다. `예정` 구역이 없어도 같다.
-- [ ] **AC-3** Given `v0.3.0` 태그를 푸시 Then 워크플로가 끝난 뒤 GitHub Release `v0.3.0`에 설치 파일, 서명 파일, `latest.json`이 있고 설명이 `CHANGELOG.md`의 0.3.0 구역과 같다.
-- [ ] **AC-4** Given 그 릴리스 Then `releases/latest/download/latest.json`의 버전이 0.3.0이고 설치 파일 주소가 받아진다.
+- [x] **AC-1** Given 버전 0.2.0 When `npm run release -- 0.3.0` Then 세 파일과 `Cargo.lock`, `package-lock.json`의 버전이 0.3.0이 되고 `CHANGELOG.md`의 `## 0.3.0 (예정)`이 오늘 날짜가 된다. 커밋과 태그는 생기지 않는다.
+- [x] **AC-2** Given `0.2.0`이나 `0.1.9`를 줌 Then 아무것도 바꾸지 않고 이유를 알린다. `예정` 구역이 없어도 같다.
+- [x] **AC-3** Given `v0.3.0` 태그를 푸시 Then 워크플로가 끝난 뒤 GitHub Release `v0.3.0`에 설치 파일, 서명 파일, `latest.json`이 있고 설명이 `CHANGELOG.md`의 0.3.0 구역과 같다.
+- [x] **AC-4** Given 그 릴리스 Then `releases/latest/download/latest.json`의 버전이 0.3.0이고 설치 파일 주소가 받아진다.
 - [ ] **AC-5** Given 태그와 파일의 버전이 다름, 또는 단위 테스트가 실패 Then 릴리스가 생기지 않는다.
-- [ ] **AC-6** Given 저장소 Then 비밀 키와 암호가 어디에도 없다 (`tauri.conf.json`에는 공개 키만).
-- [ ] **AC-7** Given 맨 위 구역이 `예정` Then 변경 기록 창이 `0.3.0 · 예정`으로 보인다.
+- [x] **AC-6** Given 저장소 Then 비밀 키와 암호가 어디에도 없다 (`tauri.conf.json`에는 공개 키만).
+- [x] **AC-7** Given 맨 위 구역이 `예정` Then 변경 기록 창이 `0.3.0 · 예정`으로 보인다.
 - [ ] **AC-8** Given 올라간 설치 파일 Then 새 PC(또는 앱을 지운 PC)에 설치되고 실행된다.
 
 ## 5. 도움말 갱신

@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | In Progress |
+| 상태 | Done (2026-12-11) |
 | 요구 사항 | REQ-95 ([REQUIREMENTS.md](../REQUIREMENTS.md)) |
 | 작성일 | 2026-12-10 |
 | 최종 수정일 | 2026-12-10 |
@@ -96,15 +96,15 @@ README의 "개발 방식"에는 확인의 수를 보이는 배지 둘을 더 둔
 
 ## 4. 수용 기준 (AC)
 
-- [ ] **AC-1** `main`에 코드를 푸시하면 `ci.yml`이 돌고, 테스트가 하나라도 실패하면 워크플로가 실패한다.
-- [ ] **AC-2** 스펙과 대조표가 아닌 문서만 바뀐 푸시에서는 `ci.yml`이 돌지 않는다.
-- [ ] **AC-3** `npm run test:coverage`가 프런트 줄 커버리지를 찍는다. `npm test`의 시간과 결과는 그대로다.
-- [ ] **AC-4** CI가 Rust 줄 커버리지를 재고 합친 수를 만든다.
-- [ ] **AC-5** README에 배지 5개가 보이고 저마다 맞는 값을 보인다 (빌드 통과, 커버리지 %, 지금 릴리스 버전, 마지막 커밋, 라이선스 이름). 누르면 3.4의 곳으로 간다.
-- [ ] **AC-6** `LICENSE`가 있고 `package.json`, `Cargo.toml`의 값과 같다.
-- [ ] **AC-7** 확인 결과 화면이 열리고, 요약의 수가 `docs/VERIFICATION.md`와 같다.
-- [ ] **AC-8** 스펙 한 줄을 펴면 AC별 확인 방법이 보인다.
-- [ ] **AC-9** 릴리스 워크플로(SPEC-060)가 그대로 돈다.
+- [x] **AC-1** `main`에 코드를 푸시하면 `ci.yml`이 돌고, 테스트가 하나라도 실패하면 워크플로가 실패한다.
+- [x] **AC-2** 스펙과 대조표가 아닌 문서만 바뀐 푸시에서는 `ci.yml`이 돌지 않는다.
+- [x] **AC-3** `npm run test:coverage`가 프런트 줄 커버리지를 찍는다. `npm test`의 시간과 결과는 그대로다.
+- [x] **AC-4** CI가 Rust 줄 커버리지를 재고 합친 수를 만든다.
+- [x] **AC-5** README에 배지 5개가 보이고 저마다 맞는 값을 보인다 (빌드 통과, 커버리지 %, 지금 릴리스 버전, 마지막 커밋, 라이선스 이름). 누르면 3.4의 곳으로 간다.
+- [x] **AC-6** `LICENSE`가 있고 `package.json`, `Cargo.toml`의 값과 같다.
+- [x] **AC-7** 확인 결과 화면이 열리고, 요약의 수가 `docs/VERIFICATION.md`와 같다.
+- [x] **AC-8** 스펙 한 줄을 펴면 AC별 확인 방법이 보인다.
+- [x] **AC-9** 릴리스 워크플로(SPEC-060)가 그대로 돈다.
 
 ## 5. 도움말 갱신
 
@@ -135,12 +135,12 @@ README의 "개발 방식"에는 확인의 수를 보이는 배지 둘을 더 둔
 | AC | 방법 (테스트 이름 / 수동) | 결과 | 날짜 |
 | --- | --- | --- | --- |
 | AC-1 | 푸시 `ca7b53c`: 워크플로가 돌았고, 새 단위 테스트 1건이 실패해(Windows 실행기가 줄 끝을 CRLF로 내려받아 대조표 비교가 어긋남) 워크플로가 실패로 끝났다. 같은 조건(CRLF 복제본)에서 재현해 테스트를 고쳤다. 푸시 `27cb2bf`: `test` 작업의 모든 단계 성공 (타입 검사와 빌드, 프런트·Rust 단위 테스트와 커버리지, 화면 만들기) | 통과 | 2026-12-10 |
-| AC-2 | 같음 | 미실행 | |
+| AC-2 | 푸시 `ad5a7f5` (2026-12-11): `docs/HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `HELP-SHOTS.md`, `VERIFICATION-REVIEW.md`만 바뀐 커밋. 75초 뒤 저장소의 워크플로 실행 목록에 이 커밋의 실행이 없다. 스펙 문서가 바뀐 푸시 `23061c3`에서는 `ci`가 돌았다 | 통과 | 2026-12-11 |
 | AC-3 | `npm run test:coverage` → 프런트 2,865 / 3,770줄 (도구의 수. 소스 전체로는 2,865 / 9,933줄 = 28.8%). `npm test` 712개 통과, 시간 그대로 (4초대). 단위 테스트 `tools/site.test.mjs` "a file that came out with no lines counts with its code, none covered" | 통과 | 2026-12-10 |
 | AC-4 | 단위 테스트 "reads the totals of cargo llvm-cov". CI의 `cargo llvm-cov` 단계와 화면 만들기 단계 성공 (`27cb2bf`). 올라간 화면(실행 `48482023850`, 푸시 `3a437ea`)의 수: 합쳐서 32.4% (프런트 2,865 / 9,933줄 = 28.8%, Rust 834 / 1,491줄 = 55.9%). (2,865 + 834) / (9,933 + 1,491) = 32.4%로 맞다 | 통과 | 2026-12-10 |
 | AC-5 | README에 배지 5개를 넣었다. `pages` 작업은 실패했다: 저장소의 Pages가 꺼져 있다 (Settings → Pages → Source를 "GitHub Actions"로. 사용자가 한다). 커버리지 배지는 그 뒤에 값이 나온다. 사용자가 Pages를 켜고 실행 `48482023850`을 다시 돌린 뒤: `test`와 `pages` 작업의 모든 단계 성공. 배지 그림 5개를 받아 읽었다: `ci - passing`, `coverage: 32.4%`, 릴리스 `v0.3.1`, 마지막 커밋 `today`. 라이선스 배지만 `license: not specified`로 나왔다: GitHub API는 저장소 라이선스를 MIT로 읽고 있어서 shields.io가 예전 값을 들고 있었다. 주소에 값을 하나 붙여 새로 받으니 `license: MIT`다 (README의 주소는 캐시가 풀리면 따라온다) | 통과 | 2026-12-10 |
 | AC-6 | `LICENSE`(MIT), `package.json`과 `Cargo.toml`의 `license = MIT` | 통과 | 2026-12-10 |
 | AC-7 | 단위 테스트 "shows the same counts as the table". `node tools/site.mjs`로 만든 화면을 헤드리스 브라우저로 캡처해 봤다 (요약 702 / 467 / 945 / 28.8% / 34) 올라간 화면 `https://so686so.github.io/EasyNote/`이 열리고(200) 요약이 702 / 467 / 945 / 32.4% / 34로 대조표와 같다 (글자로 받아 읽었다. 브라우저 화면으로는 보지 않았다) | 통과 | 2026-12-10 |
 | AC-8 | 단위 테스트 "has one block for every Done spec, with a row for every AC" | 통과 | 2026-12-10 |
-| AC-9 | 릴리스 워크플로는 건드리지 않았다. 다음 릴리스 때 본다 | 미실행 | |
+| AC-9 | 릴리스 워크플로가 `v0.4.0`(2026-12-10, `5a21cad`)과 `v1.0.0`(2026-12-11, `cc38116`)에서 끝까지 돌아 설치 파일, 서명, `latest.json`을 올렸다. 같은 푸시의 `ci`도 성공 | 통과 | 2026-12-11 |
 | 3.4 추가 | 시나리오 배지와 AC 자동 확인 배지: 단위 테스트 "says how many scenario checks passed in the runs that were kept", "says how many there are while no run is kept", "counts the criteria of Done specs a test or a scenario stands for". `node tools/site.mjs`가 `scenarios.json`(`55개 · 확인 945건 · 실행 기록 없음`)과 `criteria.json`(`467 / 702 (66.5%)`)을 만든다. Pages에 올라간 뒤의 배지 그림은 미실행 | 단위 테스트 통과 (배지 그림은 미실행) | 2026-12-10 |

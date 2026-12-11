@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 상태 | In Progress |
+| 상태 | Done (2026-12-11. 남은 확인 2: AC-5의 실제 골라 돌리기, AC-6의 진행판 화면) |
 | 요구 사항 | REQ-94 ([REQUIREMENTS.md](../REQUIREMENTS.md)) |
 | 작성일 | 2026-12-10 |
 | 최종 수정일 | 2026-12-10 |
@@ -95,16 +95,16 @@
 
 ## 4. 수용 기준 (AC)
 
-- [ ] **AC-1** 모든 시나리오의 확인 문구가 3.2의 형식이다. 어긴 문구가 있으면 `npm test`가 실패하고 파일과 줄을 알린다.
-- [ ] **AC-2** `remaining-*` 시나리오가 없고, 그 확인 123건이 스펙별 시나리오 파일에 있다 (쪼개면서 뺀 겹침은 스펙의 검증 기록에 목록으로 적는다).
-- [ ] **AC-3** `scenarios.json`의 모든 항목에 `specs`와 `group`이 있고, 시나리오 파일과 항목이 1:1이다 (단위 테스트).
-- [ ] **AC-4** `run.ps1`이 시나리오마다 결과 파일을 쓴다. 확인 수가 콘솔에 찍힌 수와 같다.
+- [x] **AC-1** 모든 시나리오의 확인 문구가 3.2의 형식이다. 어긴 문구가 있으면 `npm test`가 실패하고 파일과 줄을 알린다.
+- [x] **AC-2** `remaining-*` 시나리오가 없고, 그 확인 123건이 스펙별 시나리오 파일에 있다 (쪼개면서 뺀 겹침은 스펙의 검증 기록에 목록으로 적는다).
+- [x] **AC-3** `scenarios.json`의 모든 항목에 `specs`와 `group`이 있고, 시나리오 파일과 항목이 1:1이다 (단위 테스트).
+- [x] **AC-4** `run.ps1`이 시나리오마다 결과 파일을 쓴다. 확인 수가 콘솔에 찍힌 수와 같다.
 - [ ] **AC-5** `run.ps1 -Group <이름>`과 `-Spec <번호>`가 해당 시나리오만 고른다. 없는 이름이면 돌리지 않고 고를 수 있는 이름을 알린다.
 - [ ] **AC-6** 진행판의 "무엇을 보는가" 블록 아래에 확인 건수와 지난 결과가 보인다.
-- [ ] **AC-7** `npm run verify:map`이 `docs/VERIFICATION.md`를 만든다. 스펙 파일의 AC 수와 표의 줄 수가 같다.
-- [ ] **AC-8** 스펙 목록의 "남은 확인" 칸과 대조표의 수가 다르면 `npm test`가 실패한다.
-- [ ] **AC-9** 느슨한 확인 목록과 빠진 확인 목록을 사용자에게 보고했다.
-- [ ] **AC-10** 정돈 뒤 전체 시나리오를 돌린 결과가 정돈 전과 같다 (확인 건수는 겹침을 뺀 만큼만 다르다).
+- [x] **AC-7** `npm run verify:map`이 `docs/VERIFICATION.md`를 만든다. 스펙 파일의 AC 수와 표의 줄 수가 같다.
+- [x] **AC-8** 스펙 목록의 "남은 확인" 칸과 대조표의 수가 다르면 `npm test`가 실패한다.
+- [x] **AC-9** 느슨한 확인 목록과 빠진 확인 목록을 사용자에게 보고했다.
+- [x] **AC-10** 정돈 뒤 전체 시나리오를 돌린 결과가 정돈 전과 같다 (확인 건수는 겹침을 뺀 만큼만 다르다).
 
 ## 5. 도움말 갱신
 
@@ -138,9 +138,12 @@
 | AC-2 | `remaining-colors` → `mode-color-focus`(042 AC-1, 003 AC-6), `save-failed-bar`(042 AC-5), `color-picker`(050). `remaining-palette` → `palette-keys`(005), `calc-undo`(006), `table-bar-undo`(008), `command-states`(040). `remaining-editor` → `table-note`(008), `suggestion-keys`(017), `replace-row`(015), `emphasis-restart`(036), `repair-cancel`(003), `about-close`(041). `remaining-marks` → `always-on-top`(020), `tab-lock`(031), `pin-band`(022), `path-popup`(021), `sidebar-names`(032), `radial-tap-glide`(044와 그 안의 017 AC-16). 코드는 블록째 그대로 옮겼고(파일마다 제 시험 글과 도우미), 확인 호출 수가 나누기 전과 같다 (17, 21, 16, 53). 겹치는 확인은 빼지 않았다 (빼면 기다리는 시간이 달라져 돌려 봐야 한다. 재검토 목록 6절에 남겼다). `about-close`의 × 자리는 SPEC-063으로 바뀐 창 크기(540×470)에 맞춰 고쳤다. 문법 검사 통과, 단위 테스트(등록 1:1, 문구 규칙) 통과 | 통과 (나눈 시나리오는 미실행) | 2026-12-10 |
 | AC-3 | 단위 테스트 `tools/verify-map.test.mjs` "has one entry for every scenario file and the other way round", "every entry has a group and the specs its labels name" | 통과 | 2026-12-10 |
 | AC-4 | 결과 파일을 쓰는 함수만 떼어 화면 없이 돌려 봤다 (따옴표, 역슬래시, 한글이 든 문구가 JSON으로 다시 읽힌다). 실제 실행에서는 미실행 | 코드 확인 | 2026-12-10 |
+| AC-4 (2026-12-11) | 실제 실행: 1.0.0 배포 빌드에서 시나리오 11개를 돌려 `results/`에 파일이 쓰였다. `settings` 52건, `settings-colors` 23건, `update-notice` 36건이 콘솔의 수와 같다 | 통과 | 2026-12-11 |
 | AC-5 | `run.ps1` 문법 검사 통과. 실제 실행은 미실행 | 코드 확인 | 2026-12-10 |
+| AC-5 (2026-12-11) | `run.ps1 -Group 없는묶음`, `-Spec 999`: 돌리지 않고 고를 수 있는 묶음 10개와 스펙 번호를 알린다. 있는 이름으로 실제로 골라 돌리는 것은 미실행 | 없는 이름: 통과. 골라 돌리기: 남은 확인 | 2026-12-11 |
 | AC-6 | `board.ps1` 문법 검사 통과. 화면은 미실행 | 코드 확인 | 2026-12-10 |
+| AC-6 (2026-12-11) | 진행판은 2026-12-10, 11의 실행마다 떴다. 블록 아래의 건수와 지난 결과 줄은 캡처에 잡히지 않아 기록이 없다 | 남은 확인 (사용자의 눈) | 2026-12-11 |
 | AC-7 | `npm run verify:map` → AC 702줄. 단위 테스트 "has one row for every AC of the Done specs", "docs/VERIFICATION.md is the one the generator makes now" | 통과 | 2026-12-10 |
 | AC-8 | 단위 테스트 "owed checks have a known need, and the spec list shows the same counts" (15개 스펙 34건) | 통과 | 2026-12-10 |
 | AC-9 | [VERIFICATION-REVIEW.md](../VERIFICATION-REVIEW.md)에 적어 보고했다 (약해진 확인 14건과 성능 AC 11건, 시나리오 탓으로 넘긴 기록, 캡처로만 본 것, AC가 없는 확인, 확인이 없는 AC, 겹침 12쌍) | 보고함 | 2026-12-10 |
-| AC-10 | 미실행 (사용자 허락을 받아 한 번에) | | |
+| AC-10 | 전체 시나리오 56개 (2026-12-10, 0.4.0 배포 빌드): 처음 실행 974 PASS·28 FAIL. 실패는 모두 그날 넣은 화면 분할(SPEC-012)의 새 화면을 시나리오가 못 따라간 것이었고, 정돈 때문에 달라진 확인은 없었다. 고친 8개와 `path-click`을 다시 돌려 모두 통과 | 통과 | 2026-12-10 |

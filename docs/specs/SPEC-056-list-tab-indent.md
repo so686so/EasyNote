@@ -90,6 +90,7 @@
 | AC-4 | 같은 테스트 (`- |`에서 `Tab`)와 `keeps the indentation`(들여 쓴 항목에서 `Enter`). 그림 `md.listContinue`에서 `Tab` 뒤 글을 쓰고 이어짐 | 통과 | 2026-12-09 |
 | AC-5 | 같은 테스트 (`leaves other lines and selections to the ordinary Tab`) | 통과 | 2026-12-09 |
 | AC-6 | 코드 확인: `src/editor/keymap.ts`의 `Tab` 순서가 단어 제안 → 링크 칸 → 테이블 → 목록 → 들여쓰기. `word-suggestion.ps1`, `table-align.ps1`은 미실행 | 코드 확인 | 2026-12-09 |
+| AC-6 (2026-12-10 전체 실행) | `table-align` 8건, `word-suggestion` 12건 (0.4.0 배포 빌드의 전체 시나리오 실행, `tools/verify/results/`) | 통과 (2026-12-11에 남은 확인 목록에서 뺌: 그날 돌았는데 목록에 남아 있었다) | 2026-12-10 |
 | AC-7 | 단위 테스트 `is undone in one step (AC-7)` | 통과 | 2026-12-09 |
 | AC-1 (2026-12-10 다시) | 단위 테스트 `indents a line holding only its marker, wherever the cursor is`, `takes every kind of list marker` | 통과 | 2026-12-10 |
 | AC-2 (2026-12-10 다시) | 단위 테스트 `leaves a list line with text to the ordinary Tab` (목록 명령이 손대지 않아 `keymap.ts`의 커서 자리 들여쓰기로 넘어감) | 통과 | 2026-12-10 |

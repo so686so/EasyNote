@@ -106,7 +106,7 @@
 - [x] **AC-9** Given `> open file`, `> save as`, `> unlink file` When 실행 Then 각각 `Ctrl+O`, 링크 버튼의 해당 선택지와 같은 흐름이 뜬다.
 - [x] **AC-10** Given `> preview`, `> word wrap`, `> always on top` Then 오른쪽에 지금 상태(`켜짐`/`꺼짐`)가 보이고 실행하면 바뀐다.
 - [x] **AC-11** Given 이 변경 뒤 Then 넣기 명령, 계산, 자모 역변환이 이 변경 전과 똑같다 (`tools/verify/palette.ps1` 통과).
-- [ ] **AC-12** Given 구현 완료 When 성능을 다시 재면 Then 초기 번들, 시작 시간, 설치 파일 크기가 예산 안이고 증가량을 기록한다.
+- [x] **AC-12** Given 구현 완료 When 성능을 다시 재면 Then 초기 번들, 시작 시간, 설치 파일 크기가 예산 안이고 증가량을 기록한다.
 
 ## 5. 가벼움 영향
 
