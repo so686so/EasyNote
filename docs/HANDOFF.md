@@ -114,25 +114,25 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 
 ### 지금
 
-- **버전 1.0.0 준비** (2026-12-11, 커밋·태그 전): 0.4.0을 써 본 사용자의 피드백을 [SPEC-066](specs/SPEC-066-pre-release-feedback-1.md)으로 반영했다 (설정 창에서 연 도움말은 설정 창으로 복귀, 색상 상자의 예시 글, 도움말 상세 설명 16개, 패치 노트는 1.0.0부터이고 0.x 기록은 [CHANGELOG-0.x.md](CHANGELOG-0.x.md), 이 문서를 `docs/`로). `npm run release -- 1.0.0`까지 했고 커밋, 태그 `v1.0.0`, 푸시는 사용자가 요청할 때 한다. README의 첫 그림은 움직이는 `docs/images/screenshot-main.gif`다 (`readme-shots-list.ps1`의 `main`: 창 안의 이름표 띠, 클릭 강조).
-- **1.0.0 배포 빌드의 시나리오** (2026-12-11, 걸리는 것만): `settings`, `settings-colors`, `help`, `about`, `about-close`, `update-notice`와 새 시나리오 `button-help`, `eye-checks`, `typing-speed`, `window-place`, `split-view-more` 모두 통과. 남은 확인은 30건에서 8건이 됐다 (릴리스 뒤에 볼 060-5·8, 061-10·11·12와 062-7, 063-12, 056-6).
+- **버전 1.0.0** (2026-12-11, 태그 `v1.0.0`, 커밋 `cc38116`. 릴리스와 `ci` 워크플로 성공, 릴리스에 설치 파일·서명·`latest.json`): 0.4.0을 써 본 사용자의 피드백을 [SPEC-066](specs/SPEC-066-pre-release-feedback-1.md)으로 반영했다 (설정 창에서 연 도움말은 설정 창으로 복귀, 색상 상자의 예시 글, 도움말 상세 설명 16개, 패치 노트는 1.0.0부터이고 0.x 기록은 [CHANGELOG-0.x.md](CHANGELOG-0.x.md), 이 문서를 `docs/`로). README의 첫 그림은 움직이는 `docs/images/screenshot-main.gif`다 (`readme-shots-list.ps1`의 `main`: 창 안의 이름표 띠, 클릭 강조).
+- **1.0.0 배포 빌드의 시나리오** (2026-12-11, 걸리는 것만): `settings`, `settings-colors`, `help`, `about`, `about-close`, `update-notice`와 새 시나리오 `button-help`, `eye-checks`, `typing-speed`, `window-place`, `split-view-more` 모두 통과. 남은 확인은 30건에서 8건이 됐다: 릴리스로만 볼 수 있는 060-5·8, 061-10·11·12, 062-7과 064 AC-5·6. 060-5와 061-11은 릴리스 뒤에 할 수 있는 절반만 했다 (버전 확인 명령, 올라간 파일의 서명 계산). 나머지 절반(틀린 태그를 실제로 푸시, 서명이 틀린 릴리스)은 사용자가 보류했다.
 - **버전 0.4.0** (2026-12-10): 화면 좌우 2분할(SPEC-012)을 넣고 태그 `v0.4.0`으로 낸다. 0.3.1은 태그 `v0.3.1`, 커밋 `0f605ef`.
 - **전체 시나리오** (2026-12-10, 0.4.0 배포 빌드): 56개, 처음 실행 974 PASS·28 FAIL. 실패는 모두 시나리오가 새 화면을 못 따라간 것이었다 (탭 바의 분할 버튼 31px, 설정의 `색상` 상자, 분할 조각이 이제 동작함, 경로가 아닌 줄에서 뜨는 원형 행동바). 시나리오를 고쳐 다시 돌린 8개와 `path-click`이 모두 통과했다. 결과는 `tools/verify/results/`에 있다. `perf-idle`: 시작 1.04~1.17초, 대기 메모리 119~123 MB.
 - **진행판의 일시 정지 버튼** (SPEC-059 3.5, 2026-12-10 사용자 요청): 실제 마우스로 누르면 도는 시나리오를 끝내고 메모를 되돌린 뒤 기다린다. 다시 누르면 끊긴 시나리오의 처음부터(도움말 그림은 찍은 그림 다음부터) 이어 간다. `<상태 파일>.pause`를 지워도 이어 간다.
 - 끝난 스펙과 상태는 [docs/specs/README.md](specs/README.md)에 있다. 폐기: 026 형광펜, 035 에디터 안 서식 표시, 023 탭 비교(2026-12-10, 정식 릴리스 뒤 재검토).
-- **릴리스 전 정리 중** (2026-12-10 사용자 요청: 지난 테스트와 문서 정리). 커밋 전이다.
-  - [SPEC-064](specs/SPEC-064-verification-map.md) 확인 정리 (In Progress): 확인 문구 규칙(`NNN AC-M …`)을 모든 시나리오에 적용, `remaining-*` 4개를 스펙별 파일 19개로 나눔, `run.ps1`의 결과 파일과 `-Group`/`-Spec`, 진행판의 지난 결과 줄, 대조표 [docs/VERIFICATION.md](VERIFICATION.md)(`npm run verify:map`), 남은 확인 목록 `tools/verify/remaining.json`, 재검토 목록 [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)까지 했다. **고친 시나리오와 나눈 시나리오는 아직 한 번도 돌리지 않았다.** 전체 실행(약 90분)은 사용자가 자리를 비울 때 직접 말하면 돌린다 (2026-12-10 사용자 결정). 돌리면 AC-4, 5, 6, 10을 닫는다.
-  - [SPEC-065](specs/SPEC-065-ci-coverage-badges.md) CI·커버리지·배지·공개 (Approved, 구현 중): `ci.yml`, `npm run test:coverage`, `tools/site.mjs`, `LICENSE`(MIT), README 배지까지 썼다. 푸시해서 CI와 Pages가 도는 것은 **아직 보지 않았다**. 저장소 설정의 Pages 출처를 "GitHub Actions"로 바꾸는 일은 사용자가 한다.
+- **릴리스 전 정리** (2026-12-10 사용자 요청: 지난 테스트와 문서 정리. 0.4.0과 함께 커밋됐다).
+  - - [SPEC-064](specs/SPEC-064-verification-map.md) 확인 정리 (Done 2026-12-11, 남은 확인 2): 확인 문구 규칙(`NNN AC-M …`)을 모든 시나리오에 적용, `remaining-*` 4개를 스펙별 파일 19개로 나눔, `run.ps1`의 결과 파일과 `-Group`/`-Spec`, 진행판의 지난 결과 줄, 대조표 [docs/VERIFICATION.md](VERIFICATION.md)(`npm run verify:map`), 남은 확인 목록 `tools/verify/remaining.json`, 재검토 목록 [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)까지 했다. **고친 시나리오와 나눈 시나리오는 아직 한 번도 돌리지 않았다.** 전체 실행(약 90분)은 사용자가 자리를 비울 때 직접 말하면 돌린다 (2026-12-10 사용자 결정). 돌리면 AC-4, 5, 6, 10을 닫는다.
+  - [SPEC-065](specs/SPEC-065-ci-coverage-badges.md) CI·커버리지·배지·공개 (In Progress: AC-2 하나 남음. CI, Pages, 배지, 릴리스 워크플로는 돌고 있다): `ci.yml`, `npm run test:coverage`, `tools/site.mjs`, `LICENSE`(MIT), README 배지까지 썼다. 푸시해서 CI와 Pages가 도는 것은 **아직 보지 않았다**. 저장소 설정의 Pages 출처를 "GitHub Actions"로 바꾸는 일은 사용자가 한다.
   - 문서 정리: 이 문서의 옛 기록을 [docs/HISTORY.md](HISTORY.md)로 옮겼다.
-  - [SPEC-012](specs/SPEC-012-split-view.md) 화면 좌우 2분할 (Done, 남은 확인 9건): 시나리오 `split-view` 35건 통과, 도움말 그림 80장을 모두 다시 찍었다 (탭 바에 분할 버튼이 생겨서).
+  - [SPEC-012](specs/SPEC-012-split-view.md) 화면 좌우 2분할 (Done. 남은 확인 9건은 2026-12-11에 마쳤다): 시나리오 `split-view` 35건 통과, 도움말 그림 80장을 모두 다시 찍었다 (탭 바에 분할 버튼이 생겨서).
 
 ### 다음 순서
 
-1. SPEC-064, 065를 마친다 (전체 시나리오 한 번, 푸시 뒤 CI와 Pages 확인).
-2. [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)의 항목을 사용자와 정한다 (약해진 확인, 캡처로만 본 것, 겹침).
-3. SPEC-012의 남은 확인 9건 (`tools/verify/remaining.json`)을 시나리오로 옮긴다.
-3은 2026-12-11에 `split-view-more`와 `typing-speed`로 마쳤다.
-4. 코드 서명 여부(REQ-82)를 정하고 1.0.0을 낸다 (변경 기록 규칙은 SPEC-062). 2026-12-10 사용자: 1.0.0은 내용 변경 없이, 사용자의 최종 확인과 피드백 뒤에 낸다. 패치 노트와 별개로 README에 있는 핵심 사항만 적은 패치 로그를 함께 낼 예정이다.
+1. 릴리스 뒤 사용자 확인 3건: 061 AC-10(받는 중 `취소`), 061 AC-12(링크된 탭의 저장 안 된 글과 설치 전 저장), 060 AC-8(다른 PC에서 설치 파일로 처음 설치). 사용자가 1.0.0으로 이미 올려서 다음 릴리스 때 본다.
+2. SPEC-065 AC-2: 스펙과 대조표가 아닌 문서(`.md`)만 바뀐 푸시에서 `ci`가 돌지 않는지 본 뒤 `Done`으로 닫는다.
+3. SPEC-064의 남은 확인 2건 (`run.ps1 -Group`/`-Spec`으로 실제로 골라 돌리기, 진행판의 지난 결과 줄).
+4. [docs/VERIFICATION-REVIEW.md](VERIFICATION-REVIEW.md)의 항목을 사용자와 정한다 (약해진 확인, 캡처로만 본 것, 겹침).
+5. 코드 서명 여부(REQ-82)를 사용자에게 묻는다. 1.0.0은 이것을 묻지 않은 채 서명 없이 나갔다.
 
 ### 남은 확인
 
@@ -144,7 +144,6 @@ npm run tauri build         # 첫 빌드는 Rust 의존성을 받아 몇 분 걸
 - **업데이트 설치 직전의 창 크기** (2026-12-10 코드 읽기로 찾음, 재현은 안 해 봄): 창 상태는 포커스를 잃거나 닫을 때만 저장되는데(`src-tauri/src/window_state.rs`), 업데이트 설치는 닫기 요청 없이 끝난다. 크기를 바꾼 직후 포커스를 잃지 않고 `지금 업데이트`를 누르면 그 크기를 잃을 수 있다. 설치 전에 창 상태를 쓰는 것을 제안했고 사용자 답을 기다린다 (SPEC-061 3.4).
 - **빈 줄 없는 큰 문단** (2026-12-11 `typing-speed`를 쓰다 찾음, 고치지 않았다): 빈 줄이 하나도 없는 1 MB 글(문단 하나)에서는 글자마다 마크다운 해석기가 그 문단을 통째로 다시 읽어 글자당 약 70 ms씩 밀리고, 분할해 양쪽에 띄우면 두 배다 (Node 실측 133 ms, 빈 줄이 있으면 0.01 ms). 보통 문서에서는 생기지 않는다. 다루려면 새 스펙이 필요하다.
 - **시나리오를 쓸 때**: 함수 이름을 `Diff`처럼 PowerShell 기본 별칭과 같게 짓지 않는다 (별칭이 먼저 실행돼 값이 빈다. 2026-12-11에 확인 5건이 그렇게 실패했고 3건은 빈 값으로 통과했다).
-- **도움말 그림 약 24장**에 미리보기 버튼의 옛 아이콘이 남아 있다. 다음 일괄 촬영 때 다시 찍는다 (남은 확인 목록에 있다).
 
 ### 실측
 
